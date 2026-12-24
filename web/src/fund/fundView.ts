@@ -21,8 +21,15 @@ export function ageAt({ fund, record }: Pick<FundView, 'fund' | 'record'>, time:
   return record.age + Math.round((time - fund.createdAt) / fund.yearLength);
 }
 
-/** The fund year we are in. It stops counting when the fund opens. */
-export const currentYear = (fund: Fund, at: Timestamp) => yearsSince(fund, Math.min(at, fund.unlock));
+/** Seconds the contract's clock can run behind ours: it only moves when a ledger closes. */
+const LEDGER_LAG = 10;
+
+export const secondsUntilOpen = (fund: Fund, at: Timestamp) => Math.max(0, fund.unlock + LEDGER_LAG - at);
+export const isOpen = (fund: Fund, at: Timestamp) => secondsUntilOpen(fund, at) === 0;
+
+/** The fund year we are in. The last one is the birthday the fund opens on. */
+export const currentYear = (fund: Fund, at: Timestamp) =>
+  isOpen(fund, at) ? Math.round((fund.unlock - fund.createdAt) / fund.yearLength) : yearsSince(fund, at);
 
 export function yearLabel({ name, age }: FundRecord, year: number): string {
   if (age === undefined) return `Year ${year + 1}`;

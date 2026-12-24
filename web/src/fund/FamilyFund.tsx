@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { useNow } from '../lib/useNow.ts';
 import { possessive } from '../lib/names.ts';
 import { Activity } from './Activity.tsx';
 import { AddMoney } from './AddMoney.tsx';
 import { FundHero } from './FundHero.tsx';
-import type { FundView } from './fundView.ts';
+import { isOpen, type FundView } from './fundView.ts';
 import { Holdings } from './Holdings.tsx';
 import { MonthlyPanel } from './MonthlyPanel.tsx';
 import { UseRecoveryCode } from './UseRecoveryCode.tsx';
@@ -11,6 +12,7 @@ import { UseRecoveryCode } from './UseRecoveryCode.tsx';
 /** What a grandparent or godparent sees: whose fund it is, and how to add to it. */
 export function FamilyFund({ view }: { view: FundView }) {
   const [adding, setAdding] = useState(false);
+  const opened = isOpen(view.fund, useNow());
   const { name } = view.record;
   return (
     <>
@@ -28,7 +30,7 @@ export function FamilyFund({ view }: { view: FundView }) {
       </FundHero>
       <div className="panels">
         <Holdings fund={view.fund} />
-        <MonthlyPanel view={view} onAdd={() => setAdding(true)} />
+        {!opened && <MonthlyPanel view={view} onAdd={() => setAdding(true)} />}
       </div>
       <Activity activity={view.activity} error={view.activityError} />
       <UseRecoveryCode fund={view.fund} onCode={(code) => view.remember({ code })} />

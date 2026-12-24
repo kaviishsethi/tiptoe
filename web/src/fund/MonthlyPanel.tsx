@@ -4,18 +4,16 @@ import { getGiver } from '../lib/giver.ts';
 import { formatDollars } from '../lib/money.ts';
 import { formatDate, isDemo } from '../lib/time.ts';
 import { useAction } from '../lib/useAction.ts';
-import { useNow } from '../lib/useNow.ts';
 import { Action } from '../ui/Action.tsx';
 import type { FundView } from './fundView.ts';
 
 export function MonthlyPanel({ view, onAdd }: { view: FundView; onAdd: () => void }) {
   const { fund } = view;
-  const isOpen = useNow() >= fund.unlock;
   return (
     <section className="panel">
       <h2>Every month</h2>
       {fund.monthly.length === 0 ? (
-        !isOpen && <p>Nobody is adding monthly yet. Small and regular does most of the work.</p>
+        <p>Nobody is adding monthly yet. Small and regular does most of the work.</p>
       ) : (
         <ul className="monthly">
           {fund.monthly.map((monthly) => (
@@ -23,13 +21,9 @@ export function MonthlyPanel({ view, onAdd }: { view: FundView; onAdd: () => voi
           ))}
         </ul>
       )}
-      {isOpen ? (
-        <p>The fund has reached its date, so it takes no more money.</p>
-      ) : (
-        <button type="button" className="button quiet" onClick={onAdd}>
-          Add monthly
-        </button>
-      )}
+      <button type="button" className="button quiet" onClick={onAdd}>
+        Add monthly
+      </button>
     </section>
   );
 }

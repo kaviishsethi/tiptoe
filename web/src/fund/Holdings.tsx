@@ -14,7 +14,11 @@ export function Holdings({ fund }: { fund: Fund }) {
     <section className="panel">
       <h2>What it’s in</h2>
       {held.length === 0 ? (
-        <p>Nothing yet. Money you add goes in as cash, then the AI spreads it across the plan.</p>
+        <p>
+          {toNumber(fund.putIn) > 0
+            ? 'Nothing now. It has all been taken out.'
+            : 'Nothing yet. Money you add goes in as cash, then the AI spreads it across the plan.'}
+        </p>
       ) : (
         <>
           <MixBar mix={roundMix(mix)} />

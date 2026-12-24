@@ -4,18 +4,17 @@ import { useNow } from '../lib/useNow.ts';
 import { PlanSource } from '../ui/PlanNotes.tsx';
 import { PlanSummary } from '../ui/PlanSummary.tsx';
 import { ChangePlan } from './ChangePlan.tsx';
-import { ageAt, type FundView } from './fundView.ts';
+import { ageAt, isOpen, type FundView } from './fundView.ts';
 
 export function PlanPanel({ view }: { view: FundView }) {
   const [changing, setChanging] = useState(false);
   const { fund, record } = view;
   const at = useNow();
-  const isOpen = at >= fund.unlock;
   return (
     <section className="panel wide">
       <div className="panel-head">
         <h2>The plan you approved</h2>
-        {!isOpen && record.age !== undefined && (
+        {!isOpen(fund, at) && record.age !== undefined && (
           <button type="button" className="button quiet" onClick={() => setChanging(true)}>
             Change the plan
           </button>

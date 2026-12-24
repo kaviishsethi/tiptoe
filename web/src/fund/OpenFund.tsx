@@ -7,7 +7,7 @@ import { useAction } from '../lib/useAction.ts';
 import { useNow } from '../lib/useNow.ts';
 import { Action } from '../ui/Action.tsx';
 import { Lock } from '../ui/Icons.tsx';
-import type { FundView } from './fundView.ts';
+import { isOpen, secondsUntilOpen, type FundView } from './fundView.ts';
 
 export function OpenFund({ view }: { view: FundView }) {
   const { fund, record, confirm } = view;
@@ -21,14 +21,14 @@ export function OpenFund({ view }: { view: FundView }) {
     );
   });
 
-  if (at < fund.unlock) {
+  if (!isOpen(fund, at)) {
     return (
       <section className="panel">
         <h2>Opening the fund</h2>
         <p className="locked">
           <Lock />{' '}
           {isDemo(fund)
-            ? `Locked for another ${formatCountdown(fund.unlock - at)}`
+            ? `Locked for another ${formatCountdown(secondsUntilOpen(fund, at))}`
             : `Locked until ${formatDate(fund.unlock)}`}
         </p>
         <p>

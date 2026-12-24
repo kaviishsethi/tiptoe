@@ -58,5 +58,6 @@ export function PlanChart({ plan, start, ageAt }: PlanChartProps) {
 
 function stageLabel(from: number | null, to: number | null, index: number): string {
   if (from === null || to === null) return `Part ${index + 1}`;
-  return `Age ${from}–${to}`;
+  // The word joiners keep a range on one line in a narrow column.
+  return `Age ${from}\u2060–\u2060${to}`;
 }

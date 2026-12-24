@@ -5,7 +5,7 @@ import { formatCountdown, formatDate, isDemo } from '../lib/time.ts';
 import { stepsFromMarks } from '../lib/trail.ts';
 import { useNow } from '../lib/useNow.ts';
 import { Lock } from '../ui/Icons.tsx';
-import { ageAt, currentYear, yearLabel, type FundView } from './fundView.ts';
+import { ageAt, currentYear, isOpen, secondsUntilOpen, yearLabel, type FundView } from './fundView.ts';
 import { Trail } from './Trail.tsx';
 
 interface FundHeroProps {
@@ -29,7 +29,7 @@ export function FundHero({ view, children }: FundHeroProps) {
           <span>{comparedWithPutIn(view, at)}</span>
         </p>
         <OpeningLine view={view} at={at} />
-        {at < fund.unlock && children}
+        {!isOpen(fund, at) && children}
       </div>
       <figure className="trail-figure">
         <Trail
@@ -47,7 +47,7 @@ export function FundHero({ view, children }: FundHeroProps) {
 
 function comparedWithPutIn({ fund }: FundView, at: number): string {
   const putIn = `${formatDollars(fund.putIn)} put in`;
-  if (toNumber(fund.value) === 0) return at >= fund.unlock ? `${putIn}, and since taken out.` : `${putIn} so far.`;
+  if (toNumber(fund.value) === 0) return isOpen(fund, at) ? `${putIn}, and since taken out.` : `${putIn} so far.`;
   const change = toNumber(fund.value) - toNumber(fund.putIn);
   if (Math.abs(change) < 0.01) return `${putIn}.`;
   return `${change > 0 ? 'Up' : 'Down'} ${formatDollars(Math.abs(change).toFixed(2))} on the ${putIn}.`;
@@ -55,7 +55,7 @@ function comparedWithPutIn({ fund }: FundView, at: number): string {
 
 function OpeningLine({ view, at }: { view: FundView; at: number }) {
   const { fund, record } = view;
-  if (at >= fund.unlock) {
+  if (isOpen(fund, at)) {
     if (toNumber(fund.value) === 0) return null;
     return (
       <p>
@@ -64,7 +64,7 @@ function OpeningLine({ view, at }: { view: FundView; at: number }) {
     );
   }
   const age = ageAt(view, fund.unlock);
-  const when = isDemo(fund) ? `in ${formatCountdown(fund.unlock - at)}` : `on ${formatDate(fund.unlock)}`;
+  const when = isDemo(fund) ? `in ${formatCountdown(secondsUntilOpen(fund, at))}` : `on ${formatDate(fund.unlock)}`;
   return (
     <p className="locked">
       <Lock /> Opens {when}

@@ -172,7 +172,7 @@
 @media (max-width: 900px), (max-aspect-ratio: 5/4) {
   .home-header {
     gap: 12px;
-    padding: 18px 20px;
+    padding: 18px var(--gutter);
   }
 
   .home-header a:not(.button) {
@@ -192,7 +192,7 @@
   .hero-copy {
     width: auto;
     max-width: 640px;
-    margin: 0 20px;
+    margin: 0 var(--gutter);
     padding: 20px 0 0;
   }
 

@@ -5,7 +5,7 @@ import { Activity } from './Activity.tsx';
 import { AddMoney } from './AddMoney.tsx';
 import { AgentPanel } from './AgentPanel.tsx';
 import { FundHero } from './FundHero.tsx';
-import type { FundView } from './fundView.ts';
+import { isOpen, type FundView } from './fundView.ts';
 import { Holdings } from './Holdings.tsx';
 import { Invite } from './Invite.tsx';
 import { MonthlyPanel } from './MonthlyPanel.tsx';
@@ -15,7 +15,7 @@ import { StealInvite } from './StealInvite.tsx';
 
 export function ParentFund({ view }: { view: FundView }) {
   const [open, setOpen] = useState<'add' | 'invite' | null>(null);
-  const isOpen = useNow() >= view.fund.unlock;
+  const opened = isOpen(view.fund, useNow());
   const dialog = (name: 'add' | 'invite') => ({
     open: open === name,
     onOpenChange: (next: boolean) => setOpen(next ? name : null),
@@ -32,16 +32,18 @@ export function ParentFund({ view }: { view: FundView }) {
           </button>
         </div>
       </FundHero>
-      {isDemo(view.fund) && !isOpen && <StealInvite fundId={view.fund.id} />}
+      {isDemo(view.fund) && !opened && <StealInvite fundId={view.fund.id} />}
       <div className="panels">
         <Holdings fund={view.fund} />
-        {isOpen ? <OpenFund view={view} /> : <AgentPanel view={view} />}
+        {opened ? <OpenFund view={view} /> : <AgentPanel view={view} />}
       </div>
       <PlanPanel view={view} />
-      <div className="panels">
-        <MonthlyPanel view={view} onAdd={() => setOpen('add')} />
-        {!isOpen && <OpenFund view={view} />}
-      </div>
+      {!opened && (
+        <div className="panels">
+          <MonthlyPanel view={view} onAdd={() => setOpen('add')} />
+          <OpenFund view={view} />
+        </div>
+      )}
       <Activity activity={view.activity} error={view.activityError} />
       <AddMoney view={view} {...dialog('add')} />
       <Invite record={view.record} {...dialog('invite')} />
