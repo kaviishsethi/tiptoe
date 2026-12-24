@@ -1,0 +1,7 @@
+{
+  "name": "tiptoe",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "server", "web"],
+  "engines": { "node": ">=22" }
+}

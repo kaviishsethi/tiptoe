@@ -1,0 +1,13 @@
+node_modules/
+dist/
+target/
+test_snapshots/
+.env
+.env.*
+!.env.example
+.DS_Store
+.stellar/
+*.log
+.agents/
+taste/
+brand/options/
