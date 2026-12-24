@@ -61,12 +61,17 @@ const replayed = (world: World, time: number) => (time + world.phase!) % REPLAY;
 export const replayYear = ({ world }: Pick<Place, 'world'>, time: number) =>
   world.phase === undefined ? null : FIRST_YEAR + Math.floor(replayed(world, time) / DEMO_YEAR);
 
-/** Where a new demo fund goes: the world whose replay is furthest from starting over, so the
- * fund's years run in order. With two worlds half a replay apart that is always 49 minutes
- * or more, longer than any fund the vault allows. */
+/** The vault lets a fund run 30 of its years. One more covers the time it takes to open. */
+const LONGEST_LIFE = 31 * DEMO_YEAR;
+
+/** Where a new demo fund goes: the world replaying the most recent years that still has room
+ * for the fund's whole life before its replay starts over, so the years run in order. With
+ * two worlds half a replay apart, one always has. */
 export function demoWorld(now: number): World {
   const left = (world: World) => REPLAY - replayed(world, now);
-  return WORLDS.filter(({ phase }) => phase !== undefined).reduce((a, b) => (left(b) > left(a) ? b : a));
+  return WORLDS.filter((world) => world.phase !== undefined && left(world) >= LONGEST_LIFE).reduce((a, b) =>
+    left(b) < left(a) ? b : a,
+  );
 }
 
 export const worldFor = (demo: boolean, now: number) => (demo ? demoWorld(now) : WORLDS[0]!);

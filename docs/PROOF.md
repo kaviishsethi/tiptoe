@@ -6,7 +6,7 @@ Everything here was run on Stellar testnet on 24 December 2026. The attacks are 
 
 ## Contracts
 
-The same vault code is deployed three times. Real funds live in the first, with the live gold price. Demo funds, where a minute stands for a year, live in the other two, where prices replay what really happened from 1928 to 2025, one year a minute. The two replays run half a cycle apart, and a new demo fund goes to whichever has longest to run before it starts over.
+The same vault code is deployed three times. Real funds live in the first, with the live gold price. Demo funds, where a minute stands for a year, live in the other two, where prices replay what really happened from 1928 to 2025, one year a minute. The two replays run half a cycle apart, so one of them always has room for a new demo fund's whole life before it starts over.
 
 | | |
 |---|---|

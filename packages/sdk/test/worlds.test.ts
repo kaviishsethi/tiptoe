@@ -22,12 +22,19 @@ test('demo worlds replay one calendar year a minute, half a replay apart', () =>
   expect(replayYear({ world: b! }, 0)).toBe(FIRST_YEAR + RETURNS.length / 2);
 });
 
-test('a new demo fund always gets at least half a replay before prices start over', () => {
+test('a new demo fund gets the most recent years that leave room for its whole life', () => {
+  const longest = 31 * DEMO_YEAR;
+  const left = (world: (typeof WORLDS)[number], now: number) => REPLAY - ((now + world.phase!) % REPLAY);
+  const starts = new Set<number>();
   for (let now = 1_800_000_000; now < 1_800_000_000 + 2 * REPLAY; now += 7) {
     const world = demoWorld(now);
-    const left = REPLAY - ((now + world.phase!) % REPLAY);
-    expect(left).toBeGreaterThanOrEqual(REPLAY / 2);
+    expect(left(world, now)).toBeGreaterThanOrEqual(longest);
+    const other = world === a ? b! : a!;
+    if (left(other, now) >= longest) expect(left(other, now)).toBeGreaterThan(left(world, now));
+    starts.add(replayYear({ world }, now)!);
   }
-  // Longer than the 30 years the vault lets any fund run.
-  expect(REPLAY / 2).toBeGreaterThanOrEqual(30 * DEMO_YEAR);
+  // Half a replay apart, so one world always has room.
+  expect(REPLAY / 2).toBeGreaterThanOrEqual(longest);
+  expect(Math.min(...starts)).toBe(1946);
+  expect(Math.max(...starts)).toBe(1994);
 });
