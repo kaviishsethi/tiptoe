@@ -46,10 +46,12 @@ export function createClient({ serverUrl }: { serverUrl: string }): TiptoeClient
       method: body ? 'POST' : 'GET',
       headers: body && { 'content-type': 'application/json' },
       body: body && JSON.stringify(body),
-    }).catch(() => {
+    }).catch(() => null);
+    // The server always answers in JSON. Anything else came from something in between.
+    const answer: unknown = await response?.json().catch(() => null);
+    if (!response || !answer) {
       throw new TiptoeError('network', 'Could not reach the Tiptoe server. Is it running?');
-    });
-    const answer: unknown = await response.json();
+    }
     if (response.ok) return answer as T;
     const { code, message } = answer as { code: TiptoeErrorCode; message: string };
     throw new TiptoeError(code, message);

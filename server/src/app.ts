@@ -10,7 +10,6 @@ import {
 } from '@tiptoe/sdk/internal';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { cors } from 'hono/cors';
 import type OpenAI from 'openai';
 import { z } from 'zod';
 import type { ServerAccount } from './account.ts';
@@ -22,7 +21,6 @@ import { limiter } from './limit.ts';
 import { PlanRequestBody, draftPlan } from './planner/index.ts';
 import { relay } from './relay.ts';
 
-const WEB = 'http://localhost:5173';
 /** A new fund, with its key and signature, is about 15 kB. */
 const MAX_BODY = 32 * 1024;
 /** Failed attempts kept to show in the activity list. They are lost on restart; the
@@ -48,7 +46,6 @@ export function createApp({ agent, relayer, ai, history }: Services) {
   const app = new Hono();
   const blocked: { id: string; activity: Activity }[] = [];
 
-  app.use(cors({ origin: WEB }));
   app.use(bodyLimit({ maxSize: MAX_BODY, onError: () => fail(new TiptoeError('unknown', 'That is too large.')) }));
   // The network's client can throw plain objects, which Hono would not pass to onError.
   app.use((_, next) => safely(next));

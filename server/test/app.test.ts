@@ -41,11 +41,9 @@ test('stops after ten plans a minute', async () => {
   expect(await response.json()).toMatchObject({ code: 'rate-limited' });
 });
 
-test('only the web app’s own origin may read answers', async () => {
-  const origin = async (from: string) =>
-    (await app().request('/api/agent', { headers: { origin: from } })).headers.get('access-control-allow-origin');
-  expect(await origin('http://localhost:5173')).toBe('http://localhost:5173');
-  expect(await origin('https://example.com')).not.toBe('https://example.com');
+test('no other site may read answers', async () => {
+  const { headers } = await app().request('/api/agent', { headers: { origin: 'https://example.com' } });
+  expect(headers.get('access-control-allow-origin')).toBeNull();
 });
 
 const key = createParentKey(new Uint8Array(32));
