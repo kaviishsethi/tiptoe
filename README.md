@@ -30,7 +30,7 @@ npm run dev     # then open http://localhost:5173
 |---|---|
 | 1. Choose **Try a demo fund**, then **Make Mia's fund** | A fund opens on testnet, approved by a quantum-safe key made in your browser. One minute counts as a year |
 | 2. Wait a few seconds | The first $500 moves from cash into bills, stocks and gold, with a link to each trade |
-| 3. Point at the line, then open **Future** | What the fund was worth at any moment, then a bar for each year with an estimate of what it could be worth at 18 |
+| 3. Point at the line, then open **Future** | What the fund was worth at any moment, then what it could be worth at 18 if the years ahead went like a bad, a typical or a good run of real years since 1928 |
 | 4. Open **Safety**, choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap` |
 | 5. Go back and wait until Mia turns 18, about six minutes from the start | The parent's key opens the fund and the money comes out |
 
@@ -53,7 +53,7 @@ The vault is [`CDAEBNTT…FXJZ7`](https://stellar.expert/explorer/testnet/contra
 
 ## How AI is used
 
-OpenAI's GPT-6 Luna reads what a family hopes for and how they feel about losses, then picks the mix for each stage of childhood and explains it. Ordinary code works out the monthly amount and the bad-year figure, and rejects any plan that breaks the rules. Family names are left out of what is sent, and OpenAI is told not to store it. See [`server/src/planner`](server/src/planner).
+OpenAI's GPT-6 Luna reads what a family hopes for and how they feel about losses, then picks the mix for each stage of childhood and explains it. Ordinary code works out the monthly amount and the worst year that mix has had, from real yearly returns since 1928, and rejects any plan that breaks the rules. Family names are left out of what is sent, and OpenAI is told not to store it. See [`server/src/planner`](server/src/planner).
 
 Everyday trades are made with the same limited key but by [fixed rules](server/src/agent.ts), not by a model: aim for the middle of each approved range.
 

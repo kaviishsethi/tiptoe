@@ -42,10 +42,8 @@ export interface PlanDraft {
   plan: Plan;
   /** Plain-language reasons, for a parent to read. */
   explanation: string;
-  /** Needed each month to reach the goal, if one was given. Computed by code. */
+  /** Needed each month to reach the goal in three of four past runs of years, if a goal was given. Computed by code. */
   monthly?: Dollars;
-  /** Estimated fall in a bad year for the first stage, in percent. Computed by code. */
-  badYear: number;
   /** Shown above everything else on the approval screen. */
   warnings: string[];
   source: 'ai' | 'starter';

@@ -37,7 +37,7 @@ Rules on every rebalance:
 `src/types.ts` is the contract between the two halves. Backend implements `createClient`; the web app imports nothing else about chain or server.
 
 ## Server (`server/`, TypeScript)
-- `POST /api/plan`: the family's words to a plan. The model picks the mix and writes the explanation. **Code** computes the monthly amount and the bad-year figure and rejects any plan the contract would reject. With no API key it returns a rule-based starter plan with `source: "starter"`, never passed off as AI.
+- `POST /api/plan`: the family's words to a plan. The model picks the mix and writes the explanation. **Code** computes the monthly amount and rejects any plan the contract would reject. With no API key it returns a rule-based starter plan with `source: "starter"`, never passed off as AI.
 - Relay: pays fees for allowlisted calls to our contracts only.
 - Faucet: funds a test account and gives it test dollars, rate limited.
 - Keeper: collects due monthly gifts, records what each fund is worth and runs the agent. A slow trade holds up neither of the others.
@@ -46,7 +46,8 @@ Rules on every rebalance:
 
 ## Growth
 - **Fund** draws recorded value against money put in. Gains never count money the family added.
-- **Future** is an estimate, labelled as one: stocks 7% a year, bills and gold 3%, following the approved plan's stages, with the monthly amount the reader picks. The plan writer uses the same sums (`packages/sdk/src/growth.ts`).
+- **Future** is an estimate, labelled as one. It replays the approved plan through every run of calendar years since 1928 that is as long as the time left, using what US stocks, treasury bills and gold really returned each year (`packages/sdk/src/history.ts`, with its source), and shows the worst, a typical and the best run. No growth rate is assumed anywhere.
+- **The worst year** shown with a plan is the calendar year in which that mix fell furthest, by name. **The monthly amount** for a goal is what reached it in three runs out of four. All three come from `packages/sdk/src/growth.ts`.
 - **Footprints** show money put in at each birthday, never market value. Area is to scale.
 
 ## Demo funds

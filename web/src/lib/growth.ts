@@ -1,4 +1,4 @@
-import { estimateGrowth, type Fund, type HistoryPoint, type Timestamp } from '@tiptoe/sdk';
+import type { Fund, HistoryPoint, Stretch, Timestamp } from '@tiptoe/sdk';
 import { formatDollars, toNumber } from './money.ts';
 import { isDemo } from './time.ts';
 
@@ -59,11 +59,10 @@ export function growthLine(point: GrowthPoint): string {
   return `${change > 0 ? 'Up' : 'Down'} ${formatDollars(Math.abs(change).toFixed(2))}${share} on the ${putIn}.`;
 }
 
-/** Today, then every birthday until the fund opens, if the family adds `monthly` and markets are kind. */
-export function futurePoints(fund: Fund, at: Timestamp, monthly: number): GrowthPoint[] {
+/** Today, then every birthday until the fund opens, if the years ahead went like one run of past years. */
+export function futurePoints(fund: Fund, at: Timestamp, { points: months }: Stretch): GrowthPoint[] {
   const already = toNumber(fund.putIn);
   const halfMonth = fund.yearLength / 24;
-  const months = estimateGrowth(fund, at, toNumber(fund.value), monthly);
   const years = Math.round((fund.unlock - fund.createdAt) / fund.yearLength);
   const birthdays = Array.from({ length: years }, (_, year) => fund.createdAt + (year + 1) * fund.yearLength);
   return [at, ...birthdays.filter((birthday) => birthday > at)].map((time) => {

@@ -1,6 +1,6 @@
 import type { Dollars, PlanDraft } from '@tiptoe/sdk';
 
-export type ApprovedPlan = Pick<PlanDraft, 'explanation' | 'badYear' | 'source'>;
+export type ApprovedPlan = Pick<PlanDraft, 'explanation' | 'source'>;
 
 /** What this browser knows about a fund. Names, ages and recovery codes are kept here and nowhere else. */
 export interface FundRecord {
@@ -49,11 +49,7 @@ export function saveFund(fund: Partial<FundRecord> & { id: string }): FundRecord
   return merged;
 }
 
-export const approvedPlan = ({ explanation, badYear, source }: PlanDraft): ApprovedPlan => ({
-  explanation,
-  badYear,
-  source,
-});
+export const approvedPlan = ({ explanation, source }: PlanDraft): ApprovedPlan => ({ explanation, source });
 
 export const loadStart = () => read<StartDraft>(START);
 export const saveStart = (draft: StartDraft) => write(START, draft);

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Link } from 'wouter';
-import { usingSampleData } from '../client.ts';
 
 interface FrameProps {
   children: ReactNode;
@@ -16,7 +15,6 @@ export function Frame({ children, dark = false, demo = false, bar }: FrameProps)
   return (
     <div className={dark ? 'frame dark' : 'frame'}>
       <p className="test-notice">
-        {usingSampleData && 'Sample data. '}
         {demo ? 'Demo: one minute is a year. Test money only.' : 'Stellar test network. Test money only.'}
       </p>
       <header className="app-bar">

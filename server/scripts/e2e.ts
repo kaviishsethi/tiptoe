@@ -48,10 +48,7 @@ try {
     childAge: 18 - DEMO_YEARS,
     unlockAge: 18,
   });
-  step(
-    'Plan',
-    `${draft.source}: ${draft.plan.stages.length} stages, $${draft.monthly} a month, bad year -${draft.badYear}%.`,
-  );
+  step('Plan', `${draft.source}: ${draft.plan.stages.length} stages, $${draft.monthly} a month.`);
   await Promise.all([client.faucet(giver.address), client.faucet(outsider.address)]);
 
   // The same plan on demo time, where a year lasts a minute.
@@ -72,10 +69,7 @@ try {
   const looked = await client.runAgent(fundId);
   step('Agent', looked.text, looked.tx);
   const { holdings } = await client.getFund(fundId);
-  step(
-    'Mix',
-    holdings.map(({ asset, share, priceSource }) => `${asset} ${share}% (${priceSource} price)`).join(', '),
-  );
+  step('Mix', holdings.map(({ asset, share, priceSource }) => `${asset} ${share}% (${priceSource} price)`).join(', '));
 
   for (const [kind, error] of [
     ['withdraw', 'Unauthorized'],
@@ -102,8 +96,7 @@ try {
 
   const monthly = await client.startMonthly({ fundId, amount: '25', giver });
   step('Monthly gift', 'Family promised $25 a month.', monthly);
-  const collected = async () =>
-    (await client.getActivity(fundId)).find(({ text }) => text.startsWith('The monthly'));
+  const collected = async () => (await client.getActivity(fundId)).find(({ text }) => text.startsWith('The monthly'));
   let gift = await collected();
   while (!gift) {
     await sleep(2_000);

@@ -1,15 +1,30 @@
-import type { Dollars, Plan, Range, Timestamp } from '@tiptoe/sdk';
+import { worstYear, type Dollars, type Plan, type Range, type Stage, type Timestamp } from '@tiptoe/sdk';
 import { formatDollars, toNumber } from '../lib/money.ts';
+import { stageAt } from '../lib/plan.ts';
+import { now } from '../lib/time.ts';
 import { PlanChart } from './PlanChart.tsx';
 
 const EXAMPLE = 1000;
 
-export function BadYear({ percent }: { percent: number }) {
-  const fall = Math.round(percent);
+/** What history's worst year did to this mix. A fact from the record, worked out by code. */
+export function BadYear({ stage }: { stage: Stage }) {
+  const { year, fall } = worstYear(stage);
+  const percent = Math.round(fall);
   return (
     <p className="bad-year">
-      <b>This could fall about {fall}% in a bad year.</b> {formatDollars(EXAMPLE)} could become about{' '}
-      {formatDollars(EXAMPLE * (1 - fall / 100))}. Investments can fall as well as rise.
+      {percent > 0 ? (
+        <>
+          <b>
+            In {year}, its worst year since 1928, this mix fell about {percent}%.
+          </b>{' '}
+          {formatDollars(EXAMPLE)} became about {formatDollars(EXAMPLE * (1 - percent / 100))}. A year like that can
+          come again.
+        </>
+      ) : (
+        <>
+          <b>This mix has not had a losing year since 1928.</b> That does not mean it never will.
+        </>
+      )}
     </p>
   );
 }
@@ -18,20 +33,20 @@ interface PlanSummaryProps {
   plan: Plan;
   start: Timestamp;
   ageAt: (time: Timestamp) => number | null;
-  badYear?: number;
   monthly?: { amount: Dollars; goal: Dollars };
 }
 
 /** What a parent needs to grasp before signing: the mix over time, a bad year, and the monthly amount. */
-export function PlanSummary({ plan, start, ageAt, badYear, monthly }: PlanSummaryProps) {
+export function PlanSummary({ plan, start, ageAt, monthly }: PlanSummaryProps) {
   return (
     <div className="plan-summary">
       <PlanChart plan={plan} start={start} ageAt={ageAt} />
-      {badYear !== undefined && <BadYear percent={badYear} />}
+      <BadYear stage={stageAt(plan, now())} />
       {monthly && (
         <p>
           <b>Add about {formatDollars(Math.ceil(toNumber(monthly.amount)))} a month</b> to aim for{' '}
-          {formatDollars(monthly.goal)} by the time it opens. That is an estimate, not a promise.
+          {formatDollars(monthly.goal)} by the time it opens. That much got there in three out of four runs of years
+          since 1928. It is an estimate, not a promise.
         </p>
       )}
       <ExactLimits plan={plan} ageAt={ageAt} />

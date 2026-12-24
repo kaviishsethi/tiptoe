@@ -28,7 +28,7 @@ export function ApproveStep({ draft, update }: StepProps) {
 function Sign({ draft, code }: Pick<StepProps, 'draft'> & { code: string }) {
   const [, navigate] = useLocation();
   const unlock = now() + (draft.opensAt - draft.age) * YEAR;
-  const { plan, badYear } = draft.draft!;
+  const { plan } = draft.draft!;
 
   const { state, run } = useAction(async () => {
     const { fundId } = await client.createFund({
@@ -64,7 +64,7 @@ function Sign({ draft, code }: Pick<StepProps, 'draft'> & { code: string }) {
           <b>Makes you the only one who can open it.</b> Not family, not the AI, not us.
         </li>
       </ul>
-      <BadYear percent={badYear} />
+      <BadYear stage={plan.stages[0]!} />
       <Action
         state={state}
         onRun={() => void run()}

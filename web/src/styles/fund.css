@@ -885,3 +885,15 @@ section.column {
     width: 54px;
   }
 }
+
+/* Which run of past years the bars are replaying. */
+.run-years {
+  max-width: 34em;
+  margin: 12px 0 0;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.run-years b {
+  color: var(--ink);
+}

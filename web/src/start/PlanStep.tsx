@@ -47,7 +47,6 @@ export function PlanStep({ draft, update, goTo }: StepProps) {
         plan={plan.plan}
         start={start}
         ageAt={(time) => draft.age + Math.round((time - start) / YEAR)}
-        badYear={plan.badYear}
         monthly={plan.monthly && draft.goal ? { amount: plan.monthly, goal: draft.goal } : undefined}
       />
       <div className="actions">

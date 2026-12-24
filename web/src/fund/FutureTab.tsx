@@ -1,9 +1,9 @@
-import { GROWTH } from '@tiptoe/sdk';
+import { outlook } from '@tiptoe/sdk';
 import { useMemo, useState } from 'react';
 import { futurePoints } from '../lib/growth.ts';
 import { formatDollars, formatWhole, toNumber } from '../lib/money.ts';
 import { possessive } from '../lib/names.ts';
-import { formatDate, isDemo } from '../lib/time.ts';
+import { formatDate } from '../lib/time.ts';
 import { useNow } from '../lib/useNow.ts';
 import { Segments } from '../ui/Segments.tsx';
 import { YearBars } from '../ui/YearBars.tsx';
@@ -13,7 +13,14 @@ import { MonthlyGifts } from './MonthlyGifts.tsx';
 
 const GIFTS = [0, 25, 50, 100, 250];
 const USUAL_GIFT = 50;
-const percent = (share: number) => `${Math.round(share * 100)}%`;
+
+/** Three of the runs of past years the estimate replays. */
+const RUNS = [
+  { value: 'worst', text: 'A bad run', rank: 'the worst' },
+  { value: 'typical', text: 'A typical run', rank: 'a typical' },
+  { value: 'best', text: 'A good run', rank: 'the best' },
+] as const;
+type Run = (typeof RUNS)[number]['value'];
 
 /** What the fund could come to by the day it opens, and what the family could do about it. */
 export function FutureTab({ view }: { view: FundView }) {
@@ -22,17 +29,20 @@ export function FutureTab({ view }: { view: FundView }) {
   const [typed, setTyped] = useState<number | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
+  const [run, setRun] = useState<Run>('typical');
   const monthly = typed ?? (promised || USUAL_GIFT);
 
   const from = fund.holdings[0]!.priceTime;
+  const look = useMemo(() => outlook(fund, from, toNumber(fund.value), monthly), [fund, from, monthly]);
+  const stretch = look[run];
   const points = useMemo(
     () =>
-      futurePoints(fund, from, monthly).map((point, index) => {
+      futurePoints(fund, from, stretch).map((point, index) => {
         const age = ageAt(view, point.time);
         const label = index === 0 ? 'Today' : age === null ? formatDate(point.time) : `Age ${age}`;
         return { ...point, label };
       }),
-    [fund, from, monthly, view.record.age],
+    [fund, from, stretch, view.record.age],
   );
   const name = possessive(record.name);
 
@@ -49,6 +59,10 @@ export function FutureTab({ view }: { view: FundView }) {
   const index = Math.min(chosen ?? last, last);
   const { value, putIn, label } = points[index]!;
   const when = index === 0 ? 'today' : label.replace('Age', 'at').replace(/^(?=\d)/, 'on ');
+  const years = Math.ceil((stretch.points.length - 1) / 12);
+  const span = years === 1 ? `${stretch.from}` : `${stretch.from} to ${stretch.from + years - 1}`;
+  const length = years === 1 ? 'year' : `${years} years in a row`;
+  const grown = value - putIn;
 
   return (
     <div className="columns">
@@ -62,8 +76,21 @@ export function FutureTab({ view }: { view: FundView }) {
           <span>
             {index === 0
               ? `${formatWhole(putIn)} put in so far.`
-              : `An estimate: ${formatWhole(putIn)} put in, ${formatWhole(Math.max(0, value - putIn))} growth.`}
+              : `An estimate: ${formatWhole(putIn)} put in, ${grown < 0 ? `down ${formatWhole(-grown)}` : `${formatWhole(grown)} growth`}.`}
           </span>
+        </p>
+        <Segments
+          label="Which past years to replay"
+          options={RUNS.map(({ value, text }) => ({ value, text }))}
+          value={run}
+          onChange={(next) => {
+            setRun(next);
+            setChosen(null);
+          }}
+        />
+        <p className="run-years">
+          As if the years ahead went like <b>{span}</b>, {RUNS.find(({ value }) => value === run)!.rank} {length} for
+          this plan since 1928.
         </p>
         <YearBars points={points} chosen={index} onChoose={setChosen} />
         <p className="key">
@@ -93,9 +120,9 @@ export function FutureTab({ view }: { view: FundView }) {
         </section>
         <MonthlyGifts view={view} />
         <p className="note">
-          An estimate, not a promise. It assumes stocks grow {percent(GROWTH.stocks)} a year, and bills and gold{' '}
-          {percent(GROWTH.bills)}. That is less than their long-run averages, but any year can be worse.
-          {isDemo(fund) && ' It uses real years; the demo’s minutes are too short to grow like this.'}
+          An estimate, not a promise. It replays what US stocks, treasury bills and gold really did in each of the{' '}
+          {look.count} runs of {years === 1 ? 'one year' : `${years} years`} since 1928, with this fund’s plan. The
+          years ahead will be different, and prices in the shops will have risen too.
         </p>
       </aside>
       <AddMoney

@@ -1,8 +1,8 @@
-import type { PlanDraft } from '@tiptoe/sdk';
+import { worstYear, type PlanDraft } from '@tiptoe/sdk';
 import { useState } from 'react';
 import { client } from '../client.ts';
 import { withoutName } from '../lib/names.ts';
-import { ASSETS, fitPlan, stageAt, stageMix, stagesByAge } from '../lib/plan.ts';
+import { ASSETS, fitPlan, stageAt, stageMix, stagesByAge, type Mix } from '../lib/plan.ts';
 import { keyFromCode } from '../lib/recovery.ts';
 import { approvedPlan } from '../lib/storage.ts';
 import { now, yearsSince } from '../lib/time.ts';
@@ -57,7 +57,7 @@ export function ChangePlan({ view, open, onOpenChange }: ChangePlanProps) {
           <p>{draft.explanation}</p>
           <PlanSource source={draft.source} />
           <BeforeAfter view={view} draft={draft} />
-          <BadYear percent={draft.badYear} />
+          <BadYear stage={draft.plan.stages[0]!} />
           <Action
             state={approve.state}
             onRun={() => void approve.run()}
@@ -102,10 +102,9 @@ export function ChangePlan({ view, open, onOpenChange }: ChangePlanProps) {
 }
 
 function BeforeAfter({ view, draft }: { view: FundView; draft: PlanDraft }) {
-  const before = stageMix(stageAt(view.fund.plan, now()));
-  const after = stageMix(draft.plan.stages[0]!);
+  const stages = [stageAt(view.fund.plan, now()), draft.plan.stages[0]!];
+  const [before, after] = stages.map(stageMix) as [Mix, Mix];
   const shown = ASSETS.filter(({ id }) => before[id] > 0 || after[id] > 0);
-  const badYear = view.record.approved?.badYear;
   return (
     <div className="before-after">
       <p>Now</p>
@@ -130,13 +129,12 @@ function BeforeAfter({ view, draft }: { view: FundView; draft: PlanDraft }) {
               <td>{after[id]}%</td>
             </tr>
           ))}
-          {badYear !== undefined && (
-            <tr>
-              <th scope="row">Fall in a bad year</th>
-              <td>{Math.round(badYear)}%</td>
-              <td>{Math.round(draft.badYear)}%</td>
-            </tr>
-          )}
+          <tr>
+            <th scope="row">Fall in its worst year</th>
+            {stages.map(worstYear).map(({ year, fall }, index) => (
+              <td key={index}>{fall > 0.5 ? `${Math.round(fall)}% (${year})` : 'None'}</td>
+            ))}
+          </tr>
         </tbody>
       </table>
     </div>

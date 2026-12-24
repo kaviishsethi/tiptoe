@@ -2,7 +2,7 @@ import { YEAR, type PlanDraft, type PlanRequest } from '@tiptoe/sdk/internal';
 import type OpenAI from 'openai';
 import { z } from 'zod';
 import { aiPlan } from './ai.ts';
-import { badYear, monthlyFor } from './numbers.ts';
+import { monthlyFor } from './numbers.ts';
 import { starterPlan } from './starter.ts';
 
 const Range = z.object({ min: z.number().int().min(0).max(100), max: z.number().int().min(0).max(100) });
@@ -62,5 +62,5 @@ export async function draftPlan(
   if (Number(monthly) > LARGE_MONTHLY) {
     warnings.push('This goal needs a lot each month. A smaller goal or a later date would be easier.');
   }
-  return { ...draft, badYear: badYear(draft.plan), warnings, ...(monthly && { monthly }) };
+  return { ...draft, warnings, ...(monthly && { monthly }) };
 }

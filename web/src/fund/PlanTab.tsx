@@ -25,12 +25,7 @@ export function PlanTab({ view }: { view: FundView }) {
         {isDemo(fund) && (
           <p className="note">In this demo the whole plan runs in {formatCountdown(fund.unlock - fund.createdAt)}.</p>
         )}
-        <PlanSummary
-          plan={fund.plan}
-          start={fund.createdAt}
-          ageAt={(time) => ageAt(view, time)}
-          badYear={record.approved?.badYear}
-        />
+        <PlanSummary plan={fund.plan} start={fund.createdAt} ageAt={(time) => ageAt(view, time)} />
         {canSteer && record.age !== undefined && (
           <button type="button" className="button quiet" onClick={() => setChanging(true)}>
             Change the plan

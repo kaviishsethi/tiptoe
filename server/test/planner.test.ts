@@ -1,8 +1,8 @@
-import { YEAR, planProblem, type PlanRequest } from '@tiptoe/sdk/internal';
+import { YEAR, planProblem, stretches, type PlanRequest } from '@tiptoe/sdk/internal';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Answer } from '../src/planner/ai.ts';
 import { draftPlan } from '../src/planner/index.ts';
-import { badYear, monthlyFor } from '../src/planner/numbers.ts';
+import { monthlyFor } from '../src/planner/numbers.ts';
 import { starterPlan } from '../src/planner/starter.ts';
 
 const NOW = 1_800_000_000;
@@ -33,7 +33,7 @@ afterEach(() => void warn.mockClear());
 test('uses the model’s plan when it passes every check', async () => {
   const { client } = fakeModel(good);
   const draft = await draftPlan(client, request, NOW);
-  expect(draft).toMatchObject({ source: 'ai', explanation: good.explanation, badYear: 22, warnings: [] });
+  expect(draft).toMatchObject({ source: 'ai', explanation: good.explanation, warnings: [] });
   expect(draft.plan.stages.map(({ until }) => until)).toEqual([NOW + 8 * YEAR, NOW + 12 * YEAR]);
   expect(draft.plan.lossCap).toBe(2);
 });
@@ -93,18 +93,17 @@ test('without a key everyone gets the starter plan, at any length', async () => 
   }
 });
 
-test('the monthly amount reaches the goal, and no less would', () => {
+test('the monthly amount reached the goal in three of every four runs of years', () => {
   const unlock = NOW + 12 * YEAR;
   const { plan } = starterPlan(NOW, unlock);
   const monthly = Number(monthlyFor('50000', plan, NOW, unlock));
   // With no growth at all it would take 50,000 / 144 months.
   expect(monthly).toBeLessThan(50_000 / 144);
-  expect(monthly).toBeGreaterThan(50_000 / 144 / 1.07 ** 12);
+  const ends = stretches({ plan, unlock, yearLength: YEAR }, NOW, 0, monthly).map(({ points }) => points.at(-1)!.value);
+  const reached = ends.filter((value) => value >= 50_000).length / ends.length;
+  expect(reached).toBeGreaterThanOrEqual(0.75);
+  expect(reached).toBeLessThan(0.78);
   // One stage of nothing but cash cannot grow, so the sum is plain division.
   const cash = { lossCap: 2, stages: [{ until: unlock, stocks: range(0, 0), bills: range(0, 0), gold: range(0, 0) }] };
   expect(monthlyFor('14400', cash, NOW, unlock)).toBe('100.00');
-});
-
-test('a bad year assumes the most stocks the first stage allows', () => {
-  expect(badYear(starterPlan(NOW, NOW + 18 * YEAR).plan)).toBe(30);
 });
