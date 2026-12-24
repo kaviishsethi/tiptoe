@@ -1,17 +1,29 @@
 /* Tiptoe brand tokens */
-@font-face{font-family:Gabarito;src:url(fonts/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
-@font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/atkinson-next.woff2) format("woff2");font-weight:200 800;font-display:swap}
-@font-face{font-family:"Nanum Pen Script";src:url(fonts/nanum-pen.woff2) format("woff2");font-display:swap}
-:root{
-  --tomato:#F04E30;  /* prints and the icon; stocks in a fund. Never a loss, never small text */
-  --blush:#FFD9CE;   /* main background */
-  --oxblood:#5A1220; /* text and buttons; treasury bills in a fund */
-  --paper:#FFF6F2;   /* cards, app screens, text on dark */
-  --green:#1F6B57;   /* locked and confirmed only */
-  --gold:#EDAE3B;    /* gold in a fund only */
-  --display:Gabarito,"Trebuchet MS",sans-serif;
-  --text:"Atkinson Hyperlegible Next",Verdana,sans-serif;
-  --hand:"Nanum Pen Script","Bradley Hand",cursive; /* only for what a family wrote */
-  --radius:14px;
-  --land:420ms cubic-bezier(.2,.9,.3,1.15); /* a print landing */
+@font-face {
+  font-family: Gabarito;
+  src: url(fonts/gabarito.woff2) format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Figtree;
+  src: url(fonts/figtree.woff2) format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+:root {
+  --ground: #fbf8f5; /* every screen */
+  --surface: #fff; /* fields, menus and dialogs */
+  --fill: #f2ebe6; /* the quiet shape behind a control */
+  --ink: #260f16; /* text and the main button */
+  --soft: #6d5960; /* second-rank text */
+  --line: #260f161f;
+  --tomato: #f04e30; /* footprints and the icon; stocks in a fund. Never a loss, never small text */
+  --oxblood: #5a1220; /* the value line; treasury bills in a fund */
+  --green: #1f6b57; /* locked, confirmed and up */
+  --gold: #edae3b; /* gold in a fund only */
+  --display: Gabarito, 'Trebuchet MS', sans-serif; /* drawn like the wordmark: headlines, money and the child's name */
+  --sans: Figtree, 'Helvetica Neue', Arial, sans-serif;
+  --radius: 14px;
+  --land: 420ms cubic-bezier(0.2, 0.9, 0.3, 1.1); /* a print landing */
 }

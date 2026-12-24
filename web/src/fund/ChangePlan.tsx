@@ -77,7 +77,7 @@ export function ChangePlan({ view, open, onOpenChange }: ChangePlanProps) {
             <label htmlFor="change-plan">What’s changed, or what would you like instead?</label>
             <textarea
               id="change-plan"
-              className="hand-input"
+
               rows={3}
               maxLength={400}
               placeholder="We’d like it a bit safer now."

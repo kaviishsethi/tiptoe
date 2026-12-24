@@ -7,23 +7,21 @@ import { useAction } from '../lib/useAction.ts';
 import { Action } from '../ui/Action.tsx';
 import type { FundView } from './fundView.ts';
 
-export function MonthlyPanel({ view, onAdd }: { view: FundView; onAdd: () => void }) {
-  const { fund } = view;
+/** Who is adding what each month. */
+export function MonthlyGifts({ view }: { view: FundView }) {
+  const { monthly } = view.fund;
   return (
-    <section className="panel">
-      <h2>Every month</h2>
-      {fund.monthly.length === 0 ? (
-        <p>Nobody is adding monthly yet. Small and regular does most of the work.</p>
+    <section className="card">
+      <h2>Adding every month</h2>
+      {monthly.length === 0 ? (
+        <p>Nobody yet. Small and regular does most of the work.</p>
       ) : (
         <ul className="monthly">
-          {fund.monthly.map((monthly) => (
-            <MonthlyRow key={monthly.id} monthly={monthly} view={view} />
+          {monthly.map((gift) => (
+            <MonthlyRow key={gift.id} monthly={gift} view={view} />
           ))}
         </ul>
       )}
-      <button type="button" className="button quiet" onClick={onAdd}>
-        Add monthly
-      </button>
     </section>
   );
 }

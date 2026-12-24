@@ -38,7 +38,7 @@ export function HopesStep({ draft, update, goTo }: StepProps) {
         <label htmlFor="hopes">And how would you feel if it dropped for a year or two? Say it your way.</label>
         <textarea
           id="hopes"
-          className="hand-input"
+
           rows={3}
           maxLength={600}
           value={words}

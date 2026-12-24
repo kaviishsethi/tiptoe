@@ -29,7 +29,7 @@ export function Trail({ view }: { view: FundView }) {
       <h2 id="trail-title">A footprint for every birthday</h2>
       <p>
         {walked
-          ? 'Each one is everything the family had put in by then. Twice the money covers twice the area.'
+          ? 'Sized by everything the family had put in by then. Twice the money covers twice the area.'
           : 'The first print lands when the first money goes in.'}
       </p>
       {/* Eighteen years don't fit on a phone, so the walk scrolls, and can be reached by keyboard to do it. */}

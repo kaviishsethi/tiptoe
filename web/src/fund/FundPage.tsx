@@ -1,15 +1,23 @@
 import type { TxResult } from '@tiptoe/sdk';
 import { useEffect, useState } from 'react';
+import { Redirect } from 'wouter';
 import { possessive } from '../lib/names.ts';
 import { loadFund, saveFund, type FundRecord } from '../lib/storage.ts';
+import { isDemo } from '../lib/time.ts';
 import { useFund } from '../lib/useFund.ts';
 import { Frame } from '../ui/Frame.tsx';
 import { Tick } from '../ui/Icons.tsx';
-import { FamilyFund } from './FamilyFund.tsx';
+import { FundBar, TABS, type Tab } from './FundBar.tsx';
 import type { FundView } from './fundView.ts';
-import { ParentFund } from './ParentFund.tsx';
+import { FutureTab } from './FutureTab.tsx';
+import { OverviewTab } from './OverviewTab.tsx';
+import { PlanTab } from './PlanTab.tsx';
+import { SafetyTab } from './SafetyTab.tsx';
 
-export function FundPage({ id }: { id: string }) {
+const SCREENS = { overview: OverviewTab, future: FutureTab, plan: PlanTab, safety: SafetyTab };
+
+export function FundPage({ id, tab: asked = 'overview' }: { id: string; tab?: string }) {
+  const tab = TABS.find((name) => name === asked) as Tab | undefined;
   const [record, setRecord] = useState<FundRecord>(() => loadFund(id) ?? { id, name: '' });
   const { fund, error, activity, activityError, history, refresh } = useFund(id);
   const [done, setDone] = useState<{ text: string; tx?: TxResult } | null>(null);
@@ -21,9 +29,16 @@ export function FundPage({ id }: { id: string }) {
     };
   }, [record.name]);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
+
+  if (!tab) return <Redirect to={`/fund/${encodeURIComponent(id)}`} replace />;
+  const bar = <FundBar record={record} tab={tab} />;
+
   if (!fund) {
     return (
-      <Frame>
+      <Frame bar={bar}>
         <div className="narrow">
           <h1>{possessive(record.name)} fund</h1>
           {error ? (
@@ -57,8 +72,9 @@ export function FundPage({ id }: { id: string }) {
     },
   };
 
+  const Screen = SCREENS[tab];
   return (
-    <Frame>
+    <Frame bar={bar} demo={isDemo(fund)}>
       <div className="confirmed" role="status">
         {done && (
           <p>
@@ -76,7 +92,7 @@ export function FundPage({ id }: { id: string }) {
           <b>These figures may be out of date.</b> {error}
         </p>
       )}
-      {record.code ? <ParentFund view={view} /> : <FamilyFund view={view} />}
+      <Screen view={view} />
     </Frame>
   );
 }

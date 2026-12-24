@@ -4,37 +4,42 @@
 
 .steal {
   display: grid;
-  gap: 32px;
+  gap: 36px;
+  max-width: 940px;
+  margin-inline: auto;
 }
 
 .steal-top {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  align-items: end;
-  gap: 28px 56px;
+  gap: 28px;
 }
 
 .steal-top > div {
   display: grid;
-  gap: 20px;
+  gap: 16px;
 }
 
-.loot {
+.steal-top .loot {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 32px;
+  gap: 12px 44px;
+}
+
+.loot dt {
+  color: var(--soft);
+  font-size: 15px;
 }
 
 .loot dd {
-  font: 800 clamp(32px, 3.2vw, 46px) / 1.1 var(--display);
+  font: 500 40px/1.15 var(--display);
   letter-spacing: -0.025em;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .thief-trail {
   width: 100%;
-  max-width: 860px;
-  fill: var(--paper);
+  max-width: 640px;
+  fill: var(--ground);
 }
 
 .thief-next {
@@ -43,11 +48,16 @@
 
 .attack {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
   gap: 16px 40px;
   align-items: start;
   padding: 24px 0;
   border-top: 1px solid var(--line);
+}
+
+.attack > div:first-child p {
+  margin-top: 4px;
+  color: var(--soft);
 }
 
 .attack > [role='status']:empty {
@@ -63,18 +73,19 @@
 .stamp {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 18px;
-  border-radius: 10px;
-  background: var(--green);
-  color: #fff;
-  font: 800 25px/1.2 var(--display);
+  gap: 8px;
+  padding: 6px 16px 6px 12px;
+  border-radius: 20px;
+  background: #cfe6dc;
+  color: #14473a;
+  font-weight: 600;
   animation: land var(--land);
 }
 
 .stamp.through {
   background: none;
-  box-shadow: inset 0 0 0 3px currentColor;
+  color: inherit;
+  box-shadow: inset 0 0 0 2px currentColor;
 }
 
 .contract-says {
@@ -82,15 +93,17 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
-  font-size: 16px;
+  color: var(--soft);
+  font-size: 15px;
 }
 
 .contract-says code {
   padding: 2px 8px;
   border-radius: 6px;
-  background: #ffd9ce26;
+  background: var(--fill);
+  color: var(--ground);
   font:
-    600 16px ui-monospace,
+    500 14px ui-monospace,
     Menlo,
     monospace;
 }
@@ -98,18 +111,17 @@
 .verdict {
   display: grid;
   gap: 12px;
-  padding: clamp(24px, 3vw, 40px);
-  border-radius: 22px;
-  background: var(--paper);
-  color: var(--oxblood);
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: 20px;
+  background: var(--ground);
+  color: var(--ink);
 }
 
 .verdict h2 {
-  font-size: clamp(32px, 4vw, 52px);
+  font-size: clamp(28px, 3vw, 38px);
 }
 
 @media (max-width: 800px) {
-  .steal-top,
   .attack {
     grid-template-columns: minmax(0, 1fr);
   }

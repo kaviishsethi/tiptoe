@@ -28,10 +28,10 @@ npm run dev     # then open http://localhost:5173
 
 | Do this | See this |
 |---|---|
-| 1. Choose **Try it with a demo fund**, then **Make Mia's fund** | A fund opens on testnet, approved by a quantum-safe key made in your browser. One minute counts as a year |
+| 1. Choose **Try a demo fund**, then **Make Mia's fund** | A fund opens on testnet, approved by a quantum-safe key made in your browser. One minute counts as a year |
 | 2. Wait a few seconds | The first $500 moves from cash into bills, stocks and gold, with a link to each trade |
-| 3. Point at the line, then choose **To 18** | What the fund was worth at each age, then an estimate of what it could be worth on the day it opens |
-| 4. Choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap` |
+| 3. Point at the line, then open **Future** | What the fund was worth at any moment, then a bar for each year with an estimate of what it could be worth at 18 |
+| 4. Open **Safety**, choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap` |
 | 5. Go back and wait until Mia turns 18, about six minutes from the start | The parent's key opens the fund and the money comes out |
 
 To have AI write plans from a family's own words, put an `ANTHROPIC_API_KEY` in `.env` and restart. Without one you get a starter plan made from fixed rules, and the app says so.

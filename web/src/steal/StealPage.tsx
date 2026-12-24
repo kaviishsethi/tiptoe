@@ -16,7 +16,7 @@ export function StealPage({ id }: { id: string }) {
   const [results, setResults] = useState<Partial<Record<AttackKind, AttackResult>>>({});
   const [trying, setTrying] = useState<AttackKind | null>(null);
   const name = loadFund(id)?.name ?? '';
-  const back = `/fund/${encodeURIComponent(id)}`;
+  const back = `/fund/${encodeURIComponent(id)}/safety`;
 
   if (fund && !isDemo(fund)) {
     return (
@@ -36,7 +36,7 @@ export function StealPage({ id }: { id: string }) {
   const gotThrough = tried.some(({ blocked }) => !blocked);
 
   return (
-    <Frame dark>
+    <Frame dark demo>
       <div className="steal">
         <div className="steal-top">
           <div>
@@ -111,12 +111,12 @@ function Verdict({ gotThrough, fund }: { gotThrough: boolean; fund: Fund }) {
     <div className="verdict" role="status">
       <h2>Four tries, nothing taken out</h2>
       <p>
-        A thief can still waste a little on pointless trades. The plan caps that at {fund.plan.lossCap}% of the fund in a
-        year, and then trading stops. The rules live in the contract, so there is nobody to trick or phone.
+        A thief can still waste a little on pointless trades. The plan caps that at {fund.plan.lossCap}% of the fund in
+        a year, and then trading stops. The rules live in the contract, so there is nobody to trick or phone.
       </p>
       <p>
-        They could also buy and sell at bad moments, though only inside the plan. Markets can make any fund fall, and the
-        contract does not cover that. A parent can switch the AI off at any time.
+        They could also buy and sell at bad moments, though only inside the plan. Markets can make any fund fall, and
+        the contract does not cover that. A parent can switch the AI off at any time.
       </p>
     </div>
   );

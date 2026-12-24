@@ -4,7 +4,7 @@ import { explorerUrl } from '../lib/explorer.ts';
 import { formatAgo } from '../lib/time.ts';
 import { useNow } from '../lib/useNow.ts';
 
-const FIRST_FEW = 8;
+const FIRST_FEW = 5;
 
 export function Activity({ activity, error }: { activity: Entry[]; error: string | null }) {
   const at = useNow(15);
@@ -12,8 +12,8 @@ export function Activity({ activity, error }: { activity: Entry[]; error: string
   const newestFirst = [...activity].sort((a, b) => b.time - a.time);
   const shown = all ? newestFirst : newestFirst.slice(0, FIRST_FEW);
   return (
-    <section className="panel wide">
-      <h2>What’s happened</h2>
+    <section>
+      <h2>Activity</h2>
       {error && (
         <p className="problem">
           <b>We couldn’t read the latest history.</b> {error}

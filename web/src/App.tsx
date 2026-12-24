@@ -23,8 +23,8 @@ export function App() {
             <Route path="/start/:step?">{({ step }) => <StartFlow step={step} />}</Route>
             <Route path="/demo" component={DemoPage} />
             <Route path="/funds" component={FundsPage} />
-            <Route path="/fund/:id">{({ id }) => <FundPage key={id} id={id} />}</Route>
             <Route path="/fund/:id/steal">{({ id }) => <StealPage key={id} id={id} />}</Route>
+            <Route path="/fund/:id/:tab?">{({ id, tab }) => <FundPage key={id} id={id} tab={tab} />}</Route>
             <Route path="/join/:id">{({ id }) => <JoinPage id={id} />}</Route>
             <Route>
               <main className="loading">

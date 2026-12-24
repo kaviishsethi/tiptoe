@@ -51,7 +51,14 @@ export function StartFlow({ step = 'about' }: { step?: string }) {
   return (
     <Frame>
       <div className="start" ref={heading} tabIndex={-1}>
-        <p className="step-count">Step {at + 1} of 4</p>
+        <div className="steps-bar">
+          <span aria-hidden="true">
+            {STEPS.map((name, index) => (
+              <i key={name} className={index <= at ? 'done' : undefined} />
+            ))}
+          </span>
+          Step {at + 1} of {STEPS.length}
+        </div>
         {step === 'about' && <AboutStep {...props} />}
         {step === 'hopes' && <HopesStep {...props} />}
         {step === 'plan' && <PlanStep {...props} />}

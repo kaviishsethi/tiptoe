@@ -45,8 +45,8 @@ Rules on every rebalance:
 - `attack`: uses the real agent key against **demo funds only**, and returns the contract's real refusal.
 
 ## Growth
-- **So far** draws recorded value against money put in. Gains never count money the family added.
-- **To 18** is an estimate, labelled as one: stocks 7% a year, bills and gold 3%, following the approved plan's stages, with the monthly amount the reader picks. The plan writer uses the same sums (`packages/sdk/src/growth.ts`).
+- **Fund** draws recorded value against money put in. Gains never count money the family added.
+- **Future** is an estimate, labelled as one: stocks 7% a year, bills and gold 3%, following the approved plan's stages, with the monthly amount the reader picks. The plan writer uses the same sums (`packages/sdk/src/growth.ts`).
 - **Footprints** show money put in at each birthday, never market value. Area is to scale.
 
 ## Demo funds

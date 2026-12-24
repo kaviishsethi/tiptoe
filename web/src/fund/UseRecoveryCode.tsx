@@ -16,7 +16,7 @@ export function UseRecoveryCode({ fund, onCode }: { fund: Fund; onCode: (code: s
   }
 
   return (
-    <details className="panel wide">
+    <details className="card">
       <summary>Are you the parent? Use your 24 words</summary>
       <form onSubmit={submit}>
         <div className="field">

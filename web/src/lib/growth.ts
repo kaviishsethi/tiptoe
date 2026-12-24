@@ -59,12 +59,16 @@ export function growthLine(point: GrowthPoint): string {
   return `${change > 0 ? 'Up' : 'Down'} ${formatDollars(Math.abs(change).toFixed(2))}${share} on the ${putIn}.`;
 }
 
-/** From today to the day the fund opens, if the family adds `monthly` and markets are kind. */
+/** Today, then every birthday until the fund opens, if the family adds `monthly` and markets are kind. */
 export function futurePoints(fund: Fund, at: Timestamp, monthly: number): GrowthPoint[] {
   const already = toNumber(fund.putIn);
-  return estimateGrowth(fund, at, toNumber(fund.value), monthly).map(({ time, value, added }) => ({
-    time,
-    value,
-    putIn: already + added,
-  }));
+  const halfMonth = fund.yearLength / 24;
+  const months = estimateGrowth(fund, at, toNumber(fund.value), monthly);
+  const years = Math.round((fund.unlock - fund.createdAt) / fund.yearLength);
+  const birthdays = Array.from({ length: years }, (_, year) => fund.createdAt + (year + 1) * fund.yearLength);
+  return [at, ...birthdays.filter((birthday) => birthday > at)].map((time) => {
+    // Months are counted from today, so the nearest one stands in for the birthday.
+    const { value, added } = months.findLast((month) => month.time <= time + halfMonth)!;
+    return { time, value, putIn: already + added };
+  });
 }

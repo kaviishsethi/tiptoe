@@ -31,7 +31,7 @@ export function AskForChange({ source, state, onAsk }: AskForChangeProps) {
         <label htmlFor="change">Not quite? Say what you’d change.</label>
         <textarea
           id="change"
-          className="hand-input"
+
           rows={2}
           maxLength={300}
           placeholder="A bit less in stocks, please."

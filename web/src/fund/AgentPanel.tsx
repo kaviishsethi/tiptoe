@@ -23,7 +23,7 @@ export function AgentPanel({ view }: { view: FundView }) {
   const signing = 'Signing with your key and sending it to Stellar. This usually takes 5 to 20 seconds.';
 
   return (
-    <section className="panel">
+    <section className="card">
       <h2>{isOn ? 'The AI is minding the mix' : 'The AI is paused'}</h2>
       <p>
         {isOn

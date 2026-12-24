@@ -2,21 +2,32 @@ import type { ReactNode } from 'react';
 import { Link } from 'wouter';
 import { usingSampleData } from '../client.ts';
 
-/** Header and test-money notice shared by every screen inside the app. */
-export function Frame({ children, dark = false }: { children: ReactNode; dark?: boolean }) {
+interface FrameProps {
+  children: ReactNode;
+  dark?: boolean;
+  /** A fund whose minutes stand for years. The notice has to say so wherever its figures are shown. */
+  demo?: boolean;
+  /** What sits beside the logo. A link to every fund, unless a screen has its own. */
+  bar?: ReactNode;
+}
+
+/** The top bar and test-money notice shared by every screen inside the app. */
+export function Frame({ children, dark = false, demo = false, bar }: FrameProps) {
   return (
     <div className={dark ? 'frame dark' : 'frame'}>
-      <header>
-        <p className="test-notice">
-          {usingSampleData && <b>Sample data. </b>}
-          Stellar testnet. All money here is test money.
-        </p>
-        <div className="app-header">
-          <Link href="/" className="logo">
-            <img src={dark ? '/logo/lockup-light.svg' : '/logo/lockup.svg'} alt="Tiptoe home" width="149" height="48" />
+      <p className="test-notice">
+        {usingSampleData && 'Sample data. '}
+        {demo ? 'Demo: one minute is a year. Test money only.' : 'Stellar test network. Test money only.'}
+      </p>
+      <header className="app-bar">
+        <Link href="/" className="logo">
+          <img src={dark ? '/logo/lockup-light.svg' : '/logo/lockup.svg'} alt="Tiptoe home" width="112" height="36" />
+        </Link>
+        {bar ?? (
+          <Link href="/funds" className="bar-link">
+            Your funds
           </Link>
-          <Link href="/funds">Your funds</Link>
-        </div>
+        )}
       </header>
       <main>{children}</main>
     </div>

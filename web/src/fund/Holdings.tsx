@@ -11,8 +11,8 @@ export function Holdings({ fund }: { fund: Fund }) {
   const mix: Mix = { stocks: share('stocks'), bills: share('bills'), gold: share('gold'), cash: share('cash') };
 
   return (
-    <section className="panel">
-      <h2>What it’s in</h2>
+    <section>
+      <h2>What it’s invested in</h2>
       {held.length === 0 ? (
         <p>
           {toNumber(fund.putIn) > 0

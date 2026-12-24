@@ -7,25 +7,27 @@ import { useAction } from '../lib/useAction.ts';
 import { Action } from '../ui/Action.tsx';
 import { AmountField } from '../ui/AmountField.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
+import { Segments } from '../ui/Segments.tsx';
 import type { FundView } from './fundView.ts';
 
-interface AddMoneyProps {
+interface AddMoneyFormProps {
   view: FundView;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  /** What to start with. */
+  first?: { amount: number; monthly: boolean };
+  onSent?: () => void;
 }
 
-export function AddMoney({ view, open, onOpenChange }: AddMoneyProps) {
+export function AddMoneyForm({ view, first = { amount: 50, monthly: false }, onSent }: AddMoneyFormProps) {
   const { fund, record, confirm } = view;
-  const [typed, setTyped] = useState('50');
-  const [monthly, setMonthly] = useState(false);
+  const [typed, setTyped] = useState(String(first.amount));
+  const [monthly, setMonthly] = useState(first.monthly);
   const amount = parseDollars(typed);
 
   const { state, run } = useAction(async () => {
     const input = { fundId: fund.id, amount: amount!, giver: getGiver() };
     await ensureTestDollars(amount!);
     const tx = monthly ? await client.startMonthly(input) : await client.deposit(input);
-    onOpenChange(false);
+    onSent?.();
     await confirm(
       monthly
         ? `${formatDollars(amount!)} a month is set up.`
@@ -35,24 +37,17 @@ export function AddMoney({ view, open, onOpenChange }: AddMoneyProps) {
   });
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={`Add to ${possessive(record.name).replace('This', 'this')} fund`}
-    >
-      <AmountField label="How much?" value={typed} onChange={setTyped} suggestions={[25, 50, 100, 500]} />
-      <fieldset className="choice">
-        <legend>How often?</legend>
-        <label>
-          <input type="radio" name="often" checked={!monthly} onChange={() => setMonthly(false)} />
-          Just once
-        </label>
-        <label>
-          <input type="radio" name="often" checked={monthly} onChange={() => setMonthly(true)} />
-          Every month
-        </label>
-      </fieldset>
-      {monthly && <p className="note">Stop whenever you like. If a month is missed, it’s skipped, never owed.</p>}
+    <div className="add-form">
+      <Segments
+        label="How often?"
+        options={[
+          { value: 'once', text: 'Just once' },
+          { value: 'monthly', text: 'Every month' },
+        ]}
+        value={monthly ? 'monthly' : 'once'}
+        onChange={(next) => setMonthly(next === 'monthly')}
+      />
+      <AmountField label="Amount" value={typed} onChange={setTyped} suggestions={[25, 50, 100, 500]} />
       <Action
         state={state}
         onRun={() => void run()}
@@ -62,8 +57,26 @@ export function AddMoney({ view, open, onOpenChange }: AddMoneyProps) {
         {amount ? `Add ${formatDollars(amount)}${monthly ? ' a month' : ''}` : 'Add money'}
       </Action>
       <p className="note">
-        This is test money, from a test account made for you in this browser. It costs you nothing.
+        {monthly && 'Stop whenever you like. A missed month is skipped, never owed. '}
+        This is test money and costs you nothing.
       </p>
+    </div>
+  );
+}
+
+interface AddMoneyProps extends Pick<AddMoneyFormProps, 'view' | 'first'> {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function AddMoney({ view, first, open, onOpenChange }: AddMoneyProps) {
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Add to ${possessive(view.record.name).replace('This', 'this')} fund`}
+    >
+      <AddMoneyForm view={view} first={first} onSent={() => onOpenChange(false)} />
     </Dialog>
   );
 }

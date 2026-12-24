@@ -3,7 +3,8 @@ import { Link } from 'wouter';
 import { PlanChart } from '../ui/PlanChart.tsx';
 import { BigLock } from '../ui/Icons.tsx';
 import { EXAMPLE_PLAN, EXAMPLE_START, exampleAge } from './examplePlan.ts';
-import { HeroTrail } from './HeroTrail.tsx';
+import { Preview } from './Preview.tsx';
+import { Walk } from './Walk.tsx';
 
 export function Home() {
   // The browser looks for the #section before React has drawn it, so go there once it exists.
@@ -14,11 +15,13 @@ export function Home() {
   return (
     <div className="home">
       <header className="home-header">
-        <img src="/logo/lockup.svg" alt="Tiptoe" width="180" height="58" />
-        <a href="#how">How it works</a>
-        <a href="#lock">The lock</a>
-        <a href="#grandparents">For grandparents</a>
-        <Link href="/funds" className="button">
+        <img src="/logo/lockup.svg" alt="Tiptoe" width="124" height="40" />
+        <nav aria-label="On this page">
+          <a href="#how">How it works</a>
+          <a href="#lock">The lock</a>
+          <a href="#family">For family</a>
+        </nav>
+        <Link href="/funds" className="button small">
           Open app
         </Link>
       </header>
@@ -26,25 +29,23 @@ export function Home() {
         <div className="hero">
           <div className="hero-copy">
             <h1>Savings that grow up with your child</h1>
-            <p>
-              The whole family adds a little each month. It goes into treasury bills, stocks and gold, and gets safer as
-              they get older.
+            <p className="lead">
+              Family adds a little each month. It’s invested in stocks, treasury bills and gold, gets steadier with age,
+              and stays locked until the birthday you choose.
             </p>
-            <Link href="/start" className="button">
-              Start a fund
-            </Link>
-            <Link href="/demo" className="text-link">
-              Try it with a demo fund
-            </Link>
-            <ul className="ticks">
-              <li>The money sits in a vault on Stellar that only a parent can open.</li>
-              <li>AI keeps the plan on track, but can never take money out.</li>
-            </ul>
-            <small>
+            <div className="actions">
+              <Link href="/start" className="button">
+                Start a fund
+              </Link>
+              <Link href="/demo" className="button quiet">
+                Try a demo fund
+              </Link>
+            </div>
+            <p className="note">
               Investments can fall as well as rise. For now, this runs on Stellar’s test network with test money.
-            </small>
+            </p>
           </div>
-          <HeroTrail />
+          <Preview />
         </div>
 
         <section id="how" className="home-section">
@@ -62,8 +63,10 @@ export function Home() {
               <p>Your signature sets the limits. The contract holds the AI to them on every trade.</p>
             </div>
             <div>
-              <h3>Family adds to it</h3>
-              <p>Each birthday leaves a footprint, sized by how much everyone has put in.</p>
+              <h3>It keeps itself on track</h3>
+              <p>
+                AI trades inside your plan and moves towards safety as the date gets closer. It can’t take money out.
+              </p>
             </div>
           </div>
           <PlanChart plan={EXAMPLE_PLAN} start={EXAMPLE_START} ageAt={exampleAge} />
@@ -94,22 +97,18 @@ export function Home() {
           </svg>
         </section>
 
-        <section id="grandparents" className="home-section grandparents">
-          <div>
-            <h2>For grandparents, a link is enough</h2>
-            <p>
-              Open it, pick an amount, done. No account, no app and nothing to install. Add once for a birthday, or a
-              little every month and stop whenever you like.
+        <section id="family" className="home-section family">
+          <div className="family-copy">
+            <h2>Every birthday leaves a footprint</h2>
+            <p className="lead">
+              Each is sized by how much the family has put in. Send grandparents a link: they pick an amount and it’s
+              done. No account, no app, nothing to install.
             </p>
             <Link href="/start" className="button">
               Start a fund
             </Link>
           </div>
-          <p className="family-words">
-            Grandpa’s birthday $50
-            <br />
-            Auntie Jo, $20 a month
-          </p>
+          <Walk />
         </section>
       </main>
       <footer className="home-footer">

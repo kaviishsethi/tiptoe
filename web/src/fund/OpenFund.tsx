@@ -23,7 +23,7 @@ export function OpenFund({ view }: { view: FundView }) {
 
   if (!isOpen(fund, at)) {
     return (
-      <section className="panel">
+      <section className="card">
         <h2>Opening the fund</h2>
         <p className="locked">
           <Lock />{' '}
@@ -40,7 +40,7 @@ export function OpenFund({ view }: { view: FundView }) {
   }
 
   return (
-    <section className="panel">
+    <section className="card">
       <h2>{toNumber(fund.value) > 0 ? 'It’s time' : 'Opened'}</h2>
       {toNumber(fund.value) > 0 ? (
         <>

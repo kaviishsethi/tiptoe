@@ -1,5 +1,6 @@
 import { Dialog as Base } from '@base-ui/react/dialog';
 import type { ReactNode } from 'react';
+import { Cross } from './Icons.tsx';
 
 interface DialogProps {
   open: boolean;
@@ -16,7 +17,9 @@ export function Dialog({ open, onOpenChange, title, children }: DialogProps) {
         <Base.Popup className="dialog">
           <div className="dialog-head">
             <Base.Title>{title}</Base.Title>
-            <Base.Close className="dialog-close">Close</Base.Close>
+            <Base.Close className="dialog-close" aria-label="Close">
+              <Cross />
+            </Base.Close>
           </div>
           {children}
         </Base.Popup>
