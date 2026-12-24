@@ -3,7 +3,8 @@ import { serve } from '@hono/node-server';
 import { ServerAccount } from './account.ts';
 import { Agent } from './agent.ts';
 import { createApp } from './app.ts';
-import { loadEnv } from './env.ts';
+import { DATA_FOLDER, loadEnv } from './env.ts';
+import { History } from './history.ts';
 import { Keeper } from './keeper.ts';
 
 export const PORT = Number(process.env.PORT ?? 8787);
@@ -13,8 +14,9 @@ export async function start(): Promise<() => void> {
   const env = loadEnv();
   const agent = new Agent(new ServerAccount(env.agent));
   const claude = env.anthropicKey ? new Anthropic({ apiKey: env.anthropicKey }) : null;
-  const keeper = new Keeper(new ServerAccount(env.keeper), agent);
-  const { fetch } = createApp({ agent, relayer: new ServerAccount(env.relay), claude });
+  const history = new History(DATA_FOLDER);
+  const keeper = new Keeper(new ServerAccount(env.keeper), agent, history);
+  const { fetch } = createApp({ agent, relayer: new ServerAccount(env.relay), claude, history });
 
   return new Promise((resolve, reject) => {
     // Only this machine can reach it: its accounts pay for whatever it is asked to do.

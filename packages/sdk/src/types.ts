@@ -65,6 +65,13 @@ export interface Mark {
   total: Dollars;
 }
 
+/** What a fund was worth at one moment, and the total paid in by then. */
+export interface HistoryPoint {
+  time: Timestamp;
+  value: Dollars;
+  putIn: Dollars;
+}
+
 export interface Monthly {
   id: string;
   from: string;
@@ -145,7 +152,10 @@ export type TiptoeErrorCode =
 
 /** Every client method rejects with this. `message` is safe to show. */
 export class TiptoeError extends Error {
-  constructor(public code: TiptoeErrorCode, message: string) {
+  constructor(
+    public code: TiptoeErrorCode,
+    message: string,
+  ) {
     super(message);
     this.name = 'TiptoeError';
   }
@@ -154,9 +164,16 @@ export class TiptoeError extends Error {
 export interface TiptoeClient {
   draftPlan(request: PlanRequest): Promise<PlanDraft>;
 
-  createFund(input: { key: ParentKey; plan: Plan; unlock: Timestamp; demo: boolean }): Promise<TxResult & { fundId: string }>;
+  createFund(input: {
+    key: ParentKey;
+    plan: Plan;
+    unlock: Timestamp;
+    demo: boolean;
+  }): Promise<TxResult & { fundId: string }>;
   getFund(id: string): Promise<Fund>;
   getActivity(id: string): Promise<Activity[]>;
+  /** Past values, oldest first, from when the server first saw the fund. */
+  getHistory(id: string): Promise<HistoryPoint[]>;
 
   /** Creates or tops up a testnet account with test dollars. */
   faucet(address: string): Promise<void>;

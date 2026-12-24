@@ -1,11 +1,12 @@
+/** A left foot, built from two circles joined by a straight outer edge and one inner arch. */
 const SHAPE = (
   <>
-    <path d="M11 71C11 56 30 47 52 44C74 41 92 47 92 64C92 79 82 89 68 89C57 89 52 85.5 42 86C26 87 11 85 11 71Z" />
-    <ellipse cx="12.6" cy="43.5" rx="6.6" ry="7.6" transform="rotate(-28 12.6 43.5)" />
-    <ellipse cx="27" cy="31" rx="7.2" ry="8.4" transform="rotate(-18 27 31)" />
-    <ellipse cx="43.2" cy="23" rx="7.8" ry="9.4" transform="rotate(-9 43.2 23)" />
-    <ellipse cx="60.7" cy="19" rx="8.4" ry="10.4" transform="rotate(-2 60.7 19)" />
-    <ellipse cx="81.5" cy="21.5" rx="11" ry="14.5" transform="rotate(10 81.5 21.5)" />
+    <path d="M25.7 59.7A25 25 0 1 1 70.8 67.8A30 30 0 0 0 65.9 81.9A17.5 17.5 0 0 1 31.5 84.5Z" />
+    <ellipse cx="67.9" cy="20.3" rx="9.8" ry="10.6" transform="rotate(28 67.9 20.3)" />
+    <ellipse cx="49.6" cy="19.6" rx="6.4" ry="6.8" />
+    <ellipse cx="36" cy="23.3" rx="5.8" ry="6.1" transform="rotate(-25 36 23.3)" />
+    <ellipse cx="26" cy="31.4" rx="5.2" ry="5.4" transform="rotate(-47 26 31.4)" />
+    <circle cx="20.2" cy="41.5" r="4.65" />
   </>
 );
 
@@ -23,6 +24,7 @@ export function PrintSymbol() {
 interface PrintMarkProps {
   x: number;
   y: number;
+  /** A print is about 0.62 of this wide and 0.89 of it long. */
   size: number;
   /** Degrees clockwise from pointing up. */
   turn: number;
@@ -37,7 +39,7 @@ export function PrintMark({ x, y, size, turn, left }: PrintMarkProps) {
       href="#print"
       width="100"
       height="100"
-      transform={`translate(${x} ${y}) rotate(${turn}) scale(${left ? scale : -scale} ${scale}) translate(-52 -50)`}
+      transform={`translate(${x} ${y}) rotate(${turn}) scale(${left ? scale : -scale} ${scale}) translate(-47 -53.8)`}
     />
   );
 }

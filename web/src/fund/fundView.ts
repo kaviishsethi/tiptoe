@@ -1,4 +1,4 @@
-import type { Activity, Fund, Timestamp, TxResult } from '@tiptoe/sdk';
+import type { Activity, Fund, HistoryPoint, Timestamp, TxResult } from '@tiptoe/sdk';
 import type { FundRecord } from '../lib/storage.ts';
 import { yearsSince } from '../lib/time.ts';
 
@@ -7,6 +7,7 @@ export interface FundView {
   fund: Fund;
   activity: Activity[];
   activityError: string | null;
+  history: HistoryPoint[];
   record: FundRecord;
   /** Changes what this browser remembers about the fund. */
   remember: (changes: Partial<FundRecord>) => void;

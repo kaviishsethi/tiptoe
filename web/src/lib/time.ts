@@ -11,6 +11,15 @@ export const isDemo = (fund: Pick<Fund, 'yearLength'>) => fund.yearLength < YEAR
 const longDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 export const formatDate = (time: Timestamp) => longDate.format(time * 1000);
 
+const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** A moment on a chart: the time of day when the whole chart is a day or two, the date otherwise. */
+export function formatMoment(time: Timestamp, points: { time: Timestamp }[]): string {
+  const span = points.at(-1)!.time - points[0]!.time;
+  return span < 2 * 86_400 ? `at ${clock.format(time * 1000)}` : `on ${shortDate.format(time * 1000)}`;
+}
+
 const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
 export function formatAgo(time: Timestamp, at: Timestamp): string {

@@ -15,6 +15,8 @@ export function formatDollars(amount: Dollars | number): string {
   return Number.isInteger(value) ? whole.format(value) : exact.format(value);
 }
 
+export const formatWhole = (amount: number) => whole.format(amount);
+
 /** Accepts what people type ("1,200", "$50"). Returns null unless it is a positive amount in dollars and cents. */
 export function parseDollars(typed: string): Dollars | null {
   const cleaned = typed.replace(/[$,\s]/g, '');

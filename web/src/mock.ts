@@ -19,7 +19,7 @@ import { DEMO_YEAR, now, YEAR } from './lib/time.ts';
 /** A development stand-in for the chain and server. It ships only when VITE_MOCK=1. */
 
 interface MockFund extends Omit<Fund, 'value' | 'putIn' | 'holdings' | 'marks'> {
-  gifts: { year: number; amount: number }[];
+  gifts: { year: number; time?: number; amount: number }[];
   invested: boolean;
   opened: boolean;
   activity: Activity[];
@@ -134,7 +134,7 @@ export function createMockClient(): TiptoeClient {
   const add = (fund: MockFund, amount: string) => {
     if (Number(amount) > 10_000)
       throw new TiptoeError('not-enough-money', 'The test account can’t cover that. Try $10,000 or less.');
-    fund.gifts.push({ year: yearNow(fund), amount: Number(amount) });
+    fund.gifts.push({ year: yearNow(fund), time: now(), amount: Number(amount) });
   };
 
   return {
@@ -171,6 +171,16 @@ export function createMockClient(): TiptoeClient {
     },
     async getActivity(id) {
       return find(load(), id).activity;
+    },
+    async getHistory(id) {
+      const { gifts, yearLength } = find(load(), id);
+      const start = gifts[0]?.time ?? now();
+      const step = yearLength === DEMO_YEAR ? 3 : 300;
+      return Array.from({ length: Math.floor((now() - start) / step) }, (_, i) => {
+        const time = start + i * step;
+        const putIn = gifts.reduce((sum, gift) => ((gift.time ?? 0) <= time ? sum + gift.amount : sum), 0);
+        return { time, putIn: putIn.toFixed(2), value: (putIn * (1 + 0.03 * Math.sin(i / 9))).toFixed(2) };
+      });
     },
     faucet: async () => void (await wait()),
     balance: async () => '0.00',

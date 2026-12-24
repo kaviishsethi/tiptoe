@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { formatDollars, toNumber } from '../lib/money.ts';
+import { growthLine } from '../lib/growth.ts';
+import { formatDollars, formatWhole, toNumber } from '../lib/money.ts';
 import { possessive } from '../lib/names.ts';
 import { formatCountdown, formatDate, isDemo } from '../lib/time.ts';
-import { stepsFromMarks } from '../lib/trail.ts';
 import { useNow } from '../lib/useNow.ts';
 import { Lock } from '../ui/Icons.tsx';
-import { ageAt, currentYear, isOpen, secondsUntilOpen, yearLabel, type FundView } from './fundView.ts';
-import { Trail } from './Trail.tsx';
+import { ageAt, isOpen, secondsUntilOpen, type FundView } from './fundView.ts';
+import { Growth, type Reading } from './Growth.tsx';
 
 interface FundHeroProps {
   view: FundView;
@@ -14,43 +14,45 @@ interface FundHeroProps {
   children: ReactNode;
 }
 
-/** Today's value as a plain number, beside the trail of what the family has put in. */
+/** One big figure and the line it came from. Pointing at the line changes the figure. */
 export function FundHero({ view, children }: FundHeroProps) {
   const { fund, record } = view;
   const at = useNow();
   return (
-    <section className="fund-hero">
-      <div className="fund-figures">
-        <h1>{possessive(record.name)} fund</h1>
-        {isDemo(fund) && <p className="tag">Sped-up demo: one minute is a year</p>}
-        <p className="worth">
-          Worth today
-          <strong>{formatDollars(fund.value)}</strong>
-          <span>{comparedWithPutIn(view, at)}</span>
-        </p>
-        <OpeningLine view={view} at={at} />
-        {!isOpen(fund, at) && children}
-      </div>
-      <figure className="trail-figure">
-        <Trail
-          steps={stepsFromMarks(fund.marks, currentYear(fund, at))}
-          labelFor={(year) => yearLabel(record, year)}
-          handwritten={Boolean(record.name)}
-        />
-        <figcaption>
-          Each footprint is what the family had put in by that birthday. Twice the money covers twice the area.
-        </figcaption>
-      </figure>
-    </section>
+    <Growth view={view} at={at}>
+      {(reading) => (
+        <>
+          <h1>{possessive(record.name)} fund</h1>
+          {isDemo(fund) && <p className="tag">Sped-up demo: one minute is a year</p>}
+          {reading ? <PointedAt reading={reading} /> : <Today view={view} at={at} />}
+          <OpeningLine view={view} at={at} />
+          {!isOpen(fund, at) && children}
+        </>
+      )}
+    </Growth>
   );
 }
 
-function comparedWithPutIn({ fund }: FundView, at: number): string {
-  const putIn = `${formatDollars(fund.putIn)} put in`;
-  if (toNumber(fund.value) === 0) return isOpen(fund, at) ? `${putIn}, and since taken out.` : `${putIn} so far.`;
-  const change = toNumber(fund.value) - toNumber(fund.putIn);
-  if (Math.abs(change) < 0.01) return `${putIn}.`;
-  return `${change > 0 ? 'Up' : 'Down'} ${formatDollars(Math.abs(change).toFixed(2))} on the ${putIn}.`;
+function PointedAt({ reading: { point, when, estimate } }: { reading: Reading }) {
+  return (
+    <p className="worth">
+      {estimate ? `Could be worth ${when}` : `Worth ${when}`}
+      <strong>{estimate ? formatWhole(point.value) : formatDollars(point.value.toFixed(2))}</strong>
+      <span>{estimate ? `An estimate, with ${formatWhole(point.putIn)} put in.` : growthLine(point)}</span>
+    </p>
+  );
+}
+
+function Today({ view: { fund }, at }: { view: FundView; at: number }) {
+  const point = { time: at, value: toNumber(fund.value), putIn: toNumber(fund.putIn) };
+  const empty = isOpen(fund, at) ? 'put in, and since taken out.' : 'put in so far.';
+  return (
+    <p className="worth">
+      Worth today
+      <strong>{formatDollars(fund.value)}</strong>
+      <span>{point.value === 0 ? `${formatDollars(fund.putIn)} ${empty}` : growthLine(point)}</span>
+    </p>
+  );
 }
 
 function OpeningLine({ view, at }: { view: FundView; at: number }) {

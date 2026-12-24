@@ -7,6 +7,7 @@ import { FundHero } from './FundHero.tsx';
 import { isOpen, type FundView } from './fundView.ts';
 import { Holdings } from './Holdings.tsx';
 import { MonthlyPanel } from './MonthlyPanel.tsx';
+import { Trail } from './Trail.tsx';
 import { UseRecoveryCode } from './UseRecoveryCode.tsx';
 
 /** What a grandparent or godparent sees: whose fund it is, and how to add to it. */
@@ -28,6 +29,7 @@ export function FamilyFund({ view }: { view: FundView }) {
           </button>
         </div>
       </FundHero>
+      <Trail view={view} />
       <div className="panels">
         <Holdings fund={view.fund} />
         {!opened && <MonthlyPanel view={view} onAdd={() => setAdding(true)} />}

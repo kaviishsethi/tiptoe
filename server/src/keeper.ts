@@ -7,9 +7,11 @@ import {
   vaultOperation,
   type ChainFund,
   type ChainMonthly,
+  type Quote,
 } from '@tiptoe/sdk/internal';
 import type { ServerAccount } from './account.ts';
 import { decide, type Agent } from './agent.ts';
+import type { History } from './history.ts';
 
 const PAUSE = 3_000;
 /** The most entries the network's servers return at once. */
@@ -17,19 +19,22 @@ const BATCH = 200;
 
 /**
  * Collects monthly gifts as they fall due and lets the agent look at every fund it works
- * for. It holds no special powers: anyone may collect a gift that is due.
+ * for, and notes what each fund is worth. It holds no special powers: anyone may collect a gift that is due.
  */
 export class Keeper {
   readonly #account: ServerAccount;
   readonly #agent: Agent;
+  readonly #history: History;
   /** Funds past their unlock date take no gifts and make no trades, so they are left out. */
   readonly #ended = new Set<number>();
+  #trading = false;
   #timer?: NodeJS.Timeout;
   #stopped = false;
 
-  constructor(account: ServerAccount, agent: Agent) {
+  constructor(account: ServerAccount, agent: Agent, history: History) {
     this.#account = account;
     this.#agent = agent;
+    this.#history = history;
   }
 
   start() {
@@ -56,7 +61,8 @@ export class Keeper {
       if (state && now >= Number(state.unlock)) this.#ended.add(id);
       return state && now < Number(state.unlock) ? [{ id, state }] : [];
     });
-    await Promise.all([this.#collect(open, now), this.#trade(open, now)]);
+    // Side by side, so a dead price feed never holds up a gift.
+    await Promise.all([this.#collect(open, now), this.#watch(open, now)]);
   }
 
   async #collect(open: { id: number; state: ChainFund }[], now: number) {
@@ -72,12 +78,24 @@ export class Keeper {
     }
   }
 
-  async #trade(open: { id: number; state: ChainFund }[], now: number) {
-    const ours = open.filter(({ state }) => state.agent === this.#agent.account.address);
-    if (!ours.length) return;
+  /** Notes what each fund is worth, then sets off a round of trades. */
+  async #watch(open: { id: number; state: ChainFund }[], now: number) {
+    if (!open.length) return;
     const prices = await readPrices();
-    for (const { id, state } of ours) {
-      if (typeof decide(state, prices, now) === 'string') continue;
+    for (const { id, state } of open) this.#history.record(id, state, prices, now);
+
+    // Not waited for: a trade takes seconds to settle, and values and gifts carry on meanwhile.
+    if (this.#trading) return;
+    this.#trading = true;
+    void this.#trade(open, prices, now)
+      .catch(report)
+      .finally(() => (this.#trading = false));
+  }
+
+  /** Trades where the mix has drifted, one fund at a time. */
+  async #trade(open: { id: number; state: ChainFund }[], prices: Quote[], now: number) {
+    for (const { id, state } of open) {
+      if (state.agent !== this.#agent.account.address || typeof decide(state, prices, now) === 'string') continue;
       await this.#agent.run(BigInt(id)).catch(report);
     }
   }

@@ -4,7 +4,7 @@
 
 [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · [Run it](#run-it) · Built for Stellar Hacks: Full Orbit
 
-![Mia's demo fund, with footprints that grow with what the family has put in](docs/images/fund.png)
+![Mia's demo fund: what it is worth over time, above a footprint for every birthday](docs/images/fund.png)
 
 **Stellar testnet only.** The tokens are test versions of the real thing and no real money is involved. The gold price is live. Stock, bill and cash prices are simulated, and the app labels them that way.
 
@@ -30,8 +30,9 @@ npm run dev     # then open http://localhost:5173
 |---|---|
 | 1. Choose **Try it with a demo fund**, then **Make Mia's fund** | A fund opens on testnet, approved by a quantum-safe key made in your browser. One minute counts as a year |
 | 2. Wait a few seconds | The first $500 moves from cash into bills, stocks and gold, with a link to each trade |
-| 3. Choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap` |
-| 4. Go back and wait until Mia turns 18, about six minutes from the start | The parent's key opens the fund and the money comes out |
+| 3. Point at the line, then choose **To 18** | What the fund was worth at each age, then an estimate of what it could be worth on the day it opens |
+| 4. Choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap` |
+| 5. Go back and wait until Mia turns 18, about six minutes from the start | The parent's key opens the fund and the money comes out |
 
 To have AI write plans from a family's own words, put an `ANTHROPIC_API_KEY` in `.env` and restart. Without one you get a starter plan made from fixed rules, and the app says so.
 
@@ -61,6 +62,7 @@ Everyday trades are made with the same limited key but by [fixed rules](server/s
 - It can't protect against falling markets, or against badly timed trades inside the plan.
 - Family transactions and network fees still use Stellar's usual signatures. The quantum-safe part is control of the fund: its plan, its AI and its withdrawals.
 - If a parent loses both the browser key and the 24 recovery words, nobody can open the fund.
+- The chain keeps what was put in but not past values, so the server records those while it runs. The line has gaps for any time it was off.
 - Stellar allowances last about 180 days, so monthly givers must renew.
 - The contracts have not been audited.
 
@@ -70,7 +72,7 @@ Everyday trades are made with the same limited key but by [fixed rules](server/s
 |---|---|
 | `contracts/` | Rust contracts: vault, parent account, and the test market, tokens and prices |
 | `packages/sdk/` | What the app and server use to talk to the contracts |
-| `server/` | Plan writer, monthly collections, trades, network fees for parents |
+| `server/` | Plan writer, monthly collections, trades, past values, network fees for parents |
 | `web/` | The app |
 | `brand/` | Brand guide and logo files |
 

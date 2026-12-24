@@ -1,86 +1,60 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatDollars } from '../lib/money.ts';
-import { layoutTrail, type Step } from '../lib/trail.ts';
+import { stepsFromMarks } from '../lib/trail.ts';
+import { useNow } from '../lib/useNow.ts';
 import { PrintMark } from '../ui/Print.tsx';
+import { currentYear, type FundView } from './fundView.ts';
 
-const NAME_SIZE = 28;
-const LINE = 20;
-/** Past this many prints, phones get a taller trail so the prints stay readable. */
-const LONG_TRAIL = 8;
+/** The chart of what the family put in: one print a birthday, walking towards the day the fund opens. */
+export function Trail({ view }: { view: FundView }) {
+  const { fund, record } = view;
+  const at = useNow();
+  const steps = new Map(stepsFromMarks(fund.marks, currentYear(fund, at)).map(({ year, total }) => [year, total]));
+  const most = Math.max(...steps.values());
+  const years = Math.max(1, Math.round((fund.unlock - fund.createdAt) / fund.yearLength)) + 1;
+  const walked = steps.size > 0;
+  const last = Math.max(...steps.keys());
+  // Prints land in walking order on arrival. One that lands later doesn't wait its turn.
+  const [onArrival] = useState(() => new Map([...steps].map(([year, total], order) => [`${year}:${total}`, order])));
 
-interface TrailProps {
-  steps: Step[];
-  /** What to write beside a print, such as "Mia, 4". */
-  labelFor: (year: number) => string;
-  /** Labels with a child's name are the family's words, so they get the family's handwriting. */
-  handwritten: boolean;
-}
-
-/** The chart: each print's area is the total the family had put in by that birthday. */
-export function Trail({ steps, labelFor, handwritten }: TrailProps) {
-  const frame = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const [firstLook] = useState(() => new Map(steps.map((step, index) => [`${step.year}:${step.total}`, index])));
-
-  useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry!.contentRect;
-      // A collapsed frame would drop the prints and make them all land again.
-      if (width > 0) setSize({ width, height });
-    });
-    observer.observe(frame.current!);
-    return () => observer.disconnect();
-  }, []);
-
-  const longest = Math.max(0, ...steps.map(({ year }) => labelFor(year).length));
-  const prints = useMemo(
-    () =>
-      layoutTrail(steps, size.width, size.height, {
-        width: Math.max(longest * (handwritten ? 11 : 9), 62),
-        height: NAME_SIZE + LINE,
-      }),
-    [steps, size, longest, handwritten],
-  );
-
-  const summary = steps.map(({ year, total }) => `${labelFor(year)}: ${formatDollars(total)} put in`).join('. ');
+  // On a phone, start at the newest print, not at birth.
+  const newest = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const walk = newest.current?.closest('.walk-frame');
+    if (walk) walk.scrollLeft = newest.current!.offsetLeft - walk.clientWidth / 2;
+  }, [steps.size]);
 
   return (
-    <div className={steps.length > LONG_TRAIL ? 'trail long' : 'trail'} ref={frame}>
-      {steps.length === 0 ? (
-        <EmptyTrail />
-      ) : (
-        <svg width={size.width} height={size.height} role="img" aria-label={`Footprints, one a year. ${summary}.`}>
-          {prints.map((print, index) => {
-            const step = steps[index]!;
-            // A new year or new money changes the key, so that print alone lands again.
-            const key = `${step.year}:${step.total}`;
+    <section className="trail" aria-labelledby="trail-title">
+      <h2 id="trail-title">A footprint for every birthday</h2>
+      <p>
+        {walked
+          ? 'Each one is everything the family had put in by then. Twice the money covers twice the area.'
+          : 'The first print lands when the first money goes in.'}
+      </p>
+      {/* Eighteen years don't fit on a phone, so the walk scrolls, and can be reached by keyboard to do it. */}
+      <div className="walk-frame" tabIndex={0} role="group" aria-label="Birthdays, in order">
+        <ol className="walk" style={{ '--years': years }}>
+          {Array.from({ length: years }, (_, year) => {
+            const total = steps.get(year);
+            // Area carries the money, so length goes with the square root.
+            const size = total ? Math.sqrt(total / most) : 1;
+            const key = `${year}:${total ?? ''}`;
             return (
-              <g key={key} className="step" style={{ '--i': firstLook.get(key) ?? 0 }}>
-                <PrintMark {...print} />
-                {print.label && (
-                  <text x={print.label.x + print.label.width / 2} y={print.label.y + NAME_SIZE - 6} textAnchor="middle">
-                    <tspan className={handwritten ? 'hand' : 'plain'}>{labelFor(step.year)}</tspan>
-                    <tspan className="money" x={print.label.x + print.label.width / 2} dy={LINE}>
-                      {formatDollars(step.total)}
-                    </tspan>
-                  </text>
-                )}
-              </g>
+              // New money changes the key, so that print alone lands again.
+              <li key={key} ref={year === last ? newest : undefined} className={total ? undefined : 'to-come'}>
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+                  <g className={total ? 'step' : undefined} style={{ '--i': onArrival.get(key) ?? 0 }}>
+                    <PrintMark x={50} y={50} size={size * 100} turn={year % 2 ? 94 : 86} left={year % 2 === 0} />
+                  </g>
+                </svg>
+                <span className="age">{record.age === undefined ? `Year ${year + 1}` : record.age + year}</span>
+                <span className="money">{total ? formatDollars(total) : ''}</span>
+              </li>
             );
           })}
-        </svg>
-      )}
-    </div>
-  );
-}
-
-function EmptyTrail() {
-  return (
-    <div className="trail-empty">
-      <svg viewBox="0 0 104 100" aria-hidden="true">
-        <PrintMark x={52} y={50} size={100} turn={12} left />
-      </svg>
-      <p>The first print lands when the first money goes in.</p>
-    </div>
+        </ol>
+      </div>
+    </section>
   );
 }

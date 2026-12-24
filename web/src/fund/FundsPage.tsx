@@ -1,26 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'wouter';
-import { possessive } from '../lib/names.ts';
 import { loadFunds } from '../lib/storage.ts';
 import { Frame } from '../ui/Frame.tsx';
+import { FundList } from './FundList.tsx';
 
 export function FundsPage() {
   const [funds] = useState(loadFunds);
   return (
     <Frame>
-      <div className="narrow">
+      <div className="funds">
         <h1>{funds.length > 0 ? 'Your funds' : 'No funds here yet'}</h1>
         {funds.length > 0 ? (
-          <ul className="fund-list">
-            {funds.map(({ id, name, code }) => (
-              <li key={id}>
-                <Link href={`/fund/${encodeURIComponent(id)}`}>
-                  <b>{possessive(name)} fund</b>
-                  <span>{code ? 'You hold the key' : 'You’re helping to fill it'}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <FundList records={funds} />
         ) : (
           <p className="lead">Start one for a child you love, or look around a demo first.</p>
         )}

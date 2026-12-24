@@ -12,6 +12,7 @@ import { MonthlyPanel } from './MonthlyPanel.tsx';
 import { OpenFund } from './OpenFund.tsx';
 import { PlanPanel } from './PlanPanel.tsx';
 import { StealInvite } from './StealInvite.tsx';
+import { Trail } from './Trail.tsx';
 
 export function ParentFund({ view }: { view: FundView }) {
   const [open, setOpen] = useState<'add' | 'invite' | null>(null);
@@ -32,6 +33,7 @@ export function ParentFund({ view }: { view: FundView }) {
           </button>
         </div>
       </FundHero>
+      <Trail view={view} />
       {isDemo(view.fund) && !opened && <StealInvite fundId={view.fund.id} />}
       <div className="panels">
         <Holdings fund={view.fund} />

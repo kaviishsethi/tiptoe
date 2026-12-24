@@ -1,11 +1,4 @@
-import {
-  Address,
-  StrKey,
-  TransactionBuilder,
-  scValToNative,
-  type Transaction,
-  type xdr,
-} from '@stellar/stellar-sdk';
+import { Address, StrKey, TransactionBuilder, scValToNative, type Transaction, type xdr } from '@stellar/stellar-sdk';
 import { readActivity } from './activity.ts';
 import { PASSPHRASE, confirm, read, server, submit } from './chain.ts';
 import { deployments } from './deployments.ts';
@@ -122,6 +115,8 @@ export function createClient({ serverUrl }: { serverUrl: string }): TiptoeClient
       ]);
       return [...onChain, ...blocked].sort((a, b) => b.time - a.time);
     },
+
+    getHistory: async (id) => api(`/api/funds/${fundId(id)}/history`),
 
     async faucet(address) {
       await api('/api/faucet', { address });

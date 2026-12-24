@@ -8,6 +8,7 @@ import type { ServerAccount } from './account.ts';
 import type { Agent } from './agent.ts';
 import { attack } from './attack.ts';
 import { faucet } from './faucet.ts';
+import type { History } from './history.ts';
 import { limiter } from './limit.ts';
 import { PlanRequestBody, draftPlan } from './planner/index.ts';
 import { relay } from './relay.ts';
@@ -30,9 +31,10 @@ export interface Services {
   relayer: ServerAccount;
   /** Null when there is no API key. */
   claude: Pick<Anthropic, 'messages'> | null;
+  history: Pick<History, 'read'>;
 }
 
-export function createApp({ agent, relayer, claude }: Services) {
+export function createApp({ agent, relayer, claude, history }: Services) {
   const app = new Hono();
   const blocked: { fund: bigint; activity: Activity }[] = [];
 
@@ -81,6 +83,8 @@ export function createApp({ agent, relayer, claude }: Services) {
   app.get('/api/funds/:id{\\d{1,18}}/blocked', (c) =>
     c.json(blocked.filter(({ fund }) => fund === fundOf(c)).map(({ activity }) => activity)),
   );
+
+  app.get('/api/funds/:id{\\d{1,18}}/history', (c) => c.json(history.read(Number(fundOf(c)))));
 
   return app;
 }

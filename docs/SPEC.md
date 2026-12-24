@@ -40,8 +40,14 @@ Rules on every rebalance:
 - `POST /api/plan`: the family's words to a plan. The model picks the mix and writes the explanation. **Code** computes the monthly amount and the bad-year figure and rejects any plan the contract would reject. With no API key it returns a rule-based starter plan with `source: "starter"`, never passed off as AI.
 - Relay: pays fees for allowlisted calls to our contracts only.
 - Faucet: funds a test account and gives it test dollars, rate limited.
-- Keeper: collects due monthly gifts and runs the agent.
+- Keeper: collects due monthly gifts, records what each fund is worth and runs the agent. A slow trade holds up neither of the others.
+- `GET /api/funds/:id/history`: those recorded values, oldest first. One text file per fund in `server/data/`, a point every five minutes (three seconds for a demo fund) and one whenever money comes in. The stock price swings every half hour, so hourly points would miss it.
 - `attack`: uses the real agent key against **demo funds only**, and returns the contract's real refusal.
+
+## Growth
+- **So far** draws recorded value against money put in. Gains never count money the family added.
+- **To 18** is an estimate, labelled as one: stocks 7% a year, bills and gold 3%, following the approved plan's stages, with the monthly amount the reader picks. The plan writer uses the same sums (`packages/sdk/src/growth.ts`).
+- **Footprints** show money put in at each birthday, never market value. Area is to scale.
 
 ## Demo funds
 Chain time cannot be skipped, so a demo fund uses one minute per year and is always labelled as sped up. It is stored in the fund when it opens and never changes. A year is a minute or 365.25 days; there is no other length.
