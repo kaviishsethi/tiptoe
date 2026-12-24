@@ -1,0 +1,22 @@
+[package]
+name = "tiptoe-vault"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+tiptoe-interfaces = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ml-dsa = { version = "0.1.3", default-features = false, features = ["alloc"] }
+tiptoe-market = { path = "../market" }
+tiptoe-parent = { path = "../parent" }
+tiptoe-prices = { path = "../prices" }
+tiptoe-token = { path = "../token" }
