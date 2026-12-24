@@ -28,12 +28,14 @@ export function DemoPage() {
   return (
     <Frame>
       <div className="narrow demo">
-        <h1>Meet {DEMO.name}, {DEMO.age}</h1>
+        <h1>
+          Meet {DEMO.name}, {DEMO.age}
+        </h1>
         <p className="lead">A made-up child with a real fund on Stellar’s test network. Her family told us:</p>
         <blockquote className="family-words">{DEMO.words}</blockquote>
         <p>
-          <b>One minute here is a year.</b> {DEMO.name} turns {DEMO.opensAt} in {DEMO.opensAt - DEMO.age} minutes, so you can
-          watch the prints land, add money, try to steal it, and open it.
+          <b>One minute here is a year.</b> {DEMO.name} turns {DEMO.opensAt} in {DEMO.opensAt - DEMO.age} minutes, so
+          you can watch the prints land, add money, try to steal it, and open it.
         </p>
         <ol className="demo-steps">
           {STEPS.map(({ id, text }, index) => (
@@ -46,7 +48,11 @@ export function DemoPage() {
             </li>
           ))}
         </ol>
-        <Action state={state} onRun={() => void run()} working="Working on the real test network. The whole thing usually takes under a minute.">
+        <Action
+          state={state}
+          onRun={() => void run()}
+          working="Working on the real test network. The whole thing usually takes under a minute."
+        >
           Make {DEMO.name}’s fund
         </Action>
         <p className="note">No wallet, no sign-up, no real money.</p>

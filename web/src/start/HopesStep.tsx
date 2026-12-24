@@ -36,7 +36,14 @@ export function HopesStep({ draft, update, goTo }: StepProps) {
       <h1>What do you hope it’s for?</h1>
       <div className="field">
         <label htmlFor="hopes">And how would you feel if it dropped for a year or two? Say it your way.</label>
-        <textarea id="hopes" className="hand-input" rows={3} maxLength={600} value={words} onChange={(event) => setWords(event.target.value)} />
+        <textarea
+          id="hopes"
+          className="hand-input"
+          rows={3}
+          maxLength={600}
+          value={words}
+          onChange={(event) => setWords(event.target.value)}
+        />
         <div className="chips">
           {EXAMPLES.map((example) => (
             <button key={example} type="button" className="chip" onClick={() => setWords(example)}>
@@ -45,8 +52,8 @@ export function HopesStep({ draft, update, goTo }: StepProps) {
           ))}
         </div>
         <p className="note">
-          The AI reads this to write your plan, so please leave names out. If you type {draft.name} by accident, we take it
-          out before it is sent.
+          The AI reads this to write your plan, so please leave names out. If you type {draft.name} by accident, we take
+          it out before it is sent.
         </p>
       </div>
       <AmountField

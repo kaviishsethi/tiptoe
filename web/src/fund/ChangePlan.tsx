@@ -4,6 +4,7 @@ import { client } from '../client.ts';
 import { withoutName } from '../lib/names.ts';
 import { ASSETS, fitPlan, stageAt, stageMix } from '../lib/plan.ts';
 import { keyFromCode } from '../lib/recovery.ts';
+import { approvedPlan } from '../lib/storage.ts';
 import { now, yearsSince } from '../lib/time.ts';
 import { useAction } from '../lib/useAction.ts';
 import { Action } from '../ui/Action.tsx';
@@ -40,7 +41,7 @@ export function ChangePlan({ view, open, onOpenChange }: ChangePlanProps) {
   const approve = useAction(async () => {
     const plan = fitPlan(draft!.plan, now(), fund.unlock);
     const tx = await client.setPlan({ fundId: fund.id, plan, key: keyFromCode(record.code!) });
-    remember({ badYear: draft!.badYear });
+    remember({ approved: approvedPlan(draft!) });
     onOpenChange(false);
     setDraft(null);
     setWords('');
@@ -56,7 +57,11 @@ export function ChangePlan({ view, open, onOpenChange }: ChangePlanProps) {
           <PlanSource source={draft.source} />
           <BeforeAfter view={view} draft={draft} />
           <BadYear percent={draft.badYear} />
-          <Action state={approve.state} onRun={() => void approve.run()} working="Signing with your key and sending it to Stellar. This usually takes 5 to 20 seconds.">
+          <Action
+            state={approve.state}
+            onRun={() => void approve.run()}
+            working="Signing with your key and sending it to Stellar. This usually takes 5 to 20 seconds."
+          >
             Approve change
           </Action>
           <p className="locked">
@@ -81,7 +86,12 @@ export function ChangePlan({ view, open, onOpenChange }: ChangePlanProps) {
             />
             <p className="note">Please leave names out. Nothing changes until you’ve seen it and signed.</p>
           </div>
-          <Action state={ask.state} onRun={() => void ask.run()} disabled={!words.trim()} working="Working out a new plan. This can take up to 20 seconds.">
+          <Action
+            state={ask.state}
+            onRun={() => void ask.run()}
+            disabled={!words.trim()}
+            working="Working out a new plan. This can take up to 20 seconds."
+          >
             Show me a new plan
           </Action>
         </>
@@ -94,7 +104,7 @@ function BeforeAfter({ view, draft }: { view: FundView; draft: PlanDraft }) {
   const before = stageMix(stageAt(view.fund.plan, now()));
   const after = stageMix(draft.plan.stages[0]!);
   const shown = ASSETS.filter(({ id }) => before[id] > 0 || after[id] > 0);
-  const { badYear } = view.record;
+  const badYear = view.record.approved?.badYear;
   return (
     <div className="before-after">
       <p>Now</p>

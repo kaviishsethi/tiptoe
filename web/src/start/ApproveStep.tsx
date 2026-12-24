@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { client } from '../client.ts';
 import { fitPlan } from '../lib/plan.ts';
 import { keyFromCode } from '../lib/recovery.ts';
-import { clearStart, saveFund } from '../lib/storage.ts';
+import { approvedPlan, clearStart, saveFund } from '../lib/storage.ts';
 import { formatDate, now, YEAR } from '../lib/time.ts';
 import { useAction } from '../lib/useAction.ts';
 import { Action } from '../ui/Action.tsx';
@@ -18,7 +18,9 @@ export function ApproveStep({ draft, update }: StepProps) {
 
   if (draft.codeSaved) return <Sign draft={draft} code={code} />;
   if (checking) {
-    return <ConfirmCode code={code} onConfirmed={() => update({ codeSaved: true })} onBack={() => setChecking(false)} />;
+    return (
+      <ConfirmCode code={code} onConfirmed={() => update({ codeSaved: true })} onBack={() => setChecking(false)} />
+    );
   }
   return <RecoveryCode code={code} onSaved={() => setChecking(true)} />;
 }
@@ -35,7 +37,14 @@ function Sign({ draft, code }: Pick<StepProps, 'draft'> & { code: string }) {
       unlock,
       demo: false,
     });
-    saveFund({ id: fundId, name: draft.name, age: draft.age, opensAt: draft.opensAt, code, badYear });
+    saveFund({
+      id: fundId,
+      name: draft.name,
+      age: draft.age,
+      opensAt: draft.opensAt,
+      code,
+      approved: approvedPlan(draft.draft!),
+    });
     clearStart();
     navigate(`/fund/${fundId}`, { replace: true });
   });
@@ -64,7 +73,7 @@ function Sign({ draft, code }: Pick<StepProps, 'draft'> & { code: string }) {
         Approve and create the fund
       </Action>
       <p className="locked">
-        <Lock /> Signed with your quantum-safe key
+        <Lock /> Needs your quantum-safe key
       </p>
     </>
   );

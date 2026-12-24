@@ -18,7 +18,13 @@ export function Action({ state, onRun, children, working, disabled = false, quie
   const busy = state.status === 'working';
   return (
     <div className="action">
-      <button type="button" className={quiet ? 'button quiet' : 'button'} onClick={onRun} aria-disabled={busy} disabled={disabled}>
+      <button
+        type="button"
+        className={quiet ? 'button quiet' : 'button'}
+        onClick={onRun}
+        aria-disabled={busy}
+        disabled={disabled}
+      >
         {state.status === 'failed' ? 'Try again' : children}
       </button>
       <div className="action-status" role="status">
@@ -46,7 +52,9 @@ export function Working({ text }: { text: string }) {
         <i />
         <i />
       </span>
-      <span>{slow ? `${text} This is taking longer than usual, but it is still going. Please keep this page open.` : text}</span>
+      <span>
+        {slow ? `${text} This is taking longer than usual, but it is still going. Please keep this page open.` : text}
+      </span>
     </p>
   );
 }

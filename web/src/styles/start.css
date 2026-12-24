@@ -40,10 +40,18 @@
   font: clamp(34px, 4.4vw, 52px) / 1.1 var(--hand);
 }
 
-.blank.name {
+.blank {
   field-sizing: content;
+}
+
+.blank.name {
   min-width: 4.6em;
   max-width: 100%;
+}
+
+.blank:focus-visible {
+  outline-offset: 0;
+  background: var(--paper);
 }
 
 .blank::placeholder {

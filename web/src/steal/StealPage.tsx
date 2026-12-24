@@ -42,8 +42,8 @@ export function StealPage({ id }: { id: string }) {
           <div>
             <h1>You’ve stolen the AI’s key</h1>
             <p className="lead">
-              It’s the real key our AI trades {possessive(name).replace('This', 'this')} demo fund with. Our server signs each
-              try with it and shows you exactly what the contract says back. How much can you take?
+              It’s the real key our AI trades {possessive(name).replace('This', 'this')} demo fund with. Our server
+              signs each try with it and shows you exactly what the contract says back. How much can you take?
             </p>
           </div>
           <dl className="loot" aria-live="polite">

@@ -4,7 +4,9 @@ import { ASSETS, assetName, type Mix } from '../lib/plan.ts';
 import { MixBar, Swatch } from '../ui/MixBar.tsx';
 
 export function Holdings({ fund }: { fund: Fund }) {
-  const held = ASSETS.flatMap(({ id }) => fund.holdings.filter(({ asset, value }) => asset === id && toNumber(value) > 0));
+  const held = ASSETS.flatMap(({ id }) =>
+    fund.holdings.filter(({ asset, value }) => asset === id && toNumber(value) > 0),
+  );
   const share = (asset: string) => held.find((holding) => holding.asset === asset)?.share ?? 0;
   const mix: Mix = { stocks: share('stocks'), bills: share('bills'), gold: share('gold'), cash: share('cash') };
 
@@ -21,11 +23,10 @@ export function Holdings({ fund }: { fund: Fund }) {
               {held.map(({ asset, value, share: percent, priceSource }) => (
                 <tr key={asset}>
                   <th scope="row">
-                    <Swatch asset={asset} />
-                    <span>
-                      {assetName(asset)}
-                      {asset !== 'cash' && <small>{priceSource === 'live' ? 'Live market price' : 'Simulated price'}</small>}
-                    </span>
+                    <Swatch asset={asset} /> {assetName(asset)}
+                    {asset !== 'cash' && (
+                      <small>{priceSource === 'live' ? 'Live market price' : 'Simulated price'}</small>
+                    )}
                   </th>
                   <td>{Math.round(percent)}%</td>
                   <td>{formatDollars(value)}</td>

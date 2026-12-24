@@ -41,7 +41,12 @@ export function AboutStep({ draft, update, goTo }: StepProps) {
           autoComplete="off"
         />
         , who is{' '}
-        <select className="blank" aria-label="Child’s age" value={age} onChange={(event) => chooseAge(Number(event.target.value))}>
+        <select
+          className="blank"
+          aria-label="Child’s age"
+          value={age}
+          onChange={(event) => chooseAge(Number(event.target.value))}
+        >
           {AGES.map((choice) => (
             <option key={choice} value={choice}>
               {choice === 0 ? 'under 1' : choice}
@@ -62,8 +67,8 @@ export function AboutStep({ draft, update, goTo }: StepProps) {
         .
       </p>
       <p>
-        <b>Opens on {formatDate(now() + (opensAt - age) * YEAR)}.</b> Nobody can move that date, not even you, so nobody can
-        be talked into opening it early.
+        <b>Opens on {formatDate(now() + (opensAt - age) * YEAR)}.</b> Nobody can move that date, not even you, so nobody
+        can be talked into opening it early.
       </p>
       <p className="note">
         The name and age stay in this browser. The opening date is public on Stellar, so we count whole years from today

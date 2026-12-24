@@ -42,7 +42,11 @@ export interface Print {
 
 const ANGLES = [14, 22, 30, 38, 46, 54, 62, 70];
 const TOE_OUT = 9;
+/** Distance walked per step, as a share of the two prints' sizes. */
+const STRIDE = 0.47;
 const LABEL_GAP = 6;
+/** Keeps a lone first print from filling the whole frame. */
+const BIGGEST_PRINT = 0.72;
 
 const around = (x: number, y: number, width: number, height: number): Box => ({
   x: x - width / 2,
@@ -65,7 +69,7 @@ function walk(steps: Step[], angle: number, scale: number, label: { width: numbe
   const prints = steps.map(({ total }, index): Print => {
     // Area carries the money, so length goes with the square root.
     const size = scale * Math.sqrt(total / biggest);
-    along += index === 0 ? 0 : 0.6 * (previous + size);
+    along += index === 0 ? 0 : STRIDE * (previous + size);
     previous = size;
     const left = index % 2 === 0;
     const side = (left ? 1 : -1) * size * 0.5;
@@ -85,8 +89,7 @@ function walk(steps: Step[], angle: number, scale: number, label: { width: numbe
   for (const index of order) {
     const print = prints[index]!;
     const out = { x: print.left ? forward.y : -forward.y, y: print.left ? -forward.x : forward.x };
-    const reach =
-      print.size * 0.48 + LABEL_GAP + (Math.abs(out.x) * label.width + Math.abs(out.y) * label.height) / 2;
+    const reach = print.size * 0.48 + LABEL_GAP + (Math.abs(out.x) * label.width + Math.abs(out.y) * label.height) / 2;
     const box = around(print.x + out.x * reach, print.y + out.y * reach, label.width, label.height);
     if (taken.some((other, at) => at !== index && overlaps(box, other))) continue;
     taken.push(box);
@@ -118,7 +121,7 @@ export function layoutTrail(
   let best = { scale: 0, prints: [] as Print[], box: around(0, 0, 0, 0) };
   for (const angle of ANGLES) {
     let low = 0;
-    let high = Math.min(width, height);
+    let high = Math.min(width, height) * BIGGEST_PRINT;
     for (let round = 0; round < 12; round++) {
       const scale = (low + high) / 2;
       const prints = walk(steps, angle, scale, label);

@@ -42,16 +42,6 @@
   opacity: 0.14;
 }
 
-.big-lock rect,
-.big-lock path {
-  stroke: var(--paper);
-}
-
-.big-lock rect {
-  stroke-width: 6;
-  fill: var(--green);
-}
-
 .attack {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
@@ -100,7 +90,10 @@
   padding: 2px 8px;
   border-radius: 6px;
   background: #ffd9ce26;
-  font: 600 16px ui-monospace, Menlo, monospace;
+  font:
+    600 16px ui-monospace,
+    Menlo,
+    monospace;
 }
 
 .verdict {

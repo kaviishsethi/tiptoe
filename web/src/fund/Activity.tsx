@@ -17,7 +17,12 @@ export function Activity({ activity }: { activity: Entry[] }) {
             <li key={`${entry.txHash}-${entry.kind}-${index}`}>
               <p>{entry.text}</p>
               <time dateTime={new Date(entry.time * 1000).toISOString()}>{formatAgo(entry.time, at)}</time>
-              <a href={explorerUrl(entry.txHash)} target="_blank" rel="noreferrer" aria-label={`See on Stellar: ${entry.text}`}>
+              <a
+                href={explorerUrl(entry.txHash)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`See on Stellar: ${entry.text}`}
+              >
                 See on Stellar
               </a>
             </li>

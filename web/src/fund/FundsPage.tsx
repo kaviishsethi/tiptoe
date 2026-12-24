@@ -57,7 +57,13 @@ function FindFund() {
       <form onSubmit={submit}>
         <div className="field">
           <label htmlFor="fund-link">Paste its link. If you’re the parent, you’ll need your 24 words next.</label>
-          <input id="fund-link" value={link} onChange={(event) => setLink(event.target.value)} autoComplete="off" required />
+          <input
+            id="fund-link"
+            value={link}
+            onChange={(event) => setLink(event.target.value)}
+            autoComplete="off"
+            required
+          />
         </div>
         <p className="problem" role="status">
           {wrong && 'That doesn’t look like a Tiptoe link. It should have “/join/” or “/fund/” in it.'}

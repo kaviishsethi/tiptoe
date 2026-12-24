@@ -172,18 +172,9 @@
   width: 100%;
 }
 
-.holdings th > span {
-  display: inline-block;
-  margin-left: 10px;
-}
-
-.holdings th {
-  display: flex;
-  align-items: baseline;
-}
-
 .holdings small {
   display: block;
+  margin-left: 22px;
   font-size: 15px;
   font-weight: 400;
 }
@@ -299,6 +290,10 @@
 
   .trail {
     height: min(108vw, 540px);
+  }
+
+  .trail.long {
+    height: 150vw;
   }
 }
 

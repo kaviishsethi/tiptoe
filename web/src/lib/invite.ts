@@ -6,9 +6,9 @@ export function inviteLink({ id, name, age }: FundRecord): string {
   return `${location.origin}/join/${encodeURIComponent(id)}#${child}`;
 }
 
-export function readInvite(fragment: string): { name: string; age?: number } {
+export function readInvite(fragment: string): Pick<Partial<FundRecord>, 'name' | 'age'> {
   const child = new URLSearchParams(fragment.replace(/^#/, ''));
-  const name = (child.get('name') ?? '').slice(0, 24);
+  const name = child.get('name')?.slice(0, 24);
   const age = child.get('age');
-  return { name, ...(age && /^\d{1,2}$/.test(age) && { age: Number(age) }) };
+  return { ...(name && { name }), ...(age && /^\d{1,2}$/.test(age) && { age: Number(age) }) };
 }

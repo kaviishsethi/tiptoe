@@ -31,8 +31,8 @@ export function AgentPanel({ view }: { view: FundView }) {
           : 'The mix stays exactly as it is until you turn it back on. Family can still add money.'}
       </p>
       <p>
-        Its trades have cost {fund.lossUsed.toFixed(2)}% of the fund this year. At {fund.plan.lossCap}% the contract stops it
-        trading.
+        Its trades have cost {fund.lossUsed.toFixed(2)}% of the fund this year. At {fund.plan.lossCap}% the contract
+        stops it trading.
       </p>
       <div role="status">
         {answer && (
@@ -48,11 +48,22 @@ export function AgentPanel({ view }: { view: FundView }) {
       </div>
       <div className="actions">
         {isOn && (
-          <Action state={look.state} onRun={() => void look.run()} disabled={toggle.state.status === 'working'} working="The AI is comparing the mix with your plan. If it trades, Stellar takes 5 to 20 seconds.">
+          <Action
+            state={look.state}
+            onRun={() => void look.run()}
+            disabled={toggle.state.status === 'working'}
+            working="The AI is comparing the mix with your plan. If it trades, Stellar takes 5 to 20 seconds."
+          >
             Ask it to look now
           </Action>
         )}
-        <Action state={toggle.state} onRun={() => void toggle.run()} quiet disabled={look.state.status === 'working'} working={signing}>
+        <Action
+          state={toggle.state}
+          onRun={() => void toggle.run()}
+          quiet
+          disabled={look.state.status === 'working'}
+          working={signing}
+        >
           {isOn ? 'Pause the AI' : 'Turn the AI back on'}
         </Action>
       </div>

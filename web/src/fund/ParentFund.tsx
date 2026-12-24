@@ -14,7 +14,10 @@ import { StealInvite } from './StealInvite.tsx';
 
 export function ParentFund({ view }: { view: FundView }) {
   const [open, setOpen] = useState<'add' | 'invite' | null>(null);
-  const dialog = (name: 'add' | 'invite') => ({ open: open === name, onOpenChange: (next: boolean) => setOpen(next ? name : null) });
+  const dialog = (name: 'add' | 'invite') => ({
+    open: open === name,
+    onOpenChange: (next: boolean) => setOpen(next ? name : null),
+  });
   return (
     <>
       <FundHero view={view}>

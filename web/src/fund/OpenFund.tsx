@@ -24,11 +24,13 @@ export function OpenFund({ view }: { view: FundView }) {
         <h2>Opening the fund</h2>
         <p className="locked">
           <Lock />{' '}
-          {isDemo(fund) ? `Locked for another ${formatCountdown(fund.unlock - at)}` : `Locked until ${formatDate(fund.unlock)}`}
+          {isDemo(fund)
+            ? `Locked for another ${formatCountdown(fund.unlock - at)}`
+            : `Locked until ${formatDate(fund.unlock)}`}
         </p>
         <p>
-          The contract holds the money until then, whoever asks. After that it takes your quantum-safe key, which is saved
-          in this browser and in the 24 words you wrote down.
+          The contract holds the money until then, whoever asks. After that it takes your quantum-safe key, which is
+          saved in this browser and in the 24 words you wrote down.
         </p>
       </section>
     );
@@ -43,7 +45,11 @@ export function OpenFund({ view }: { view: FundView }) {
             <Lock open /> The date has passed, so your key can open it.
           </p>
           <p>Everything is sold at today’s prices and sent to this browser’s test account.</p>
-          <Action state={state} onRun={() => void run()} working="Signing with your quantum-safe key and taking the money out. This usually takes 5 to 20 seconds.">
+          <Action
+            state={state}
+            onRun={() => void run()}
+            working="Signing with your quantum-safe key and taking the money out. This usually takes 5 to 20 seconds."
+          >
             Open the fund
           </Action>
         </>

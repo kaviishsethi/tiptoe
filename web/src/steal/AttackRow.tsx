@@ -34,7 +34,12 @@ export function AttackRow({ fundId, attack, result, disabled, onStart, onEnd }: 
       </div>
       <div role="status">{result && <Answer result={result} />}</div>
       {!result && (
-        <Action state={state} onRun={() => void run()} disabled={disabled} working="Signing with the AI’s key and asking the contract…">
+        <Action
+          state={state}
+          onRun={() => void run()}
+          disabled={disabled}
+          working="Signing with the AI’s key and asking the contract…"
+        >
           Try it
         </Action>
       )}

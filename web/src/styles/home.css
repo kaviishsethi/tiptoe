@@ -119,6 +119,16 @@
   margin-bottom: 8px;
 }
 
+#lock {
+  grid-template-columns: 7fr 5fr;
+  align-items: center;
+}
+
+.home-lock {
+  width: min(100%, 340px);
+  justify-self: center;
+}
+
 .lock-copy {
   display: grid;
   justify-items: start;
@@ -143,6 +153,14 @@
 
 .grandparents .family-words {
   font-size: clamp(38px, 4.2vw, 60px);
+}
+
+@media (max-width: 800px) {
+  .home-lock {
+    width: 150px;
+    justify-self: start;
+    order: -1;
+  }
 }
 
 .home-footer {
@@ -206,6 +224,7 @@
 
 @media (max-width: 800px) {
   .how,
+  #lock,
   .grandparents {
     grid-template-columns: 1fr;
   }

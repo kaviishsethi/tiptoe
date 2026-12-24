@@ -5,6 +5,8 @@ import { PrintMark } from '../ui/Print.tsx';
 
 const NAME_SIZE = 28;
 const LINE = 20;
+/** Past this many prints, phones get a taller trail so the prints stay readable. */
+const LONG_TRAIL = 8;
 
 interface TrailProps {
   steps: Step[];
@@ -23,7 +25,8 @@ export function Trail({ steps, labelFor, handwritten }: TrailProps) {
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry!.contentRect;
-      setSize({ width, height });
+      // A collapsed frame would drop the prints and make them all land again.
+      if (width > 0) setSize({ width, height });
     });
     observer.observe(frame.current!);
     return () => observer.disconnect();
@@ -42,7 +45,7 @@ export function Trail({ steps, labelFor, handwritten }: TrailProps) {
   const summary = steps.map(({ year, total }) => `${labelFor(year)}: ${formatDollars(total)} put in`).join('. ');
 
   return (
-    <div className="trail" ref={frame}>
+    <div className={steps.length > LONG_TRAIL ? 'trail long' : 'trail'} ref={frame}>
       {steps.length === 0 ? (
         <EmptyTrail />
       ) : (

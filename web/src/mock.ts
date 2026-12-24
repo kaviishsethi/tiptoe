@@ -31,7 +31,8 @@ const MARKET_CHANGE = 0.964;
 const load = (): Record<string, MockFund> => JSON.parse(localStorage.getItem(STORE) ?? '{}');
 const wait = () => new Promise((resolve) => setTimeout(resolve, LATENCY));
 
-const hash = () => crypto.getRandomValues(new Uint8Array(32)).reduce((text, byte) => text + byte.toString(16).padStart(2, '0'), '');
+const hash = () =>
+  crypto.getRandomValues(new Uint8Array(32)).reduce((text, byte) => text + byte.toString(16).padStart(2, '0'), '');
 const receipt = (): TxResult => {
   const txHash = hash();
   return { txHash, url: `https://stellar.expert/explorer/testnet/tx/${txHash}` };
@@ -44,7 +45,12 @@ function find(funds: Record<string, MockFund>, id: string): MockFund {
 }
 
 /** Runs one change against the stored funds, as a transaction would. */
-async function change(id: string, kind: Activity['kind'], text: string, edit: (fund: MockFund) => void): Promise<TxResult> {
+async function change(
+  id: string,
+  kind: Activity['kind'],
+  text: string,
+  edit: (fund: MockFund) => void,
+): Promise<TxResult> {
   await wait();
   const funds = load();
   const fund = find(funds, id);
@@ -97,23 +103,36 @@ function draft({ words, childAge, unlockAge, goal }: PlanRequest): PlanDraft {
       ? 'You said a big fall would worry you, so this keeps half in stocks at first and moves to treasury bills early. There is still time for a dip to recover.'
       : 'You have plenty of time and don’t mind ups and downs, so this starts with more in stocks. It moves to treasury bills as the opening date gets close.',
     badYear: careful ? 19 : 25,
-    warnings: goal && Number(goal) / (years * 12) > 500 ? ['That goal needs a large amount each month. A smaller goal may be kinder.'] : [],
+    warnings:
+      goal && Number(goal) / (years * 12) > 500
+        ? ['That goal needs a large amount each month. A smaller goal may be kinder.']
+        : [],
     source: 'ai',
     ...(goal && { monthly: (Number(goal) / (years * 12)).toFixed(2) }),
   };
 }
 
 const ATTACKS: Record<AttackKind, Pick<AttackResult, 'error' | 'text'>> = {
-  withdraw: { error: 'NotParent', text: 'You asked for all the money. Only the parent’s quantum-safe key can take money out.' },
+  withdraw: {
+    error: 'NotParent',
+    text: 'You asked for all the money. Only the parent’s quantum-safe key can take money out.',
+  },
   'break-plan': { error: 'OutsidePlan', text: 'You tried to put 95% into gold. The approved plan allows 15% at most.' },
-  'bad-price': { error: 'BadPrice', text: 'You tried to sell at 40% under the market. Trades must be within 1% of the going price.' },
-  churn: { error: 'LossCapReached', text: 'You traded back and forth until the costs added up. Trading stopped at the 2% cap.' },
+  'bad-price': {
+    error: 'BadPrice',
+    text: 'You tried to sell at 40% under the market. Trades must be within 1% of the going price.',
+  },
+  churn: {
+    error: 'LossCapReached',
+    text: 'You traded back and forth until the costs added up. Trading stopped at the 2% cap.',
+  },
 };
 
 export function createMockClient(): TiptoeClient {
   const yearNow = (fund: MockFund) => Math.floor((now() - fund.createdAt) / fund.yearLength);
   const add = (fund: MockFund, amount: string) => {
-    if (Number(amount) > 10_000) throw new TiptoeError('not-enough-money', 'The test account can’t cover that. Try $10,000 or less.');
+    if (Number(amount) > 10_000)
+      throw new TiptoeError('not-enough-money', 'The test account can’t cover that. Try $10,000 or less.');
     fund.gifts.push({ year: yearNow(fund), amount: Number(amount) });
   };
 
@@ -141,7 +160,10 @@ export function createMockClient(): TiptoeClient {
         activity: [],
       };
       localStorage.setItem(STORE, JSON.stringify(funds));
-      return { fundId, ...(await change(fundId, 'created', 'The fund was created and the plan approved.', () => undefined)) };
+      return {
+        fundId,
+        ...(await change(fundId, 'created', 'The fund was created and the plan approved.', () => undefined)),
+      };
     },
     async getFund(id) {
       return readFund(find(load(), id));
@@ -151,9 +173,15 @@ export function createMockClient(): TiptoeClient {
     },
     faucet: async () => void (await wait()),
     balance: async () => '0.00',
-    deposit: ({ fundId, amount }) => change(fundId, 'deposit', `$${Number(amount)} was added.`, (fund) => add(fund, amount)),
+    deposit: ({ fundId, amount }) =>
+      change(fundId, 'deposit', `$${Number(amount)} was added.`, (fund) => add(fund, amount)),
     async startMonthly({ fundId, amount, giver }) {
-      const monthly: Monthly = { id: `${fundId}-${hash().slice(0, 6)}`, from: giver.address, amount, nextDue: now() + YEAR / 12 };
+      const monthly: Monthly = {
+        id: `${fundId}-${hash().slice(0, 6)}`,
+        from: giver.address,
+        amount,
+        nextDue: now() + YEAR / 12,
+      };
       const tx = await change(fundId, 'monthly', `$${Number(amount)} a month was set up.`, (fund) => {
         add(fund, amount);
         fund.monthly.push(monthly);
@@ -186,7 +214,10 @@ export function createMockClient(): TiptoeClient {
         fund.invested = true;
         fund.lossUsed = 0.12;
       });
-      return { text: 'There was cash waiting, so I spread it across stocks, treasury bills and gold to match your plan.', tx };
+      return {
+        text: 'There was cash waiting, so I spread it across stocks, treasury bills and gold to match your plan.',
+        tx,
+      };
     },
     async attack(fundId, kind) {
       const answer = { kind, blocked: true, ...ATTACKS[kind] };
@@ -194,7 +225,10 @@ export function createMockClient(): TiptoeClient {
         await wait();
         return answer;
       }
-      return { ...answer, tx: await change(fundId, 'blocked', 'A trade was refused: the loss cap was reached.', () => undefined) };
+      return {
+        ...answer,
+        tx: await change(fundId, 'blocked', 'A trade was refused: the loss cap was reached.', () => undefined),
+      };
     },
   };
 }

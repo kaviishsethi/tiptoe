@@ -1,5 +1,7 @@
 import type { Dollars, PlanDraft } from '@tiptoe/sdk';
 
+export type ApprovedPlan = Pick<PlanDraft, 'explanation' | 'badYear' | 'source'>;
+
 /** What this browser knows about a fund. Names, ages and recovery codes are kept here and nowhere else. */
 export interface FundRecord {
   id: string;
@@ -8,8 +10,8 @@ export interface FundRecord {
   age?: number;
   /** The parent's 24 words. Missing for family members. */
   code?: string;
-  /** Bad-year figure of the approved plan, in percent. */
-  badYear?: number;
+  /** What the parent was told when they approved the plan. */
+  approved?: ApprovedPlan;
   opensAt?: number;
 }
 
@@ -46,6 +48,12 @@ export function saveFund(fund: Partial<FundRecord> & { id: string }): FundRecord
   write(FUNDS, [merged, ...funds.filter(({ id }) => id !== fund.id)]);
   return merged;
 }
+
+export const approvedPlan = ({ explanation, badYear, source }: PlanDraft): ApprovedPlan => ({
+  explanation,
+  badYear,
+  source,
+});
 
 export const loadStart = () => read<StartDraft>(START);
 export const saveStart = (draft: StartDraft) => write(START, draft);

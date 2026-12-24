@@ -27,13 +27,19 @@ export function AddMoney({ view, open, onOpenChange }: AddMoneyProps) {
     const tx = monthly ? await client.startMonthly(input) : await client.deposit(input);
     onOpenChange(false);
     await confirm(
-      monthly ? `${formatDollars(amount!)} a month is set up.` : `${formatDollars(amount!)} is in ${possessive(record.name)} fund.`,
+      monthly
+        ? `${formatDollars(amount!)} a month is set up.`
+        : `${formatDollars(amount!)} is in ${possessive(record.name)} fund.`,
       tx,
     );
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={`Add to ${possessive(record.name).replace('This', 'this')} fund`}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Add to ${possessive(record.name).replace('This', 'this')} fund`}
+    >
       <AmountField label="How much?" value={typed} onChange={setTyped} suggestions={[25, 50, 100, 500]} />
       <fieldset className="choice">
         <legend>How often?</legend>
@@ -55,7 +61,9 @@ export function AddMoney({ view, open, onOpenChange }: AddMoneyProps) {
       >
         {amount ? `Add ${formatDollars(amount)}${monthly ? ' a month' : ''}` : 'Add money'}
       </Action>
-      <p className="note">This is test money, from a test account made for you in this browser. It costs you nothing.</p>
+      <p className="note">
+        This is test money, from a test account made for you in this browser. It costs you nothing.
+      </p>
     </Dialog>
   );
 }

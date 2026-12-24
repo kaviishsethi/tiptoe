@@ -127,6 +127,21 @@ select {
   flex: none;
 }
 
+/* The lock drawn large */
+.big-lock {
+  fill: var(--paper);
+  stroke: var(--paper);
+}
+
+.big-lock circle {
+  stroke: none;
+}
+
+.big-lock rect {
+  stroke-width: 6;
+  fill: var(--green);
+}
+
 /* Prints press down once. Nothing else moves by itself. */
 .step {
   transform-box: fill-box;
@@ -477,6 +492,10 @@ details > :not(summary) {
   gap: 22px;
 }
 
+.plan-chart figcaption {
+  max-width: none;
+}
+
 .plan-columns {
   display: flex;
   gap: 6px;
@@ -707,7 +726,7 @@ thead td {
   }
 
   .plan-columns b {
-    font-size: 16px;
+    font-size: 15px;
   }
 }
 

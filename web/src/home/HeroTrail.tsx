@@ -1,10 +1,38 @@
 import { PrintMark } from '../ui/Print.tsx';
 
 const PRINTS = [
-  { x: 770, y: 805, turn: 14, size: 95, left: true, label: { text: 'Mia, 1', x: 836, y: 828, size: 40, anchor: 'start' } },
-  { x: 905, y: 672, turn: 24, size: 135, left: false, label: { text: 'Mia, 3', x: 988, y: 712, size: 44, anchor: 'start' } },
-  { x: 905, y: 470, turn: 10, size: 195, left: true, label: { text: 'Mia, 6', x: 1020, y: 520, size: 50, anchor: 'start' } },
-  { x: 1168, y: 330, turn: 22, size: 290, left: false, label: { text: 'Mia, 8!', x: 1010, y: 250, size: 62, anchor: 'end' } },
+  {
+    x: 770,
+    y: 805,
+    turn: 14,
+    size: 95,
+    left: true,
+    label: { text: 'Mia, 1', x: 836, y: 828, size: 40, anchor: 'start' },
+  },
+  {
+    x: 905,
+    y: 672,
+    turn: 24,
+    size: 135,
+    left: false,
+    label: { text: 'Mia, 3', x: 988, y: 712, size: 44, anchor: 'start' },
+  },
+  {
+    x: 905,
+    y: 470,
+    turn: 10,
+    size: 195,
+    left: true,
+    label: { text: 'Mia, 6', x: 1020, y: 520, size: 50, anchor: 'start' },
+  },
+  {
+    x: 1168,
+    y: 330,
+    turn: 22,
+    size: 290,
+    left: false,
+    label: { text: 'Mia, 8!', x: 1010, y: 250, size: 62, anchor: 'end' },
+  },
 ] as const;
 
 export function HeroTrail() {

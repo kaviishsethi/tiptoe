@@ -66,7 +66,13 @@ export function PlanStep({ draft, update, goTo }: StepProps) {
             onChange={(event) => setChange(event.target.value)}
           />
         </div>
-        <Action state={state} onRun={() => void run()} quiet disabled={!change.trim()} working="Writing a new plan. This can take up to 20 seconds.">
+        <Action
+          state={state}
+          onRun={() => void run()}
+          quiet
+          disabled={!change.trim()}
+          working="Writing a new plan. This can take up to 20 seconds."
+        >
           Redo the plan
         </Action>
       </section>

@@ -10,12 +10,13 @@ export function RecoveryCode({ code, onSaved }: { code: string; onSaved: () => v
     <>
       <h1>Here’s the only key</h1>
       <p className="lead">
-        It’s quantum-safe because this money may sit for 18 years, and the signatures most accounts use today may not stay
-        safe that long.
+        It’s quantum-safe because this money may sit for up to 18 years, and the signatures most accounts use today may
+        not stay safe that long.
       </p>
       <p>
-        These 24 words are the key. Write them down and keep them where you keep passports. <b>If you lose them and this
-        browser, nobody can open the fund, and that includes us.</b> Anyone who has them can take the money once it opens.
+        These 24 words are the key. Write them down and keep them where you keep passports.{' '}
+        <b>If you lose them and this browser, nobody can open the fund, and that includes us.</b> Anyone who has them
+        can take the money once it opens.
       </p>
       <ol className="code-words" translate="no">
         {code.split(' ').map((word, index) => (
@@ -67,7 +68,9 @@ export function ConfirmCode({ code, onConfirmed, onBack }: ConfirmCodeProps) {
             <input
               id={`word-${at}`}
               value={typed[index]}
-              onChange={(event) => setTyped(typed.map((value, other) => (other === index ? event.target.value : value)))}
+              onChange={(event) =>
+                setTyped(typed.map((value, other) => (other === index ? event.target.value : value)))
+              }
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}

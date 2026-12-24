@@ -42,7 +42,12 @@ function MonthlyRow({ monthly, view }: { monthly: Monthly; view: FundView }) {
         {!isDemo(view.fund) && ` Next on ${formatDate(monthly.nextDue)}.`}
       </p>
       {isMine && (
-        <Action state={state} onRun={() => void run()} quiet working="Stopping it on Stellar. This usually takes 5 to 20 seconds.">
+        <Action
+          state={state}
+          onRun={() => void run()}
+          quiet
+          working="Stopping it on Stellar. This usually takes 5 to 20 seconds."
+        >
           Stop
         </Action>
       )}

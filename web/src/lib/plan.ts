@@ -3,7 +3,11 @@ import type { Asset, Plan, Stage, Timestamp } from '@tiptoe/sdk';
 export type Mix = Record<Asset, number>;
 
 export const ASSETS: { id: Asset; name: string; about: string }[] = [
-  { id: 'stocks', name: 'Stocks', about: 'A slice of the biggest US companies. The most room to grow, and the biggest falls.' },
+  {
+    id: 'stocks',
+    name: 'Stocks',
+    about: 'A slice of the biggest US companies. The most room to grow, and the biggest falls.',
+  },
   { id: 'bills', name: 'Treasury bills', about: 'Short loans to the US government. The steady part.' },
   { id: 'gold', name: 'Gold', about: 'Often moves differently from stocks.' },
   { id: 'cash', name: 'Cash', about: 'Dollars waiting to be put to work.' },

@@ -1,5 +1,5 @@
 import type { Dollars, Plan, Range, Timestamp } from '@tiptoe/sdk';
-import { formatDollars } from '../lib/money.ts';
+import { formatDollars, toNumber } from '../lib/money.ts';
 import { PlanChart } from './PlanChart.tsx';
 
 const EXAMPLE = 1000;
@@ -30,8 +30,8 @@ export function PlanSummary({ plan, start, ageAt, badYear, monthly }: PlanSummar
       {badYear !== undefined && <BadYear percent={badYear} />}
       {monthly && (
         <p>
-          <b>Add about {formatDollars(monthly.amount)} a month</b> to aim for {formatDollars(monthly.goal)} by the time it
-          opens. That is an estimate, not a promise.
+          <b>Add about {formatDollars(Math.ceil(toNumber(monthly.amount)))} a month</b> to aim for{' '}
+          {formatDollars(monthly.goal)} by the time it opens. That is an estimate, not a promise.
         </p>
       )}
       <ExactLimits plan={plan} ageAt={ageAt} />
@@ -46,8 +46,8 @@ function ExactLimits({ plan, ageAt }: Pick<PlanSummaryProps, 'plan' | 'ageAt'>) 
     <details>
       <summary>See the exact limits the contract enforces</summary>
       <p>
-        The AI can move the mix inside these limits and nowhere else. If its trades ever cost more than {plan.lossCap}% of the
-        fund in a year, trading stops. That cap covers trading costs, not market falls.
+        The AI can move the mix inside these limits and nowhere else. If its trades ever cost more than {plan.lossCap}%
+        of the fund in a year, trading stops. That cap covers trading costs, not market falls.
       </p>
       <div className="table-scroll" tabIndex={0} role="region" aria-label="Limits by age">
         <table>

@@ -13,7 +13,12 @@ interface PlanChartProps {
 export function PlanChart({ plan, start, ageAt }: PlanChartProps) {
   const stages = plan.stages.map((stage, index) => {
     const from = index === 0 ? start : plan.stages[index - 1]!.until;
-    return { stage, mix: stageMix(stage), lasts: stage.until - from, label: stageLabel(ageAt(from), ageAt(stage.until), index) };
+    return {
+      stage,
+      mix: stageMix(stage),
+      lasts: stage.until - from,
+      label: stageLabel(ageAt(from), ageAt(stage.until), index),
+    };
   });
   const used = ASSETS.filter(({ id }) => stages.some(({ mix }) => mix[id] > 0));
 
@@ -53,5 +58,5 @@ export function PlanChart({ plan, start, ageAt }: PlanChartProps) {
 
 function stageLabel(from: number | null, to: number | null, index: number): string {
   if (from === null || to === null) return `Part ${index + 1}`;
-  return `Age ${from} to ${to}`;
+  return `Age ${from}–${to}`;
 }

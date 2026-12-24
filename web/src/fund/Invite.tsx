@@ -15,8 +15,8 @@ export function Invite({ record, open, onOpenChange }: InviteProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Invite family">
       <p>
-        Send this to grandparents, godparents, anyone who’d like to help. They can see {possessive(record.name)} fund and add
-        to it. They can’t take anything out or change the plan.
+        Send this to grandparents, godparents, anyone who’d like to help. They can see {possessive(record.name)} fund
+        and add to it. They can’t take anything out or change the plan.
       </p>
       <div className="field">
         <label htmlFor="invite-link">Your invite link</label>
@@ -25,14 +25,18 @@ export function Invite({ record, open, onOpenChange }: InviteProps) {
       <div className="actions">
         <CopyButton text={link} label="Copy link" />
         {'share' in navigator && (
-          <button type="button" className="button quiet" onClick={() => void navigator.share({ url: link }).catch(() => undefined)}>
+          <button
+            type="button"
+            className="button quiet"
+            onClick={() => void navigator.share({ url: link }).catch(() => undefined)}
+          >
             Share
           </button>
         )}
       </div>
       <p className="note">
-        {record.name}’s name and age ride along after the # in the link. Browsers keep that part to themselves, so our server
-        never sees it. Anyone you send the link to will.
+        {record.name}’s name and age ride along after the # in the link. Browsers keep that part to themselves, so our
+        server never sees it. Anyone you send the link to will.
       </p>
     </Dialog>
   );
