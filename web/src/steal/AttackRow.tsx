@@ -3,11 +3,11 @@ import { client } from '../client.ts';
 import { useAction } from '../lib/useAction.ts';
 import { Action } from '../ui/Action.tsx';
 import { Lock } from '../ui/Icons.tsx';
-import type { ATTACKS } from './attacks.ts';
+import type { Attack } from './attacks.ts';
 
 interface AttackRowProps {
   fundId: string;
-  attack: (typeof ATTACKS)[number];
+  attack: Attack;
   result?: AttackResult;
   disabled: boolean;
   onStart: () => void;
@@ -34,12 +34,7 @@ export function AttackRow({ fundId, attack, result, disabled, onStart, onEnd }: 
       </div>
       <div role="status">{result && <Answer result={result} />}</div>
       {!result && (
-        <Action
-          state={state}
-          onRun={() => void run()}
-          disabled={disabled}
-          working="Signing with the AI’s key and asking the contract…"
-        >
+        <Action state={state} onRun={() => void run()} disabled={disabled} working={attack.working}>
           Try it
         </Action>
       )}

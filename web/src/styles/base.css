@@ -482,6 +482,10 @@ details > :not(summary) {
   border-radius: 10px;
 }
 
+.plan-column .fill-cash {
+  border-radius: 0 0 10px 10px;
+}
+
 .plan-chart {
   display: grid;
   gap: 22px;
@@ -527,7 +531,7 @@ details > :not(summary) {
 
 .legend {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   gap: 12px 28px;
   font-size: 16px;
   line-height: 1.4;

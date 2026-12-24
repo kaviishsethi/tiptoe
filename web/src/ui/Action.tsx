@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ActionState } from '../lib/useAction.ts';
 
-const SLOW_AFTER = 10;
+/** Seconds. Longer than any estimate we give, so the two never contradict each other. */
+const SLOW_AFTER = 45;
 
 interface ActionProps {
   state: ActionState;
