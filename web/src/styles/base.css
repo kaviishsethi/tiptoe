@@ -715,6 +715,26 @@ thead td {
   outline-color: var(--ground);
 }
 
+/* Under the prints Waiting.tsx walks across the middle of the window. */
+.waiting {
+  position: absolute;
+  top: calc(45svh + 110px);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  translate: -50% 0;
+  font: 500 21px/1.3 var(--display);
+  text-align: center;
+  /* Most waits are over before there is time to read. */
+  animation: appear 0.3s 0.4s backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 .loading {
   display: grid;
   justify-items: center;

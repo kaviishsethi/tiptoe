@@ -7,6 +7,8 @@ import { isDemo } from '../lib/time.ts';
 import { useFund } from '../lib/useFund.ts';
 import { Frame } from '../ui/Frame.tsx';
 import { Tick } from '../ui/Icons.tsx';
+import { Waiting } from '../ui/Waiting.tsx';
+import { Walk } from '../ui/Walk.tsx';
 import { FundBar, TABS, type Tab } from './FundBar.tsx';
 import type { FundView } from './fundView.ts';
 import { FutureTab } from './FutureTab.tsx';
@@ -43,23 +45,20 @@ export function FundPage({ id, tab: asked = 'overview' }: { id: string; tab?: st
   if (!tab) return <Redirect to={`/fund/${encodeURIComponent(id)}`} replace />;
   const bar = <FundBar record={record} tab={tab} />;
 
+  if (!fund && !error) {
+    return (
+      <Waiting bar={bar}>{`Reading ${possessive(record.name).replace('This', 'this')} fund from Stellar`}</Waiting>
+    );
+  }
   if (!fund) {
     return (
-      <Frame bar={bar}>
-        <div className="narrow">
-          <h1>{possessive(record.name)} fund</h1>
-          {error ? (
-            <>
-              <p className="problem" role="alert">
-                <b>We couldn’t read this fund.</b> {error}
-              </p>
-              <button type="button" className="button" onClick={() => void refresh()}>
-                Try again
-              </button>
-            </>
-          ) : (
-            <p role="status">Reading it from Stellar…</p>
-          )}
+      <Frame bar={bar} backdrop={<Walk birthdays={0} along={0} />}>
+        <div className="start">
+          <h1>We couldn’t read {possessive(record.name).replace('This', 'this')} fund</h1>
+          <p role="alert">{error}</p>
+          <button type="button" className="button" onClick={() => void refresh()}>
+            Try again
+          </button>
         </div>
       </Frame>
     );
