@@ -29,15 +29,22 @@ export interface SandDrawing {
   ink: number;
 }
 
-export interface SandScene {
-  prints: SandPrint[];
-  drawing?: SandDrawing;
+/** What lights the sand. */
+export interface Sky {
   /** Where the sun or torch is, and how high above the sand. */
   light: { x: number; y: number; height: number };
   /** How far a torch reaches. Leave out for the sun. */
   reach?: number;
   /** 0 is dawn, 0.35 midday, 0.75 sunset and 1 night. */
   hour: number;
+}
+
+export interface SandScene extends Sky {
+  prints: SandPrint[];
+  drawing?: SandDrawing;
+  /** Other skies this one comes out of at the top or turns into at the bottom, over that many pixels. */
+  above?: Sky & { over: number };
+  below?: Sky & { over: number };
   /** Moves the grain and ripples with the view. */
   camera?: { x: number; y: number };
 }
@@ -82,8 +89,12 @@ void main() { gl_Position = vec4(corner, 0, 1); }`;
 const FRAGMENT = `#version 300 es
 precision highp float;
 uniform vec2 uSize, uCamera;
-uniform float uScale, uReach;
-uniform vec3 uLight, uSand, uShade, uGlow, uInk, uDrawingInk;
+uniform float uScale;
+uniform vec3 uInk, uDrawingInk;
+/* The sky here, then the ones above and below, and how far in from the edge those two show. */
+uniform vec3 uLight[3], uSand[3], uShade[3], uGlow[3];
+uniform float uReach[3];
+uniform vec2 uFade;
 uniform int uCount;
 uniform vec4 uPlace[${MOST_PRINTS}]; // x, y, size, turn
 uniform vec4 uStep[${MOST_PRINTS}]; // mirror, depth, ink, wave
@@ -134,6 +145,12 @@ vec3 pressed(vec2 p) {
   return sum;
 }
 
+/* How far one sky has given way to the next. The edge of the light follows the dunes. */
+float reached(float t, vec2 p) {
+  t = clamp(t, 0., 1.);
+  return smoothstep(0., 1., t + (clouds(p / vec2(420., 150.)) - .5) * 3. * t * (1. - t));
+}
+
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uSize.y * uScale - gl_FragCoord.y) / uScale;
   vec2 world = p + uCamera;
@@ -148,7 +165,16 @@ void main() {
   vec4 mid = textureLod(uNoise, world / 256. / 2.4 + .37, 0.) - .5;
   vec2 grain = fine.xy * .22 + mid.zw * .13;
 
-  vec2 toLight = (uLight.xy - p) / uLight.z;
+  vec3 share = vec3(0);
+  if (uFade.x > 0.) share.y = 1. - reached(p.y / uFade.x, world);
+  if (uFade.y > 0.) share.z = 1. - reached((uSize.y - p.y) / uFade.y, world);
+  share.x = 1. - share.y - share.z;
+  vec3 sand = uSand[0] * share.x + uSand[1] * share.y + uSand[2] * share.z;
+  vec3 shade = uShade[0] * share.x + uShade[1] * share.y + uShade[2] * share.z;
+  vec3 glow = uGlow[0] * share.x + uGlow[1] * share.y + uGlow[2] * share.z;
+
+  vec2 toLight = vec2(0);
+  for (int i = 0; i < 3; i++) toLight += share[i] * (uLight[i].xy - p) / uLight[i].z;
   float steep = length(toLight);
   vec2 aim = toLight * min(1., 1.55 / max(steep, .001));
 
@@ -166,25 +192,31 @@ void main() {
   lit *= 1. - .5 * shadow;
   lit -= clamp(-here.x / 60., 0., .12);
 
-  vec3 bright = uSand, dark = uShade;
+  vec3 bright = sand, dark = shade;
   vec3 tint = mix(uInk, uDrawingInk, step(here.y, here.z));
   float ink = max(here.y, here.z);
-  float dusk = 1. - dot(uSand, vec3(.33));
+  float dusk = 1. - dot(sand, vec3(.33));
   bright = mix(bright, tint * mix(1.08, .82, dusk), ink * .94);
   dark = mix(dark, tint * mix(.52, .2, dusk), ink * .94);
 
   vec3 c = mix(dark, bright, smoothstep(-.12, 1.02, lit));
   /* Sunlit walls level off, so grain still shows in them. */
-  c += uGlow * .1 * (1. - exp(-2.2 * max(0., lit - 1.)));
+  c += glow * .1 * (1. - exp(-2.2 * max(0., lit - 1.)));
 
   /* A few grains face you and glint as the light moves. */
   vec4 chance = textureLod(uNoise, floor(world * .9) / 256. + .013, 0.);
-  if (chance.a > .985) c += uGlow * pow(max(0., 1. - length(aim * .55 - (chance.xy - .5) * 2.)), 5.) * .9;
+  if (chance.a > .985) c += glow * pow(max(0., 1. - length(aim * .55 - (chance.xy - .5) * 2.)), 5.) * .9;
 
-  if (uReach > 0.) {
-    float far = length(uLight.xy - p) / uReach;
-    c = mix(c * vec3(.2, .15, .19), c * vec3(1.4, 1.2, 1.02), 1. / (1. + pow(far, 2.6) * 1.8));
+  vec3 seen = vec3(0);
+  for (int i = 0; i < 3; i++) {
+    float far = length(uLight[i].xy - p) / max(uReach[i], 1.);
+    vec3 torch = mix(vec3(.2, .15, .19), vec3(1.4, 1.2, 1.02), 1. / (1. + pow(far, 2.6) * 1.8));
+    seen += share[i] * (uReach[i] > 0. ? torch : vec3(1));
   }
+  c *= seen;
+  /* Low sun warms the sand between day and night. */
+  float turning = 4. * max(share.y * (1. - share.y), share.z * (1. - share.z));
+  c *= mix(vec3(1), vec3(1.28, 1., .84), turning);
   colour = vec4(c, 1);
 }`;
 
@@ -292,12 +324,23 @@ export function createSand(canvas: HTMLCanvasElement, drawPrint: (pen: CanvasRen
       gl.uniform4f(at('uDrawing'), drawing?.x ?? 0, drawing?.y ?? 0, drawing?.size ?? 1, drawing?.depth ?? 0);
       gl.uniform3fv(at('uDrawingInk'), drawing?.ink ? rgb(drawing.ink) : [0, 0, 0]);
 
-      const { sand, shade, glow } = atHour(scene.hour);
-      gl.uniform3fv(at('uSand'), sand);
-      gl.uniform3fv(at('uShade'), shade);
-      gl.uniform3fv(at('uGlow'), glow);
-      gl.uniform3f(at('uLight'), scene.light.x, scene.light.y, scene.light.height);
-      gl.uniform1f(at('uReach'), scene.reach ?? 0);
+      const { above, below } = scene;
+      const skies: Sky[] = [scene, above ?? scene, below ?? scene];
+      const colours = skies.map(({ hour }) => atHour(hour));
+      const each = (name: string, read: (i: number) => number[]) =>
+        gl.uniform3fv(
+          at(name),
+          skies.flatMap((_, i) => read(i)),
+        );
+      each('uSand', (i) => colours[i]!.sand);
+      each('uShade', (i) => colours[i]!.shade);
+      each('uGlow', (i) => colours[i]!.glow);
+      each('uLight', (i) => [skies[i]!.light.x, skies[i]!.light.y, skies[i]!.light.height]);
+      gl.uniform1fv(
+        at('uReach'),
+        skies.map(({ reach = 0 }) => reach),
+      );
+      gl.uniform2f(at('uFade'), above?.over ?? 0, below?.over ?? 0);
       gl.uniform2f(at('uSize'), width, h / scale);
       gl.uniform1f(at('uScale'), scale);
       gl.uniform2f(at('uCamera'), scene.camera?.x ?? 0, scene.camera?.y ?? 0);

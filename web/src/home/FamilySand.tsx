@@ -1,12 +1,18 @@
 import { PRESS_TIME, press, Sand } from '../ui/Sand.tsx';
+import { groundAfter, nextDay } from './beach.ts';
 
 /** Someone big and someone small, walking the same way. */
 const PAIRS = [0.12, 0.33, 0.54, 0.75, 0.96];
 
+/** The page's last words sit on the end of the sand. */
+const FOOTER = 110;
+
 export function FamilySand() {
   return (
     <Sand
-      scene={({ width, height, time, pointer, still }) => {
+      scene={(frame) => {
+        const { width, time, still } = frame;
+        const height = frame.height - FOOTER;
         const step = (i: number, late: number) => (still ? { depth: 1 } : press(time, 200 + i * 260 + late));
         return {
           prints: PAIRS.flatMap((across, i) => {
@@ -33,8 +39,8 @@ export function FamilySand() {
               },
             ];
           }),
-          light: { x: pointer?.x ?? width * 0.1, y: pointer?.y ?? height * 0.15, height: height * 0.55 },
-          hour: 0.1,
+          ...nextDay(frame),
+          camera: groundAfter(frame),
           moving: !still && time < 200 + PAIRS.length * 260 + PRESS_TIME,
         };
       }}

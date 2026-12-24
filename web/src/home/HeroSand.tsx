@@ -1,6 +1,7 @@
 import { useRef, type PointerEvent } from 'react';
 import { MOST_PRINTS, type SandPrint } from '../lib/sand.ts';
 import { PRESS_TIME, press, Sand, type SandFrame } from '../ui/Sand.tsx';
+import { groundBefore, morning } from './beach.ts';
 
 /** The walk across the first screen: across and down as shares of it, size as a share of its height. */
 const WALK = [
@@ -37,7 +38,8 @@ export function HeroSand() {
   const mine = useRef<Mine[]>([]);
   const clock = useRef(0);
 
-  function scene({ width, height, time, pointer, still }: SandFrame) {
+  function scene(frame: SandFrame) {
+    const { width, height, time, pointer, still } = frame;
     clock.current = time;
     const now = still ? Infinity : time;
     const walk = width / height > 1.05 ? WALK : TALL_WALK;
@@ -65,11 +67,17 @@ export function HeroSand() {
     // Sunrise: the light comes up from the left edge while the first steps land.
     const risen = still ? 1 : Math.min(1, time / 2600);
     const up = 1 - (1 - risen) ** 3;
-    const sun = { x: width * (0.02 + 0.2 * up), y: height * (0.5 - 0.42 * up) };
+    const { light, hour } = morning(frame);
+    const low = 1 - up;
     return {
       prints,
-      light: { x: pointer?.x ?? sun.x, y: pointer?.y ?? sun.y, height: height * (0.34 + 0.2 * up) },
-      hour: 0.12 * up,
+      light: {
+        x: pointer?.x ?? light.x - width * 0.2 * low,
+        y: pointer?.y ?? light.y + height * 0.42 * low,
+        height: light.height - height * 0.2 * low,
+      },
+      hour: hour * up,
+      camera: groundBefore(frame),
       moving: !still && time < lastStep + PRESS_TIME,
     };
   }

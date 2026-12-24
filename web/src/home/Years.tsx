@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatWhole } from '../lib/money.ts';
 import { ASSETS, stageAt, stageMix } from '../lib/plan.ts';
-import { reliefOf, type SandPrint } from '../lib/sand.ts';
+import { reliefOf, type SandPrint, type Sky } from '../lib/sand.ts';
 import { YEAR } from '../lib/time.ts';
 import { MixBar, Swatch } from '../ui/MixBar.tsx';
 import { Sand, type SandFrame } from '../ui/Sand.tsx';
+import { groundAt, morning, strideOf, sunset, YEARS } from './beach.ts';
 import { EXAMPLE_PLAN } from './examplePlan.ts';
 
 const FROM = 4;
-const TO = 18;
-const YEARS = TO - FROM;
+const TO = FROM + YEARS;
 
 /** An example family: $500 to begin with, then $50 a month and $150 each birthday. */
 const putInBy = (age: number) => 500 + (age - FROM) * 750;
@@ -65,9 +65,9 @@ export function Years() {
   function scene({ width, height, pointer }: SandFrame) {
     const years = walked.current;
     const wide = width > 900;
-    const stride = wide ? Math.min(330, width * 0.21) : width * 0.42;
+    const stride = strideOf(width);
     const most = Math.min(height * 0.34, wide ? 330 : 190);
-    const camera = { x: years * stride - width * (wide ? 0.42 : 0.62), y: 0 };
+    const camera = groundAt(years, width);
     const middle = height * (wide ? 0.56 : 0.55);
     const prints: SandPrint[] = Array.from({ length: YEARS + 1 }, (_, year) => {
       // The first is already there. The rest press in over the last part of the year before.
@@ -92,6 +92,9 @@ export function Years() {
         ? 1
         : Math.min(1, Math.max(0, (since + 0.02) / 0.12), Math.max(0, (0.98 - since) / 0.12));
     const passed = years / YEARS;
+    const between = (from: number, to: number) => from + (to - from) * passed;
+    const high = Math.sin(Math.PI * passed);
+    const [dawn, dusk] = [morning, sunset].map((sky) => sky({ width, height, pointer: null })) as [Sky, Sky];
     const size = wide ? Math.min(height * 0.62, width * 0.36) : width * 0.62;
     return {
       prints,
@@ -103,13 +106,13 @@ export function Years() {
         depth: fresh,
         ink: 0,
       },
-      // The sun crosses the sky while the child grows up.
+      // The sun crosses the sky while the child grows up, from where the first screen left it.
       light: {
-        x: pointer ? pointer.x : width * (-0.1 + 1.2 * passed),
-        y: pointer ? pointer.y : height * (0.1 - 0.75 * Math.sin(Math.PI * passed)),
-        height: height * (0.42 + 0.35 * Math.sin(Math.PI * passed)),
+        x: pointer?.x ?? between(dawn.light.x, dusk.light.x),
+        y: pointer?.y ?? between(dawn.light.y - height, dusk.light.y) - height * 0.4 * high,
+        height: between(dawn.light.height, dusk.light.height) + height * 0.29 * high,
       },
-      hour: 0.12 + 0.66 * passed,
+      hour: between(dawn.hour, dusk.hour),
       camera,
     };
   }

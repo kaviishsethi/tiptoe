@@ -5,6 +5,8 @@ import { drawPrint } from './Print.tsx';
 export interface SandFrame {
   width: number;
   height: number;
+  /** How far down its positioned ancestor the sand starts. */
+  top: number;
   /** Milliseconds since the sand was first seen. */
   time: number;
   /** Where the pointer is, eased so the light has some weight. Null until it has been here. */
@@ -16,6 +18,17 @@ export interface SandFrame {
 interface SandProps {
   /** The scene for this moment. `moving` asks for another frame. */
   scene: (frame: SandFrame) => SandScene & { moving?: boolean };
+}
+
+/** Where the mouse is in the window, eased. Shared, so that patches of sand which meet agree about the light. */
+const mouse = { target: { x: 0, y: 0 }, at: null as { x: number; y: number } | null, eased: 0, moving: false };
+
+function followMouse(now: number) {
+  if (!mouse.at || now === mouse.eased) return;
+  mouse.eased = now;
+  const [dx, dy] = [mouse.target.x - mouse.at.x, mouse.target.y - mouse.at.y];
+  mouse.moving = Math.hypot(dx, dy) > 0.5;
+  mouse.at = mouse.moving ? { x: mouse.at.x + dx * 0.12, y: mouse.at.y + dy * 0.12 } : { ...mouse.target };
 }
 
 /** Lit sand filling its parent. It only draws when something in it changes, and never off screen. */
@@ -41,24 +54,21 @@ export function Sand({ scene }: SandProps) {
     let seen = false;
     let started: number | null = null;
     let request = 0;
-    let target: { x: number; y: number } | null = null;
-    let pointer: { x: number; y: number } | null = null;
+    /** The mouse has been over this sand, or over the beach it is part of. */
+    let pointed = false;
 
     function frame(now: number) {
       request = 0;
       if (!seen || width === 0) return;
       started ??= now;
-      let easing = false;
-      if (target) {
-        pointer ??= { ...target };
-        const [dx, dy] = [target.x - pointer.x, target.y - pointer.y];
-        easing = Math.hypot(dx, dy) > 0.5;
-        pointer = easing ? { x: pointer.x + dx * 0.12, y: pointer.y + dy * 0.12 } : { ...target };
-      }
-      const next = latest.current({ width, height, time: now - started, pointer, still: still.matches });
+      followMouse(now);
+      const box = surface.getBoundingClientRect();
+      const pointer = pointed && mouse.at ? { x: mouse.at.x - box.left, y: mouse.at.y - box.top } : null;
+      const { offsetTop: top } = parent;
+      const next = latest.current({ width, height, top, time: now - started, pointer, still: still.matches });
       if (sand) sand.draw(next, width, height);
       else if (flat) paintFlat(flat, next, width, height);
-      if (easing || next.moving) ask();
+      if ((pointed && mouse.moving) || next.moving) ask();
     }
     const ask = () => {
       request ||= requestAnimationFrame(frame);
@@ -77,11 +87,18 @@ export function Sand({ scene }: SandProps) {
     view.observe(surface);
     const move = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' || still.matches) return;
-      const box = surface.getBoundingClientRect();
-      target = { x: event.clientX - box.left, y: event.clientY - box.top };
+      mouse.target = { x: event.clientX, y: event.clientY };
+      mouse.at ??= { ...mouse.target };
+      pointed = true;
       ask();
     };
-    parent.addEventListener('pointermove', move);
+    // Scrolling moves the sand under a mouse that is standing still.
+    const slide = () => {
+      if (pointed) ask();
+    };
+    const field = surface.closest<HTMLElement>('.beach') ?? parent;
+    field.addEventListener('pointermove', move);
+    addEventListener('scroll', slide, { passive: true });
     const lost = () => setAttempt((count) => count + 1);
     surface.addEventListener('webglcontextlost', lost);
 
@@ -89,7 +106,8 @@ export function Sand({ scene }: SandProps) {
       cancelAnimationFrame(request);
       size.disconnect();
       view.disconnect();
-      parent.removeEventListener('pointermove', move);
+      field.removeEventListener('pointermove', move);
+      removeEventListener('scroll', slide);
       surface.removeEventListener('webglcontextlost', lost);
       wake.current = () => {};
     };
