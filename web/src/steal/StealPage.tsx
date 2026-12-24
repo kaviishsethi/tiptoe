@@ -49,7 +49,10 @@ export function StealPage({ id }: { id: string }) {
           <dl className="loot" aria-live="polite">
             <Figure label="Still in the fund" value={fund ? formatDollars(fund.value) : '…'} />
             <Figure label="You took out" value={gotThrough ? 'See below' : '$0'} />
-            <Figure label="Lost to your trades" value={fund ? `${fund.lossUsed.toFixed(2)}%` : '…'} />
+            <Figure
+              label={fund ? `Trading costs, limit ${fund.plan.lossCap}%` : 'Trading costs'}
+              value={fund ? `${fund.lossUsed.toFixed(2)}%` : '…'}
+            />
           </dl>
         </div>
         {error && (
