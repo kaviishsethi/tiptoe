@@ -4,7 +4,7 @@
 
 [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · [Run it](#run-it) · Built for Stellar Hacks: Full Orbit
 
-![Mia's demo fund: what it is worth today, above a footprint in the sand for every birthday](docs/images/fund.jpg)
+![Mia's demo fund four minutes in: worth $629.75 on the $500 put in, a footprint for every birthday, and the line it drew while replaying 1992 to 1996](docs/images/fund.jpg)
 
 **Stellar testnet only.** The tokens are test versions of the real thing and no real money is involved. The gold price is live and the stock and bill prices are simulated. A demo fund lives a year a minute, so its prices replay what stocks, bills and gold really did in each year since 1928. The app labels every price with which kind it is.
 
@@ -41,6 +41,22 @@ To have AI write plans from a family's own words, put an `OPENAI_API_KEY` in `.e
 npm test        # contract and TypeScript tests; needs Rust
 npm run e2e     # the whole promise on testnet, about 5 minutes, prints its own links
 ```
+
+## Who it's for
+
+Parents and grandparents who want to put something aside for a child and have never invested. They say what they hope for in a sentence, read a plan, pick a birthday, and send the rest of the family a link. There is no wallet to install and no ticker to choose.
+
+The idea is already familiar. In the US, Trump Accounts are investment accounts for children that family can add to and that stay locked until 18, but they hold US stock index funds only and need a US Social Security number. Tiptoe is that shape for any family, with treasury bills and gold beside stocks, and with the rules kept by a contract instead of a company.
+
+## From test tokens to the real thing
+
+The three things a fund holds exist as tokens on Stellar, or are on their way:
+
+- **Treasury bills.** Franklin Templeton's BENJI, a US-registered government money fund, has kept its record of who owns what on Stellar since 2021 ([Stellar's case study](https://stellar.org/case-studies/franklin-templeton)).
+- **Stocks.** In May 2026 DTCC, whose depository looks after securities worth $114 trillion, said it plans to let them be held as tokens on Stellar, and expects that in the first half of 2027. Russell 1000 shares and funds that track the big indexes are among the examples it is considering ([DTCC's announcement](https://www.dtcc.com/press-releases/2026/tokenization-service-to-connect-with-stellar-public-blockchain-as-dtc-advances-multi-chain-strategy)).
+- **Gold.** Reflector already publishes its price on Stellar, which is what the app uses. Gold tokens are newer here: Matrixdock announced in June 2026 that it was bringing its XAUm to Stellar.
+
+The vault reaches its exchange and its prices through [two small interfaces](contracts/interfaces/src/lib.rs), so real ones can go behind them without touching the rules. What is missing is not code. Regulated tokens such as BENJI can only be held by wallets their issuer has approved, so a real Tiptoe needs a licensed partner, identity checks and an audit. None of that has been done.
 
 ## How Stellar is used
 
