@@ -1,5 +1,5 @@
 import { Address, Operation, inspectAuthEntry, xdr } from '@stellar/stellar-sdk';
-import { TiptoeError, deployments } from '@tiptoe/sdk/internal';
+import { TiptoeError, WORLDS } from '@tiptoe/sdk/internal';
 import type { ServerAccount } from './account.ts';
 
 /** The calls a parent makes. Givers pay their own way, and the agent has its own account. */
@@ -8,7 +8,7 @@ const PARENT_CALLS = new Set(['create_fund', 'set_plan', 'set_agent', 'withdraw'
 const refuse = () => new TiptoeError('unknown', 'This server only passes on signed Tiptoe calls.');
 
 /**
- * Checks that this is one parent call to our vault, with exactly one approval, for exactly
+ * Checks that this is one parent call to one of our vaults, with exactly one approval, for exactly
  * that call. The vault does the real checking; this only stops people spending our fees
  * on something else.
  */
@@ -24,7 +24,7 @@ export function parentOperation(callXdr: string, authXdr: string): xdr.Operation
   const { address, invocation, credentialType } = inspectAuthEntry(auth);
   const approved = xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call);
   if (
-    Address.fromScAddress(call.contractAddress).toString() !== deployments.vault ||
+    !WORLDS.some(({ vault }) => vault === Address.fromScAddress(call.contractAddress).toString()) ||
     !PARENT_CALLS.has(String(call.functionName)) ||
     credentialType !== 'addressV2' ||
     !address?.startsWith('C') ||

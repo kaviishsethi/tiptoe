@@ -1,8 +1,10 @@
+import { demoYear } from '@tiptoe/sdk';
 import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { client } from '../client.ts';
 import { createDemoFund, DEMO, type DemoStep } from '../lib/demo.ts';
 import { useAction } from '../lib/useAction.ts';
+import { useNow } from '../lib/useNow.ts';
 import { Action } from '../ui/Action.tsx';
 import { Frame } from '../ui/Frame.tsx';
 import { Tick } from '../ui/Icons.tsx';
@@ -24,6 +26,9 @@ export function DemoPage() {
     navigate(`/fund/${id}`, { replace: true });
   });
   const started = state.status !== 'idle';
+  const years = DEMO.opensAt - DEMO.age;
+  // Roughly when the fund will exist, so the years named are the ones it gets.
+  const from = demoYear(useNow() + 20);
   const current = STEPS.find(({ id }) => !done.includes(id));
 
   return (
@@ -36,9 +41,15 @@ export function DemoPage() {
           <p className="lead">A made-up child with a real fund on Stellar’s test network. Her family told us:</p>
           <blockquote className="family-words">{DEMO.words}</blockquote>
           <p>
-            <b>One minute here is a year.</b> {DEMO.name} turns {DEMO.opensAt} in {DEMO.opensAt - DEMO.age} minutes, so
-            you can watch the prints land, add money, try to steal it, and open it.
+            <b>One minute here is a year.</b> {DEMO.name} turns {DEMO.opensAt} in {years} minutes, so you can watch the
+            prints land, add money, try to steal it, and open it.
           </p>
+          {!started && (
+            <p>
+              <b>The prices are real history.</b> Each minute replays what stocks, treasury bills and gold did in one
+              real year. Start now and {DEMO.name} lives through {from} to {from + years}.
+            </p>
+          )}
           <ol className="demo-steps">
             {STEPS.map(({ id, text }, index) => (
               <li key={id} className={done.includes(id) ? 'done' : started && id === current?.id ? 'now' : undefined}>

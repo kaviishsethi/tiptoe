@@ -1,4 +1,4 @@
-import type { Dollars, PlanDraft } from '@tiptoe/sdk';
+import { DEPLOYMENT, type Dollars, type PlanDraft } from '@tiptoe/sdk';
 
 export type ApprovedPlan = Pick<PlanDraft, 'explanation' | 'source'>;
 
@@ -34,7 +34,8 @@ function read<T>(key: string): T | null {
 }
 const write = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
 
-const FUNDS = 'tiptoe.funds';
+/** Fund numbers start again with each deployment, so each keeps its own list. */
+const FUNDS = `tiptoe.funds.${DEPLOYMENT.slice(-8)}`;
 const START = 'tiptoe.start';
 const GIVER = 'tiptoe.giver';
 

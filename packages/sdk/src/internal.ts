@@ -4,6 +4,7 @@ export * from './chain.ts';
 export * from './deployments.ts';
 export * from './errors.ts';
 export * from './growth.ts';
+export * from './history.ts';
 export * from './money.ts';
 export * from './plan.ts';
 export * from './vault.ts';

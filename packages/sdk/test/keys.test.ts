@@ -2,7 +2,7 @@ import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 import { Keypair } from '@stellar/stellar-sdk';
 import { expect, test } from 'vitest';
 import { createBurnerGiver, createParentKey, ownsFund, type Fund } from '../src/index.ts';
-import { parentAddress } from '../src/internal.ts';
+import { WORLDS, parentAddress } from '../src/internal.ts';
 
 const seed = new Uint8Array(32).fill(7);
 const message = new TextEncoder().encode('payload');
@@ -23,9 +23,12 @@ test('a signature only verifies as one made for Tiptoe', async () => {
 
 test('a key knows its own fund', () => {
   const key = createParentKey(seed);
-  const fund = { parentAccount: parentAddress(key.publicKey) } as Fund;
+  const [real, demo] = WORLDS;
+  const fund = { id: '7', parentAccount: parentAddress(real!, key.publicKey) } as Fund;
   expect(ownsFund(key, fund)).toBe(true);
   expect(ownsFund(createParentKey(new Uint8Array(32)), fund)).toBe(false);
+  // Each vault makes its own account for a key, so the same key is another owner elsewhere.
+  expect(ownsFund(key, { ...fund, id: `${demo!.id}7` })).toBe(false);
 });
 
 test('a burner giver comes back from its secret', () => {

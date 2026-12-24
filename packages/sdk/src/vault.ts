@@ -2,8 +2,9 @@
 import { Address, Operation, authorizeInvocation, contract, hash, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { PASSPHRASE, contractAddress, read, server } from './chain.ts';
 import { deployments } from './deployments.ts';
+import { FIRST_YEAR, RETURNS } from './history.ts';
 import type { ChainPlan } from './plan.ts';
-import type { Asset, Fund, ParentKey } from './types.ts';
+import { TiptoeError, type Asset, type Fund, type ParentKey } from './types.ts';
 import { vaultSpec } from './vault-spec.ts';
 
 const spec = new contract.Spec(vaultSpec);
@@ -17,6 +18,62 @@ export const DEMO_YEAR = 60;
 
 /** How long a parent's signature stays good: 60 ledgers, about 5 minutes. */
 const SIGNATURE_LEDGERS = 60;
+
+/**
+ * One vault with its own prices, markets and tokens. The same vault code runs in each. The
+ * first holds real funds, on real time. The others hold demo funds, and their prices replay
+ * one real year of returns every minute (contracts/replay).
+ */
+export interface World {
+  /** Starts every fund number in this world: "" for real funds, a letter for a demo world. */
+  id: string;
+  vault: string;
+  prices: string;
+  markets: { fair: string; costly: string; unfair: string };
+  tokens: Record<Asset, string>;
+  /** Seconds into its replay this world's prices are at Unix time 0. */
+  phase?: number;
+}
+
+export const WORLDS: readonly World[] = deployments.worlds;
+
+/** A fund and the world it lives in. Its public id is the two together: "12", "a12". */
+export interface Place {
+  world: World;
+  fund: bigint;
+}
+
+export function locate(id: string): Place {
+  const [, letter, number] = /^([a-z]?)(\d{1,18})$/.exec(id) ?? [];
+  const world = WORLDS.find((world) => world.id === letter);
+  if (!world || !number) throw new TiptoeError('not-found', 'There is no fund with that number.');
+  return { world, fund: BigInt(number) };
+}
+
+export const idOf = ({ world, fund }: Place) => `${world.id}${fund}`;
+
+/** A replay lasts as many demo years as there are years of returns, then starts over. */
+const REPLAY = RETURNS.length * DEMO_YEAR;
+
+const replayed = (world: World, time: number) => (time + world.phase!) % REPLAY;
+
+/** The calendar year a demo world's prices are replaying at `time`, or null for real funds. */
+export const replayYear = ({ world }: Pick<Place, 'world'>, time: number) =>
+  world.phase === undefined ? null : FIRST_YEAR + Math.floor(replayed(world, time) / DEMO_YEAR);
+
+/** Where a new demo fund goes: the world whose replay is furthest from starting over, so the
+ * fund's years run in order. With two worlds half a replay apart that is always 49 minutes
+ * or more, longer than any fund the vault allows. */
+export function demoWorld(now: number): World {
+  const left = (world: World) => REPLAY - replayed(world, now);
+  return WORLDS.filter(({ phase }) => phase !== undefined).reduce((a, b) => (left(b) > left(a) ? b : a));
+}
+
+export const worldFor = (demo: boolean, now: number) => (demo ? demoWorld(now) : WORLDS[0]!);
+
+/** For the web app: the year a fund's prices are replaying, and the year a new demo fund would start in. */
+export const replayYearOf = (fundId: string, time: number) => replayYear(locate(fundId), time);
+export const demoYear = (now: number) => replayYear({ world: demoWorld(now) }, now)!;
 
 export interface ChainFund {
   parent: string;
@@ -42,20 +99,16 @@ export interface Quote {
   live: boolean;
 }
 
-export const vaultCall = (method: string, args: object) =>
+export const vaultCall = (world: World, method: string, args: object) =>
   new xdr.InvokeContractArgs({
-    contractAddress: Address.fromString(deployments.vault).toScAddress(),
+    contractAddress: Address.fromString(world.vault).toScAddress(),
     functionName: method,
     args: spec.funcArgsToScVals(method, args),
   });
 
-export const vaultOperation = (
-  method: string,
-  args: object,
-  auth?: xdr.SorobanAuthorizationEntry[],
-) =>
+export const vaultOperation = (world: World, method: string, args: object, auth?: xdr.SorobanAuthorizationEntry[]) =>
   Operation.invokeHostFunction({
-    func: xdr.HostFunction.hostFunctionTypeInvokeContract(vaultCall(method, args)),
+    func: xdr.HostFunction.hostFunctionTypeInvokeContract(vaultCall(world, method, args)),
     auth,
   });
 
@@ -65,39 +118,37 @@ export function vaultResult<T>(method: string, value: xdr.ScVal): T {
   return result instanceof contract.Ok ? result.unwrap() : result;
 }
 
-export async function readVault<T>(method: string, args: object = {}): Promise<T> {
+export async function readVault<T>(world: World, method: string, args: object = {}): Promise<T> {
   const params = spec.funcArgsToScVals(method, args);
-  return vaultResult(method, await read(deployments.vault, method, ...params));
+  return vaultResult(method, await read(world.vault, method, ...params));
 }
 
-export const readFund = (fund: bigint) => readVault<ChainFund>('fund', { fund });
+export const readFund = ({ world, fund }: Place) => readVault<ChainFund>(world, 'fund', { fund });
 
 /** Every asset's price, in `ASSETS` order. */
-export const readPrices = () =>
+export const readPrices = (world: World) =>
   Promise.all(
     ASSETS.map(async (_, asset): Promise<Quote> =>
-      scValToNative(await read(deployments.prices, 'quote', xdr.ScVal.scvU32(asset))),
+      scValToNative(await read(world.prices, 'quote', xdr.ScVal.scvU32(asset))),
     ),
   );
 
-/** The vault creates each parent account at an address fixed by its first public key. */
-export const parentAddress = (publicKey: Uint8Array) =>
-  contractAddress(Address.fromString(deployments.vault), hash(publicKey));
+/** A vault creates each parent account at an address fixed by its first public key. */
+export const parentAddress = (world: World, publicKey: Uint8Array) =>
+  contractAddress(Address.fromString(world.vault), hash(publicKey));
 
 /**
  * Signs one exact vault call with the parent's key. What gets signed is built here, from
  * the caller's own arguments, and never taken from a server.
  */
-export async function approve(key: ParentKey, account: string, method: string, args: object) {
+export async function approve(key: ParentKey, account: string, world: World, method: string, args: object) {
   const { sequence } = await server.getLatestLedger();
   return authorizeInvocation({
     publicKey: account,
     networkPassphrase: PASSPHRASE,
     validUntilLedgerSeq: sequence + SIGNATURE_LEDGERS,
     invocation: new xdr.SorobanAuthorizedInvocation({
-      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
-        vaultCall(method, args),
-      ),
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(vaultCall(world, method, args)),
       subInvocations: [],
     }),
     signer: async (_preimage, payload) => ({
@@ -107,4 +158,5 @@ export async function approve(key: ParentKey, account: string, method: string, a
 }
 
 /** Whether this key opens this fund, so mistyped recovery words are caught straight away. */
-export const ownsFund = (key: ParentKey, fund: Fund) => parentAddress(key.publicKey) === fund.parentAccount;
+export const ownsFund = (key: ParentKey, fund: Fund) =>
+  parentAddress(locate(fund.id).world, key.publicKey) === fund.parentAccount;

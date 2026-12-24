@@ -1,5 +1,6 @@
 /**
- * Puts a fresh set of contracts on testnet and records their addresses in the SDK.
+ * Puts a fresh set of contracts on testnet and records their addresses in the SDK: one
+ * world for real funds and two for demo funds, all running the same vault code.
  * The deployer gets no powers over them, so its key is made here and thrown away.
  */
 import { execFileSync } from 'node:child_process';
@@ -16,7 +17,7 @@ import {
   nativeToScVal,
   xdr,
 } from '@stellar/stellar-sdk';
-import { contractAddress, server, submit } from '@tiptoe/sdk/internal';
+import { DEMO_YEAR, FIRST_YEAR, RETURNS, contractAddress, read, server, submit } from '@tiptoe/sdk/internal';
 
 /** Reflector's testnet exchange rate feed, from developers.stellar.org/docs/data/oracles. */
 const REFLECTOR_FX = 'CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W';
@@ -30,11 +31,18 @@ const MAX_LEDGERS = 3_110_399;
 /** Rent for all that code: up to 2,000 test XLM of the 10,000 a new account gets. */
 const RENT_LIMIT = 20_000_000_000;
 
-const TOKENS = [
-  ['Tiptoe Test Dollar', 'tUSD'],
-  ['Tiptoe Test Stocks', 'tSTOCKS'],
-  ['Tiptoe Test Bills', 'tBILLS'],
-  ['Tiptoe Test Gold', 'tGOLD'],
+const INVESTED = [
+  ['Stocks', 'tSTOCKS'],
+  ['Bills', 'tBILLS'],
+  ['Gold', 'tGOLD'],
+];
+
+/** The real world's prices are live or follow the clock. Each demo world replays history,
+ * and the two are half a replay apart so that one is always far from starting over. */
+const WORLDS = [
+  { id: '', label: '' },
+  { id: 'a', label: ' (demo A)', phase: 0 },
+  { id: 'b', label: ' (demo B)', phase: (RETURNS.length * DEMO_YEAR) / 2 },
 ];
 
 const root = new URL('../../', import.meta.url).pathname;
@@ -47,6 +55,7 @@ const send = (operation: xdr.Operation, options?: Parameters<typeof submit>[3]) 
 
 async function upload(name: string) {
   await send(Operation.uploadContractWasm({ wasm: wasm(name) }));
+  console.log('code', name);
   return hash(wasm(name));
 }
 
@@ -65,60 +74,90 @@ const list = (values: string[]) => xdr.ScVal.scvVec(values.map(address));
 execFileSync('stellar', ['contract', 'build', '--locked'], { cwd: root, stdio: 'inherit' });
 await server.fundAddress(deployer.publicKey());
 
-const parentWasm = await upload('parent');
-const tokenWasm = await upload('token');
-const pricesWasm = await upload('prices');
-const marketWasm = await upload('market');
-const vaultWasm = await upload('vault');
-const burglarWasm = await upload('burglar');
+const names = ['parent', 'token', 'prices', 'replay', 'market', 'vault', 'burglar'] as const;
+const code = {} as Record<(typeof names)[number], Uint8Array>;
+for (const name of names) code[name] = await upload(name);
 
-// The tokens must name the markets that may mint them, and the markets the tokens they
-// trade, so the market addresses are worked out before either exists.
-const salts = { fair: randomBytes(32), costly: randomBytes(32), unfair: randomBytes(32) };
-const planned = Object.values(salts).map((salt) =>
-  contractAddress(Address.fromString(deployer.publicKey()), salt),
+// A token must name the markets that may mint it, and a market the tokens it trades, so
+// the market addresses are worked out before either exists.
+const salts = WORLDS.map(() => Object.keys(SPREADS).map(() => randomBytes(32)));
+const planned = salts.map((world) =>
+  world.map((salt) => contractAddress(Address.fromString(deployer.publicKey()), salt)),
 );
 
-const tokens: string[] = [];
-for (const [name, symbol] of TOKENS) {
-  tokens.push(await create(tokenWasm, [text(name!), text(symbol!), list(planned)]));
+// A test dollar is a dollar everywhere, so every world shares one.
+const cash = await create(code.token, [text('Tiptoe Test Dollar'), text('tUSD'), list(planned.flat())]);
+const burglar = await create(code.burglar, []);
+
+const vaultSpec = contract.Spec.fromWasm(wasm('vault'));
+const replaySpec = contract.Spec.fromWasm(wasm('replay'));
+const returns = RETURNS.map(([stocks, bills, gold]) => ({ stocks, bills, gold }));
+
+const worlds = [];
+for (const [index, { id, label, phase }] of WORLDS.entries()) {
+  const invested: string[] = [];
+  for (const [name, symbol] of INVESTED) {
+    invested.push(
+      await create(code.token, [text(`Tiptoe Test ${name}${label}`), text(symbol!), list(planned[index]!)]),
+    );
+  }
+  const tokens = [cash, ...invested];
+  const prices =
+    phase === undefined
+      ? await create(code.prices, [address(REFLECTOR_FX)])
+      : await create(
+          code.replay,
+          replaySpec.funcArgsToScVals('__constructor', { first_year: FIRST_YEAR, phase, returns }),
+        );
+  if (phase !== undefined) {
+    // The feed must hold exactly the rows the estimates use.
+    const stored: typeof returns = replaySpec.funcResToNative('returns', await read(prices, 'returns'));
+    const rows = stored.map(({ stocks, bills, gold }) => [stocks, bills, gold]);
+    if (JSON.stringify(rows) !== JSON.stringify(RETURNS)) throw new Error('The replay holds different returns.');
+  }
+
+  const markets: Record<string, string> = {};
+  for (const [at, [name, spread]] of Object.entries(SPREADS).entries()) {
+    const args = [address(prices), list(tokens), nativeToScVal(spread, { type: 'u32' })];
+    markets[name] = await create(code.market, args, salts[index]![at]);
+  }
+  const setup = { parent_wasm: code.parent, prices, markets: Object.values(markets), tokens };
+  const vault = await create(code.vault, vaultSpec.funcArgsToScVals('__constructor', { setup }));
+
+  // Keeps the contracts live for about 180 days, the longest Stellar allows. After that
+  // they are archived, and the next transaction to use one pays to restore it.
+  await keepLive([vault, prices, ...Object.values(markets), ...invested].map((id) => new Contract(id).getFootprint()));
+  const [stocks, bills, gold] = invested;
+  worlds.push({
+    id,
+    vault,
+    prices,
+    markets,
+    tokens: { cash, stocks, bills, gold },
+    ...(phase !== undefined && { phase }),
+  });
 }
-const prices = await create(pricesWasm, [address(REFLECTOR_FX)]);
+await keepLive([
+  ...Object.values(code).map((wasmHash) =>
+    xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: wasmHash })),
+  ),
+  ...[cash, burglar].map((id) => new Contract(id).getFootprint()),
+]);
 
-const markets: Record<string, string> = {};
-for (const [name, spread] of Object.entries(SPREADS)) {
-  const args = [address(prices), list(tokens), nativeToScVal(spread, { type: 'u32' })];
-  markets[name] = await create(marketWasm, args, salts[name as keyof typeof salts]);
+function keepLive(entries: xdr.LedgerKey[]) {
+  return send(Operation.extendFootprintTtl({ extendTo: MAX_LEDGERS }), {
+    resources: new SorobanDataBuilder().setReadOnly(entries).build(),
+    maxFee: RENT_LIMIT,
+  });
 }
 
-const spec = contract.Spec.fromWasm(wasm('vault'));
-const setup = { parent_wasm: parentWasm, prices, markets: Object.values(markets), tokens };
-const vault = await create(vaultWasm, spec.funcArgsToScVals('__constructor', { setup }));
-const burglar = await create(burglarWasm, []);
-
-// Keeps the shared code and contracts live for about 180 days, the longest Stellar allows.
-// After that it is archived, and the next transaction to use it pays to restore it.
-const code = [parentWasm, tokenWasm, pricesWasm, marketWasm, vaultWasm, burglarWasm].map((wasmHash) =>
-  xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: wasmHash })),
-);
-const shared = [vault, prices, burglar, ...Object.values(markets), ...tokens].map((id) =>
-  new Contract(id).getFootprint(),
-);
-await send(Operation.extendFootprintTtl({ extendTo: MAX_LEDGERS }), {
-  resources: new SorobanDataBuilder().setReadOnly([...code, ...shared]).build(),
-  maxFee: RENT_LIMIT,
-});
-
-const [cash, stocks, bills, gold] = tokens;
 const hex = (wasmHash: Uint8Array) => Buffer.from(wasmHash).toString('hex');
 const deployments = {
-  vault,
-  prices,
+  cash,
   burglar,
-  markets,
-  tokens: { cash, stocks, bills, gold },
+  worlds,
   /** sha256 of each contract's code, to compare with a local build. */
-  code: { vault: hex(vaultWasm), parent: hex(parentWasm), market: hex(marketWasm), prices: hex(pricesWasm), token: hex(tokenWasm), burglar: hex(burglarWasm) },
+  code: Object.fromEntries(names.map((name) => [name, hex(code[name])])),
 };
 copyFileSync(wasmPath('parent'), `${root}contracts/vault/tests/parent.wasm`);
 writeFileSync(
@@ -130,7 +169,11 @@ export const deployments = ${JSON.stringify(deployments, null, 2)} as const;
 writeFileSync(
   `${root}packages/sdk/src/vault-spec.ts`,
   `/** The vault's interface, read from its wasm by \`npm run deploy\`. */
-export const vaultSpec = ${JSON.stringify(spec.entries.map((entry) => entry.toXdr('base64')), null, 2)};
+export const vaultSpec = ${JSON.stringify(
+    vaultSpec.entries.map((entry) => entry.toXdr('base64')),
+    null,
+    2,
+  )};
 `,
 );
 console.log('\nDeployed on Stellar testnet', deployments);

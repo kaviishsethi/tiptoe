@@ -1,5 +1,5 @@
 import { Address, Contract, StrKey } from '@stellar/stellar-sdk';
-import { TiptoeError, deployments, server } from '@tiptoe/sdk/internal';
+import { TiptoeError, WORLDS, server } from '@tiptoe/sdk/internal';
 import type { ServerAccount } from './account.ts';
 
 /** Creates the account on testnet if it is new, then gives it test dollars. */
@@ -12,5 +12,6 @@ export async function faucet(account: ServerAccount, address: string) {
     () => false,
   );
   if (!exists) await server.fundAddress(address);
-  await account.send(new Contract(deployments.markets.fair).call('faucet', new Address(address).toScVal()));
+  // Every world shares one test dollar, and any market may hand it out.
+  await account.send(new Contract(WORLDS[0]!.markets.fair).call('faucet', new Address(address).toScVal()));
 }

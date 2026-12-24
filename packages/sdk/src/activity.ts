@@ -1,10 +1,9 @@
 /** Turns the vault's events into plain sentences. */
 import { contract, nativeToScVal, type rpc } from '@stellar/stellar-sdk';
 import { server } from './chain.ts';
-import { deployments } from './deployments.ts';
 import { UNIT, toDollars } from './money.ts';
 import type { Activity } from './types.ts';
-import { ASSETS, readFund } from './vault.ts';
+import { ASSETS, readFund, type Place } from './vault.ts';
 import { vaultSpec } from './vault-spec.ts';
 
 const spec = new contract.Spec(vaultSpec);
@@ -40,14 +39,14 @@ const SENTENCES: Record<string, (data: any) => [Activity['kind'], string]> = {
 
 /** The network's servers keep events for about a week, so this is a recent history, not
  * the record: every figure a fund shows comes from storage. Oldest first. */
-export async function readActivity(fund: bigint): Promise<Activity[]> {
-  const [{ latestLedger, oldestLedger }, { created }] = await Promise.all([server.getHealth(), readFund(fund)]);
+export async function readActivity(place: Place): Promise<Activity[]> {
+  const [{ latestLedger, oldestLedger }, { created }] = await Promise.all([server.getHealth(), readFund(place)]);
   const age = Math.ceil((Date.now() / 1000 - Number(created)) / LEDGER_SECONDS);
   const first = Math.max(oldestLedger + MARGIN, latestLedger - age - MARGIN);
   const windows = Math.ceil((latestLedger - first + 1) / WINDOW);
 
-  const topics = [['*', nativeToScVal(fund, { type: 'u64' }).toXdr('base64')]];
-  const filters: rpc.Api.EventFilter[] = [{ type: 'contract', contractIds: [deployments.vault], topics }];
+  const topics = [['*', nativeToScVal(place.fund, { type: 'u64' }).toXdr('base64')]];
+  const filters: rpc.Api.EventFilter[] = [{ type: 'contract', contractIds: [place.world.vault], topics }];
   const pages = await Promise.all(
     Array.from({ length: windows }, (_, i) => {
       const startLedger = first + i * WINDOW;

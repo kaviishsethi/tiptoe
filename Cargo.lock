@@ -2055,6 +2055,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tiptoe-replay"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "tiptoe-interfaces",
+]
+
+[[package]]
 name = "tiptoe-token"
 version = "0.1.0"
 dependencies = [

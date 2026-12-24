@@ -12,9 +12,10 @@ import {
   TiptoeError,
   YEAR,
   approve,
-  deployments,
+  locate,
   read,
   readFund,
+  replayYear,
   txUrl,
   type TxResult,
 } from '@tiptoe/sdk/internal';
@@ -61,8 +62,13 @@ try {
   }));
   const created = await client.createFund({ key, plan: { ...draft.plan, stages }, unlock, demo: true });
   const { fundId } = created;
-  const fund = BigInt(fundId);
-  step(`Fund ${fundId} opened`, 'Its owner is a new account that only the parent’s ML-DSA-65 key controls.', created);
+  const place = locate(fundId);
+  const fund = place.fund;
+  step(
+    `Fund ${fundId} opened`,
+    `Its owner is a new account that only the parent’s ML-DSA-65 key controls. Its prices replay ${replayYear(place, now)} onwards.`,
+    created,
+  );
 
   step('Gift', 'Family added $1,000.', await client.deposit({ fundId, amount: '1000', giver }));
 
@@ -82,14 +88,14 @@ try {
     assert.equal(result.error, error);
   }
 
-  const state = await readFund(fund);
+  const state = await readFund(place);
   const args = { fund, to: giver.address };
   for (const [title, signer, error] of [
     ['The right key, too early', key, 'Locked'],
     ['Somebody else’s ML-DSA-65 key', stranger, 'Unauthorized'],
   ] as const) {
-    const auth = await approve(signer, state.parent, 'withdraw', args);
-    const { tx, refusal } = await force(outsider, state, fund, 'withdraw', args, auth);
+    const auth = await approve(signer, state.parent, place.world, 'withdraw', args);
+    const { tx, refusal } = await force(outsider, state, place, 'withdraw', args, auth);
     step(title, `${refusal?.message} [${refusal?.refusal}]`, tx);
     assert.equal(refusal?.refusal, error);
   }
@@ -125,11 +131,11 @@ try {
   );
   step('Unlocked: somebody else’s ML-DSA-65 key', 'Refused before it was sent.');
 
-  const [before, { units }] = await Promise.all([client.getFund(fundId), readFund(fund)]);
+  const [before, { units }] = await Promise.all([client.getFund(fundId), readFund(place)]);
   const withdrawn = await client.withdraw({ fundId, to, key });
   step('Unlocked: the parent’s key', `Took out $${before.value}. Family had put in $${before.putIn}.`, withdrawn);
   const arrived = await Promise.all(
-    Object.values(deployments.tokens).map(async (token): Promise<bigint> =>
+    Object.values(place.world.tokens).map(async (token): Promise<bigint> =>
       scValToNative(await read(token, 'balance', new Address(to).toScVal())),
     ),
   );

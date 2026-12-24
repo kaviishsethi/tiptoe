@@ -1,6 +1,6 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import { createParentKey } from '@tiptoe/sdk';
-import { approve, deployments, parentAddress, server, vaultCall } from '@tiptoe/sdk/internal';
+import { WORLDS, approve, parentAddress, server, vaultCall } from '@tiptoe/sdk/internal';
 import { beforeAll, expect, test, vi } from 'vitest';
 import { ServerAccount } from '../src/account.ts';
 import { Agent } from '../src/agent.ts';
@@ -48,10 +48,11 @@ test('only the web app’s own origin may read answers', async () => {
 });
 
 const key = createParentKey(new Uint8Array(32));
-const parent = parentAddress(key.publicKey);
+const [real, demo] = WORLDS;
 const to = Keypair.random().publicKey();
-const signed = async (method: string, args: object) => (await approve(key, parent, method, args)).toXdr('base64');
-const call = (method: string, args: object) => vaultCall(method, args).toXdr('base64');
+const signed = async (method: string, args: object, world = real!) =>
+  (await approve(key, parentAddress(world, key.publicKey), world, method, args)).toXdr('base64');
+const call = (method: string, args: object, world = real!) => vaultCall(world, method, args).toXdr('base64');
 
 beforeAll(() => {
   vi.spyOn(server, 'getLatestLedger').mockResolvedValue({ sequence: 1_000 } as never);
@@ -66,7 +67,11 @@ test('the relay passes on a parent’s signed call and nothing else', async () =
   // Signed for one fund, sent for another.
   expect(() => parentOperation(call('withdraw', { fund: 2n, to }), approval)).toThrow(refused);
   // A vault call that is not a parent's to make.
-  const trade = { fund: 1n, market: deployments.markets.fair, sell: 0, buy: 1, amount: 1n, min_out: 0n };
+  // Signed for one world's vault, sent to another's.
+  expect(() => parentOperation(call('withdraw', withdraw, demo), approval)).toThrow(refused);
+  const there = await signed('withdraw', withdraw, demo);
+  expect(() => parentOperation(call('withdraw', withdraw, demo), there)).not.toThrow();
+  const trade = { fund: 1n, market: real!.markets.fair, sell: 0, buy: 1, amount: 1n, min_out: 0n };
   expect(() => parentOperation(call('rebalance', trade), approval)).toThrow(refused);
   const signedTrade = await signed('rebalance', trade);
   expect(() => parentOperation(call('rebalance', trade), signedTrade)).toThrow(refused);

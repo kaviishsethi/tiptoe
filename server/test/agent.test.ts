@@ -9,7 +9,10 @@ const PRICES = [1, 97.31, 1.02, 3570.66];
 const range = (min: number, max: number) => ({ min, max });
 const quotes = (time = NOW): Quote[] =>
   PRICES.map((price) => ({ price: BigInt(Math.round(price * Number(UNIT))), time: BigInt(time), live: false }));
-const fund = (dollars: number, stage = { stocks: range(200_000, 400_000), bills: range(500_000, 700_000), gold: range(0, 100_000) }) =>
+const fund = (
+  dollars: number,
+  stage = { stocks: range(200_000, 400_000), bills: range(500_000, 700_000), gold: range(0, 100_000) },
+) =>
   ({
     units: [BigInt(dollars) * UNIT, 0n, 0n, 0n],
     plan: { loss_cap: 20_000, stages: [{ until: BigInt(NOW + 100), ...stage }] },
@@ -22,9 +25,8 @@ function settle(state: ChainFund) {
     const trade = decide({ ...state, units }, quotes(), NOW);
     if (typeof trade === 'string') return { units, trades, reason: trade };
     expect(trades).toBeLessThan(4);
-    const { sell, buy, amount, minOut } = trade;
+    const { sell, buy, amount } = trade;
     const out = (amount * quotes()[sell]!.price * 999n) / (quotes()[buy]!.price * 1_000n);
-    expect(out).toBeGreaterThanOrEqual(minOut);
     expect(amount).toBeLessThanOrEqual(units[sell]!);
     units[sell]! -= amount;
     units[buy]! += out;

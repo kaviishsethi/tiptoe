@@ -3,12 +3,12 @@ import {
   INVESTED,
   Refusal,
   UNIT,
-  deployments,
   readFund,
   readPrices,
   toDollars,
   vaultOperation,
   type ChainFund,
+  type Place,
   type Quote,
   type TxResult,
 } from '@tiptoe/sdk/internal';
@@ -21,8 +21,6 @@ const SPARE_CASH = 10_000;
 /** Inside the plan, a smaller drift than this is not worth paying to fix. */
 const WORTH_FIXING = 30_000;
 const SMALLEST_TRADE = UNIT;
-/** The vault refuses anything worse than 1%; the agent asks for better than half that. */
-const SLACK = 995n;
 /** The vault's limit on the age of a price, in seconds. */
 const MAX_PRICE_AGE = 900;
 /** Enough to move between four assets. */
@@ -33,7 +31,6 @@ export interface Trade {
   buy: number;
   /** Units of the asset sold. */
   amount: bigint;
-  minOut: bigint;
   /** Test dollars, for the explanation. */
   worth: bigint;
 }
@@ -63,8 +60,7 @@ export function decide(fund: ChainFund, quotes: Quote[], now: number): Trade | s
   const targets = [WHOLE - invested.reduce((sum, share) => sum + share, 0), ...invested];
 
   const over = worth.map((value, i) => value - (total * BigInt(targets[i]!)) / BigInt(WHOLE));
-  const furthest = (sign: bigint) =>
-    over.reduce((best, value, i) => (value * sign > over[best]! * sign ? i : best), 0);
+  const furthest = (sign: bigint) => over.reduce((best, value, i) => (value * sign > over[best]! * sign ? i : best), 0);
   const [sell, buy] = [furthest(1n), furthest(-1n)];
   const size = over[sell]! < -over[buy]! ? over[sell]! : -over[buy]!;
 
@@ -76,9 +72,7 @@ export function decide(fund: ChainFund, quotes: Quote[], now: number): Trade | s
   if (size < SMALLEST_TRADE || (!outside && drift < WORTH_FIXING)) {
     return 'The mix is inside the plan, so I left it alone.';
   }
-  const amount = (size * UNIT) / prices[sell]!;
-  const minOut = (((amount * prices[sell]!) / prices[buy]!) * SLACK) / 1_000n;
-  return { sell, buy, amount, minOut, worth: size };
+  return { sell, buy, amount: (size * UNIT) / prices[sell]!, worth: size };
 }
 
 export class Agent {
@@ -86,24 +80,27 @@ export class Agent {
 
   /** Looks at a fund and trades until its mix is right. The account is held throughout,
    * so two looks at the same fund never act on the same money. */
-  run(fund: bigint): Promise<{ text: string; tx?: TxResult }> {
+  run(place: Place): Promise<{ text: string; tx?: TxResult }> {
     return this.account.exclusive(async () => {
       const moves: string[] = [];
       let tx: TxResult | undefined;
       const answer = (rest: string) => ({ text: [...moves, rest].join(' ').trim(), ...(tx && { tx }) });
 
       while (moves.length < MAX_TRADES) {
-        const state = await readFund(fund);
+        const state = await readFund(place);
         if (state.agent !== this.account.address) {
           return answer('This fund has not given me permission to trade.');
         }
-        const trade = decide(state, await readPrices(), Math.floor(Date.now() / 1000));
+        const trade = decide(state, await readPrices(place.world), Math.floor(Date.now() / 1000));
         if (typeof trade === 'string') return answer(moves.length ? 'The mix now matches the plan.' : trade);
 
-        const { sell, buy, amount, minOut, worth } = trade;
-        const args = { fund, market: deployments.markets.fair, sell, buy, amount, min_out: minOut };
+        const { sell, buy, amount, worth } = trade;
+        // No least amount is asked for: a demo price moves between deciding and trading, and
+        // the vault itself refuses any trade more than 1% worse than the price at that moment.
+        const { world, fund } = place;
+        const args = { fund, market: world.markets.fair, sell, buy, amount, min_out: 0n };
         try {
-          const { txHash, url } = await this.account.sendNow(vaultOperation('rebalance', args));
+          const { txHash, url } = await this.account.sendNow(vaultOperation(world, 'rebalance', args));
           tx = { txHash, url };
         } catch (error) {
           if (error instanceof Refusal) return answer(`The vault stopped me: ${error.message}`);

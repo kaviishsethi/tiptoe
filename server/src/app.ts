@@ -1,4 +1,4 @@
-import { TiptoeError, safely, type Activity, type AttackKind } from '@tiptoe/sdk/internal';
+import { TiptoeError, idOf, locate, safely, type Activity, type AttackKind } from '@tiptoe/sdk/internal';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
@@ -36,7 +36,7 @@ export interface Services {
 
 export function createApp({ agent, relayer, ai, history }: Services) {
   const app = new Hono();
-  const blocked: { fund: bigint; activity: Activity }[] = [];
+  const blocked: { id: string; activity: Activity }[] = [];
 
   app.use(cors({ origin: WEB }));
   app.use(bodyLimit({ maxSize: MAX_BODY, onError: () => fail(new TiptoeError('unknown', 'That is too large.')) }));
@@ -66,30 +66,36 @@ export function createApp({ agent, relayer, ai, history }: Services) {
     return c.json({});
   });
 
-  app.post('/api/funds/:id{\\d{1,18}}/agent', limiter(20), async (c) => c.json(await agent.run(fundOf(c))));
+  app.post(`/api/funds/${FUND}/agent`, limiter(20), async (c) => c.json(await agent.run(fundOf(c))));
 
-  app.post('/api/funds/:id{\\d{1,18}}/attack', limiter(10), async (c) => {
+  app.post(`/api/funds/${FUND}/attack`, limiter(10), async (c) => {
     const fund = fundOf(c);
     const { kind } = await body(c, AttackBody);
     const result = await attack(agent.account, fund, kind);
     if (result.blocked && result.tx) {
       const time = Math.floor(Date.now() / 1000);
-      blocked.push({ fund, activity: { kind: 'blocked', time, text: result.text, txHash: result.tx.txHash } });
+      blocked.push({
+        id: idOf(fund),
+        activity: { kind: 'blocked', time, text: result.text, txHash: result.tx.txHash },
+      });
       if (blocked.length > MAX_BLOCKED) blocked.shift();
     }
     return c.json(result);
   });
 
-  app.get('/api/funds/:id{\\d{1,18}}/blocked', (c) =>
-    c.json(blocked.filter(({ fund }) => fund === fundOf(c)).map(({ activity }) => activity)),
+  app.get(`/api/funds/${FUND}/blocked`, (c) =>
+    c.json(blocked.filter(({ id }) => id === idOf(fundOf(c))).map(({ activity }) => activity)),
   );
 
-  app.get('/api/funds/:id{\\d{1,18}}/history', (c) => c.json(history.read(Number(fundOf(c)))));
+  app.get(`/api/funds/${FUND}/history`, (c) => c.json(history.read(fundOf(c))));
 
   return app;
 }
 
-const fundOf = (c: Context) => BigInt(c.req.param('id')!);
+/** A fund's id: a number, after a letter if it lives in a demo world. */
+const FUND = ':id{[a-z]?\\d{1,18}}';
+
+const fundOf = (c: Context) => locate(c.req.param('id')!);
 
 const fail = ({ code, message }: TiptoeError) => Response.json({ code, message }, { status: STATUS[code] ?? 400 });
 

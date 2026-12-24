@@ -12,6 +12,12 @@
  */
 export const FIRST_YEAR = 1928;
 
+/** What each asset returned in one calendar year, in percent. */
+export function returnsIn(year: number): { stocks: number; bills: number; gold: number } {
+  const [stocks, bills, gold] = RETURNS[year - FIRST_YEAR]!.map((change) => change / 100);
+  return { stocks: stocks!, bills: bills!, gold: gold! };
+}
+
 export const RETURNS: readonly (readonly [stocks: number, bills: number, gold: number])[] = [
   [4381, 308, 10], // 1928
   [-830, 316, -15], // 1929

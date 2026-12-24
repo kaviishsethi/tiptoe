@@ -1,3 +1,4 @@
+import { replayYearOf, returnsIn } from '@tiptoe/sdk';
 import { useMemo, useState } from 'react';
 import {
   gain,
@@ -45,7 +46,8 @@ export function Worth({ view }: { view: FundView }) {
 function moment(view: FundView, time: number, points: GrowthPoint[]): string {
   if (!isDemo(view.fund)) return formatMoment(time, points);
   const age = ageAt(view, time);
-  return age === null ? formatDate(time) : `at ${age}`;
+  const year = replayYearOf(view.fund.id, time);
+  return `${age === null ? formatDate(time) : `at ${age}`}${year === null ? '' : `, in ${year}`}`;
 }
 
 /** How the fund got to what it's worth. Pointing at the line says what it was worth then. */
@@ -71,6 +73,7 @@ export function Balance({ view }: { view: FundView }) {
           </p>
         )}
       </div>
+      <Replaying view={view} />
       {points.length > 1 ? (
         <>
           <GrowthChart
@@ -100,9 +103,11 @@ export function Balance({ view }: { view: FundView }) {
             </p>
           </div>
           {range !== 'all' && <p className="note">{rangeLine(points, range)}</p>}
-          <p className="note">
-            Test stock prices are made up. They swing 5% either way every half hour and go nowhere over time.
-          </p>
+          {replayYearOf(fund.id, 0) === null && (
+            <p className="note">
+              Test stock prices are made up. They swing 5% either way every half hour and go nowhere over time.
+            </p>
+          )}
         </>
       ) : (
         <p className="chart-empty">
@@ -110,6 +115,31 @@ export function Balance({ view }: { view: FundView }) {
         </p>
       )}
     </section>
+  );
+}
+
+const moved = (percent: number) =>
+  Math.abs(percent) < 0.05 ? 'stood still' : `${percent > 0 ? 'rose' : 'fell'} ${Math.abs(percent).toFixed(1)}%`;
+
+/** A demo fund's prices replay real years, one a minute. This says which, and what happened in it. */
+function Replaying({ view: { fund } }: { view: FundView }) {
+  const at = useNow();
+  const first = replayYearOf(fund.id, fund.createdAt);
+  if (first === null) return null;
+  if (isOpen(fund, at)) {
+    return (
+      <p className="replaying">
+        This demo lived through <b>{first}</b> to <b>{replayYearOf(fund.id, fund.unlock - 1)}</b>, a year a minute.
+      </p>
+    );
+  }
+  const year = replayYearOf(fund.id, at)!;
+  const { stocks, bills, gold } = returnsIn(year);
+  return (
+    <p className="replaying">
+      <b>It is {year} in this demo.</b> Prices replay what really happened, one year a minute. In {year} stocks{' '}
+      {moved(stocks)}, treasury bills {moved(bills)} and gold {moved(gold)}. Inside a year the path is smoothed.
+    </p>
   );
 }
 

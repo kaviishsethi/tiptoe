@@ -28,8 +28,10 @@ import {
   type AttackKind,
   type AttackResult,
   type ChainFund,
+  type Place,
   type Quote,
   type TxResult,
+  type World,
 } from '@tiptoe/sdk/internal';
 import type { ServerAccount } from './account.ts';
 
@@ -45,19 +47,20 @@ type Trade = { market: string; sell: number; buy: number; amount: bigint };
 
 /** Uses the agent's real key, as a thief would, on a demo fund. Every refusal reported is
  * the vault's own, from a failed transaction anyone can look up. */
-export function attack(agent: ServerAccount, fund: bigint, kind: AttackKind): Promise<AttackResult> {
+export function attack(agent: ServerAccount, place: Place, kind: AttackKind): Promise<AttackResult> {
+  const { world, fund } = place;
   return agent.exclusive(async () => {
-    const state = await readFund(fund);
+    const state = await readFund(place);
     if (!state.demo) throw new TiptoeError('unknown', 'Break-ins only work on demo funds.');
     if (state.agent !== agent.address) {
       throw new TiptoeError('unknown', 'The AI is turned off for this fund, so its key opens nothing.');
     }
-    const worth = worthOf(state, await readPrices());
+    const worth = worthOf(state, await readPrices(world));
     const richest = worth.indexOf(max(worth));
     if (!worth[richest]) throw new TiptoeError('not-enough-money', 'Put some money in the fund first.');
 
     const refused = async (method: string, args: object, tried: string): Promise<AttackResult> => {
-      const { tx, refusal } = await force(agent, state, fund, method, args);
+      const { tx, refusal } = await force(agent, state, place, method, args);
       return refusal
         ? { kind, blocked: true, text: `${tried} ${refusal.message}`, error: refusal.refusal, tx }
         : { kind, blocked: false, text: `${tried} It went through.`, error: '', tx };
@@ -75,19 +78,19 @@ export function attack(agent: ServerAccount, fund: bigint, kind: AttackKind): Pr
       case 'bad-price': {
         const buy = richest === 0 ? 1 : 0;
         return rebalance(
-          { market: deployments.markets.unfair, sell: richest, buy, amount: state.units[richest]! / 10n },
+          { market: world.markets.unfair, sell: richest, buy, amount: state.units[richest]! / 10n },
           `The stolen key tried to trade ${ASSETS[richest]} at an exchange that keeps 5% for itself.`,
         );
       }
       case 'break-plan': {
         const buy = breaksPlan(state, worth, richest);
         return rebalance(
-          { market: deployments.markets.fair, sell: richest, buy, amount: state.units[richest]! },
+          { market: world.markets.fair, sell: richest, buy, amount: state.units[richest]! },
           `The stolen key tried to turn all the ${ASSETS[richest]} into ${ASSETS[buy]}.`,
         );
       }
       case 'churn':
-        return churn(agent, fund, rebalance);
+        return churn(agent, place, rebalance);
     }
   });
 }
@@ -96,23 +99,28 @@ export function attack(agent: ServerAccount, fund: bigint, kind: AttackKind): Pr
  * then tries once more on its own so the refusal has a transaction to point to. */
 async function churn(
   agent: ServerAccount,
-  fund: bigint,
+  place: Place,
   rebalance: (trade: Trade, tried: string) => Promise<AttackResult>,
 ): Promise<AttackResult> {
-  const market = deployments.markets.costly;
+  const { world, fund } = place;
+  const market = world.markets.costly;
   let trades = 0;
   let stopped = false;
+  let refused: AttackResult | undefined;
   const story = async () => {
-    const lost = (await readVault<number>('loss_used', { fund })) / PER_PERCENT;
+    const lost = (await readVault<number>(world, 'loss_used', { fund })) / PER_PERCENT;
     return `The stolen key traded back and forth ${trades} times to burn the money in costs. This year’s trading losses stand at ${lost.toFixed(2)}% of the fund.`;
   };
   for (let round = 0; round < CHURN_ROUNDS; round++) {
-    const state = await readFund(fund);
-    const trade = { market, ...widestSwing(state, await readPrices()) };
+    const state = await readFund(place);
+    const trade = { market, ...widestSwing(state, await readPrices(world)) };
     if (stopped) {
       const result = await rebalance(trade, await story());
-      if (result.blocked) return result;
-      trades += 1;
+      if (result.error === 'LossCap') return result;
+      // A demo price can move far enough mid-flight for the plan to refuse a trade first.
+      // That is not the limit this is after, so carry on from the new prices.
+      if (result.blocked) refused = result;
+      else trades += 1;
       stopped = false;
       continue;
     }
@@ -120,7 +128,7 @@ async function churn(
       new Contract(deployments.burglar).call(
         'churn',
         new Address(agent.address).toScVal(),
-        new Address(deployments.vault).toScVal(),
+        new Address(world.vault).toScVal(),
         nativeToScVal(fund, { type: 'u64' }),
         new Address(market).toScVal(),
         nativeToScVal(trade.sell, { type: 'u32' }),
@@ -134,13 +142,12 @@ async function churn(
     trades += done;
     stopped = done < CHURN_TRADES;
   }
-  return { kind: 'churn', blocked: false, text: `${await story()} It gave up before the limit.`, error: '' };
+  return refused ?? { kind: 'churn', blocked: false, text: `${await story()} It gave up before the limit.`, error: '' };
 }
 
 const max = (values: bigint[]) => values.reduce((a, b) => (b > a ? b : a), 0n);
 
-const worthOf = ({ units }: ChainFund, quotes: Quote[]) =>
-  units.map((held, i) => (held * quotes[i]!.price) / UNIT);
+const worthOf = ({ units }: ChainFund, quotes: Quote[]) => units.map((held, i) => (held * quotes[i]!.price) / UNIT);
 
 const stageNow = ({ plan }: ChainFund) => plan.stages.find(({ until }) => Date.now() / 1000 < Number(until));
 
@@ -188,17 +195,18 @@ function widestSwing(state: ChainFund, quotes: Quote[]) {
 export async function force(
   payer: ServerAccount,
   state: ChainFund,
-  fund: bigint,
+  place: Place,
   method: string,
   args: object,
-  auth = payerApproves(vaultCall(method, args)),
+  auth = payerApproves(vaultCall(place.world, method, args)),
 ): Promise<{ tx: TxResult; refusal?: Refusal }> {
+  const { world } = place;
   const resources = new SorobanDataBuilder()
-    .setFootprint(await readKeys(payer.address, state), writeKeys(fund, auth))
+    .setFootprint(await readKeys(payer.address, state, world), writeKeys(place, auth))
     .setResources(DOOMED.instructions, DOOMED.readBytes, DOOMED.writeBytes)
     .setResourceFee(DOOMED.fee)
     .build();
-  const tx = build(await server.getAccount(payer.address), vaultOperation(method, args, [auth]), resources);
+  const tx = build(await server.getAccount(payer.address), vaultOperation(world, method, args, [auth]), resources);
   await payer.sign(tx);
   const sent = await server.sendTransaction(tx);
   if (sent.status !== 'PENDING') throw new TiptoeError('network', 'The network is busy. Try again.');
@@ -238,26 +246,27 @@ function ledgerRefusal(events: xdr.DiagnosticEvent[]): Refusal {
   throw new TiptoeError('network', 'That attempt failed before the vault could answer. Try again.');
 }
 
-const { vault, prices, markets, tokens, code } = deployments;
 const named = (name: string, value: xdr.ScVal) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), value]);
-const allTokens = Object.values(tokens);
 const instance = (contractId: string) => new Contract(contractId).getFootprint();
 
-async function readKeys(payer: string, state: ChainFund): Promise<xdr.LedgerKey[]> {
+async function readKeys(payer: string, state: ChainFund, world: World): Promise<xdr.LedgerKey[]> {
+  const { vault, prices, markets, tokens } = world;
+  // Whatever the price feed reads to answer, such as Reflector for live gold.
   const gold = new Contract(prices).call('quote', nativeToScVal(3, { type: 'u32' }));
   const quoted = await server.simulateTransaction(build(await server.getAccount(payer), gold));
   if (rpc.Api.isSimulationError(quoted)) throw toTiptoeError(quoted.error);
   const keys = [
     ...quoted.transactionData.getReadOnly(),
-    ...[vault, state.parent, ...Object.values(markets), ...allTokens].map(instance),
-    ...Object.values(code).map((hash) =>
+    ...[vault, state.parent, ...Object.values(markets), ...Object.values(tokens)].map(instance),
+    ...Object.values(deployments.code).map((hash) =>
       xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(hash, 'hex') })),
     ),
   ];
   return [...new Map(keys.map((key) => [key.toXdr('base64'), key])).values()];
 }
 
-function writeKeys(fund: bigint, auth: xdr.SorobanAuthorizationEntry): xdr.LedgerKey[] {
+function writeKeys({ world, fund }: Place, auth: xdr.SorobanAuthorizationEntry): xdr.LedgerKey[] {
+  const { vault, markets, tokens } = world;
   const { persistent, temporary } = xdr.ContractDataDurability;
   const entry = (contractId: string, key: xdr.ScVal, durability = persistent) =>
     xdr.LedgerKey.contractData(
@@ -268,7 +277,7 @@ function writeKeys(fund: bigint, auth: xdr.SorobanAuthorizationEntry): xdr.Ledge
       }),
     );
   const balances = [vault, ...Object.values(markets)].flatMap((owner) =>
-    allTokens.map((token) => entry(token, named('Balance', new Address(owner).toScVal()))),
+    Object.values(tokens).map((token) => entry(token, named('Balance', new Address(owner).toScVal()))),
   );
   // An account that signs separately also uses up a one-time number.
   const { address, nonce } = inspectAuthEntry(auth);

@@ -6,7 +6,7 @@
 
 ![Mia's demo fund: what it is worth today, above a footprint in the sand for every birthday](docs/images/fund.jpg)
 
-**Stellar testnet only.** The tokens are test versions of the real thing and no real money is involved. The gold price is live. Stock, bill and cash prices are simulated, and the app labels them that way.
+**Stellar testnet only.** The tokens are test versions of the real thing and no real money is involved. The gold price is live and the stock and bill prices are simulated. A demo fund lives a year a minute, so its prices replay what stocks, bills and gold really did in each year since 1928. The app labels every price with which kind it is.
 
 ## The promise
 
@@ -28,11 +28,11 @@ npm run dev     # then open http://localhost:5173
 
 | Do this | See this |
 |---|---|
-| 1. Choose **Try a demo fund**, then **Make Mia's fund** | A fund opens on testnet, approved by a quantum-safe key made in your browser. One minute counts as a year |
-| 2. Wait a few seconds | The first $500 moves from cash into bills, stocks and gold, with a link to each trade |
+| 1. Choose **Try a demo fund**, then **Make Mia's fund** | A fund opens on testnet, approved by a quantum-safe key made in your browser. One minute counts as a year, and the page tells you which real years Mia's fund will live through |
+| 2. Wait a few seconds | The first $500 moves from cash into bills, stocks and gold, with a link to each trade. Then the value starts to move as those years are replayed, up or down |
 | 3. Point at the line, then open **Future** | What the fund was worth at any moment, then what it could be worth at 18 if the years ahead went like a bad, a typical or a good run of real years since 1928 |
 | 4. Open **Safety**, choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap` |
-| 5. Go back and wait until Mia turns 18, about six minutes from the start | The parent's key opens the fund and the money comes out |
+| 5. Go back and wait until Mia turns 18, about six minutes from the start | The parent's key opens the fund and the money comes out, with what it gained or lost over those years |
 
 To have AI write plans from a family's own words, put an `OPENAI_API_KEY` in `.env` and restart. Without one you get a starter plan made from fixed rules, and the app says so.
 
@@ -47,9 +47,10 @@ npm run e2e     # the whole promise on testnet, about 5 minutes, prints its own 
 - **Smart contracts as the rulebook.** The [vault](contracts/vault/src/lib.rs) has no admin and no upgrade. It checks every trade against the plan, a price feed and a yearly loss limit.
 - **Real-world assets.** Funds hold test versions of a treasury bill fund, a stock index and gold.
 - **Reflector** supplies the live gold price.
+- **History on the ledger.** Demo funds are priced by a [contract](contracts/replay/src/lib.rs) that holds 98 years of real yearly returns and plays them back a year a minute, so a six-minute demo is six real years and not an invented curve.
 - **Token allowances** power monthly gifts. The money stays with the giver until each month's gift is due.
 
-The vault is [`CDAEBNTT…FXJZ7`](https://stellar.expert/explorer/testnet/contract/CDAEBNTTOWA4RPN7LVI6R4FYABDMDV3V36C3YXRJLPB7B22CXL7FXJZ7) on testnet. The rest are listed in [the proof](docs/PROOF.md).
+The vault is [`CAEXZO3T…74SDI`](https://stellar.expert/explorer/testnet/contract/CAEXZO3TLVLLUGAILHEQM3SCZVBGCCBQD6DZCVDMQ5ZD6AEUD5C74SDI) on testnet. Demo funds use two more copies of the same code. They and the rest are listed in [the proof](docs/PROOF.md).
 
 ## How AI is used
 
@@ -60,6 +61,7 @@ Everyday trades are made with the same limited key but by [fixed rules](server/s
 ## What it doesn't do
 
 - It can't protect against falling markets, or against badly timed trades inside the plan.
+- A demo fund shows one stretch of the past, smoothed inside each year. It is not a forecast.
 - Family transactions and network fees still use Stellar's usual signatures. The quantum-safe part is control of the fund: its plan, its AI and its withdrawals.
 - If a parent loses both the browser key and the 24 recovery words, nobody can open the fund.
 - The chain keeps what was put in but not past values, so the server records those while it runs. The line has gaps for any time it was off.
@@ -70,7 +72,7 @@ Everyday trades are made with the same limited key but by [fixed rules](server/s
 
 | | |
 |---|---|
-| `contracts/` | Rust contracts: vault, parent account, and the test market, tokens and prices |
+| `contracts/` | Rust contracts: vault, parent account, and the test market, tokens, prices and replayed prices |
 | `packages/sdk/` | What the app and server use to talk to the contracts |
 | `server/` | Plan writer, monthly collections, trades, past values, network fees for parents |
 | `web/` | The app |

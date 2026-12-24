@@ -1,4 +1,4 @@
-import type { Fund } from '@tiptoe/sdk';
+import { replayYearOf, type Fund } from '@tiptoe/sdk';
 import { formatDollars, toNumber } from '../lib/money.ts';
 import { ASSETS, assetName, type Mix } from '../lib/plan.ts';
 import { MixBar, Swatch } from '../ui/MixBar.tsx';
@@ -8,6 +8,7 @@ export function Holdings({ fund }: { fund: Fund }) {
     fund.holdings.filter(({ asset, value }) => asset === id && toNumber(value) > 0),
   );
   const share = (asset: string) => held.find((holding) => holding.asset === asset)?.share ?? 0;
+  const replayed = replayYearOf(fund.id, 0) !== null;
   const mix: Mix = { stocks: share('stocks'), bills: share('bills'), gold: share('gold'), cash: share('cash') };
 
   return (
@@ -29,7 +30,9 @@ export function Holdings({ fund }: { fund: Fund }) {
                   <th scope="row">
                     <Swatch asset={asset} /> {assetName(asset)}
                     {asset !== 'cash' && (
-                      <small>{priceSource === 'live' ? 'Live market price' : 'Simulated price'}</small>
+                      <small>
+                        {priceSource === 'live' ? 'Live market price' : replayed ? 'Replayed price' : 'Simulated price'}
+                      </small>
                     )}
                   </th>
                   <td>{Math.round(percent)}%</td>

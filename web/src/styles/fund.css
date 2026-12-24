@@ -897,3 +897,14 @@ section.column {
 .run-years b {
   color: var(--ink);
 }
+
+/* Which real year a demo fund is living through. */
+.replaying {
+  max-width: 46em;
+  margin: 0 0 20px;
+  color: var(--soft);
+}
+
+.replaying b {
+  color: var(--ink);
+}

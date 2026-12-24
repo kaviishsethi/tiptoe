@@ -14,7 +14,7 @@ None has an admin upgrade or a way to change rules without the parent's key.
 
 **`parent`**: a contract account holding one ML-DSA-65 public key, checked in `__check_auth` with `env.crypto().ml_dsa_65_verify` and context `tiptoe-v1`. `rotate(new_key)` requires its own auth. Soroban's own auth entries give replay protection, nonce and expiry; do not invent a signing scheme.
 
-**`vault`**: holds every fund, keyed by id.
+**`vault`**: holds every fund, keyed by id. The same code is deployed three times, each with its own prices, markets and test tokens: once for real funds and twice for demo funds (see Demo funds). They share the test dollar. The app writes a fund in a demo vault with that vault's letter in front, `a12` or `b12`.
 - `create_fund(parent_key, agent, unlock, demo, plan) -> id` deploys a `parent` account from a pinned wasm hash, so the owner is always quantum-safe. Plan approval at creation needs a signature from that same key. A key that already has an account reuses it. The unlock date is at most 30 fund years away; a plan has at most 10 stages and a loss cap of at most 5%.
 - `deposit(from, fund, amount)`: anyone, in test dollars. Appends to the fund's yearly contribution marks (chart data must be readable from storage, not events).
 - `start_monthly(from, fund, amount, expires) -> index`, `stop_monthly(fund, index)`, `collect(fund, index)`: token allowance based. A month is a twelfth of the fund's year and the first gift is due at once. `collect` is callable by anyone, only when due, takes exactly the agreed amount, and skips a month when the giver is short: no catch-up, no debt. Stellar lets an allowance last about 180 days, so a giver has to start again after that.
@@ -33,6 +33,8 @@ Rules on every rebalance:
 
 **Prices**: use a live testnet feed (Reflector, RedStone, Pyth or Chainlink) for each asset where one exists; check the feed's contract, decimals, cadence and staleness first. Anything else is labelled `simulated` all the way to the UI. Gold is live, from Reflector. No testnet feed was found for a stock index or treasury bills, so the `prices` contract works those out from the ledger's clock: stocks move between $95 and $105 every 30 minutes, bills grow 4% a year. Nobody posts them, so there is no key to steal.
 
+**`replay`**: the price feed of a demo vault. It is given what stocks, bills and gold returned in each calendar year from 1928 (`packages/sdk/src/history.ts`) once, at deployment, and plays them back one year a minute, in a straight line inside each year, then starts over. Its quotes are never marked live. `returns()` reads the rows back; nothing can change them.
+
 ## SDK (`packages/sdk`)
 `src/types.ts` is the contract between the two halves. Backend implements `createClient`; the web app imports nothing else about chain or server.
 
@@ -41,7 +43,7 @@ Rules on every rebalance:
 - Relay: pays fees for allowlisted calls to our contracts only.
 - Faucet: funds a test account and gives it test dollars, rate limited.
 - Keeper: collects due monthly gifts, records what each fund is worth and runs the agent. A slow trade holds up neither of the others.
-- `GET /api/funds/:id/history`: those recorded values, oldest first. One text file per fund in `server/data/`, a point every five minutes (three seconds for a demo fund) and one whenever money comes in. The stock price swings every half hour, so hourly points would miss it.
+- `GET /api/funds/:id/history`: those recorded values, oldest first. One text file per fund in `server/data/`, in a folder per vault, a point every five minutes (three seconds for a demo fund) and one whenever money comes in, each dated by the ledger's clock. The stock price swings every half hour, so hourly points would miss it.
 - `attack`: uses the real agent key against **demo funds only**, and returns the contract's real refusal.
 
 ## Growth
@@ -52,6 +54,8 @@ Rules on every rebalance:
 
 ## Demo funds
 Chain time cannot be skipped, so a demo fund uses one minute per year and is always labelled as sped up. It is stored in the fund when it opens and never changes. A year is a minute or 365.25 days; there is no other length.
+
+Prices that move in real time would stand still for a fund that lives 18 years in 18 minutes, so demo funds get their own vaults, priced by `replay`. A fund that was in the middle of its life when the replay went from 2025 back to 1928 would see every price jump, so there are two demo vaults half a replay (49 minutes) apart, and a new demo fund opens in the one with longer to go. The app names the year a demo fund is living through and says the path inside a year is smoothed.
 
 ## Privacy
 A child's name or birth date never goes on chain, to the server or into logs. Names live in the browser and in the share link's `#fragment`. The plan request sends age and free text only; the UI asks people not to include names.
