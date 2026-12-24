@@ -48,7 +48,7 @@
   gap: 16px 40px;
   align-items: start;
   padding: 24px 0;
-  border-top: 1px solid #ffd9ce55;
+  border-top: 1px solid var(--line);
 }
 
 .attack > [role='status']:empty {

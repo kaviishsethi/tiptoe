@@ -193,11 +193,6 @@ select {
   box-shadow: inset 0 0 0 2px currentColor;
 }
 
-.button.light {
-  background: var(--paper);
-  color: var(--oxblood);
-}
-
 .button:disabled {
   background: none;
   color: inherit;
@@ -625,8 +620,15 @@ thead td {
 }
 
 .dark {
+  --line: #ffd9ce55;
   background: var(--oxblood);
   color: var(--paper);
+}
+
+.dark .button:enabled,
+.dark a.button {
+  background: var(--paper);
+  color: var(--oxblood);
 }
 
 .dark :focus-visible {

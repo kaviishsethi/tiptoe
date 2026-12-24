@@ -24,7 +24,7 @@ export function StealPage({ id }: { id: string }) {
         <div className="narrow">
           <h1>Not on a real one</h1>
           <p>Break-ins are only for demo funds. This fund is held by the same contract and the same rules.</p>
-          <Link href="/demo" className="button light">
+          <Link href="/demo" className="button">
             Make a demo fund
           </Link>
         </div>

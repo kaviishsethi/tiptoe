@@ -25,7 +25,9 @@ export function formatAgo(time: Timestamp, at: Timestamp): string {
 /** "3 min 20 s", for counting down a sped-up fund. */
 export function formatCountdown(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
-  return minutes > 0 ? `${minutes} min ${seconds % 60} s` : `${seconds} s`;
+  const rest = seconds % 60;
+  if (minutes === 0) return `${rest} s`;
+  return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
 }
 
 /** Whole fund years that have passed since the fund was made. */

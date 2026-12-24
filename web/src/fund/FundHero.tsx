@@ -50,6 +50,7 @@ function comparedWithPutIn({ fund }: FundView, at: number): string {
 function OpeningLine({ view, at }: { view: FundView; at: number }) {
   const { fund, record } = view;
   if (at >= fund.unlock) {
+    if (toNumber(fund.value) === 0) return null;
     return (
       <p>
         <b>{record.name || 'This fund'} is old enough.</b> A parent can open it now.

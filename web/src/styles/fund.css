@@ -12,6 +12,10 @@
   font-weight: 700;
 }
 
+.confirmed span {
+  max-width: calc(100% - 2.6em);
+}
+
 .confirmed a {
   padding: 8px 0;
 }
@@ -228,8 +232,6 @@
   margin-bottom: 20px;
   padding: clamp(24px, 3vw, 40px);
   border-radius: 22px;
-  background: var(--oxblood);
-  color: var(--paper);
 }
 
 .steal-invite h2 {
@@ -239,10 +241,6 @@
 .steal-invite .button {
   grid-column: 2;
   grid-row: 1 / 3;
-}
-
-.steal-invite :focus-visible {
-  outline-color: var(--paper);
 }
 
 .before-after {

@@ -9,7 +9,7 @@ import { ageAt, type FundView } from './fundView.ts';
 export function PlanPanel({ view }: { view: FundView }) {
   const [changing, setChanging] = useState(false);
   const { fund, record } = view;
-  const at = useNow(10);
+  const at = useNow();
   const isOpen = at >= fund.unlock;
   return (
     <section className="panel wide">

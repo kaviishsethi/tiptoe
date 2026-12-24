@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { isDemo } from '../lib/time.ts';
+import { useNow } from '../lib/useNow.ts';
 import { Activity } from './Activity.tsx';
 import { AddMoney } from './AddMoney.tsx';
 import { AgentPanel } from './AgentPanel.tsx';
@@ -14,6 +15,7 @@ import { StealInvite } from './StealInvite.tsx';
 
 export function ParentFund({ view }: { view: FundView }) {
   const [open, setOpen] = useState<'add' | 'invite' | null>(null);
+  const isOpen = useNow() >= view.fund.unlock;
   const dialog = (name: 'add' | 'invite') => ({
     open: open === name,
     onOpenChange: (next: boolean) => setOpen(next ? name : null),
@@ -30,15 +32,15 @@ export function ParentFund({ view }: { view: FundView }) {
           </button>
         </div>
       </FundHero>
-      {isDemo(view.fund) && <StealInvite fundId={view.fund.id} />}
+      {isDemo(view.fund) && !isOpen && <StealInvite fundId={view.fund.id} />}
       <div className="panels">
         <Holdings fund={view.fund} />
-        <AgentPanel view={view} />
+        {isOpen ? <OpenFund view={view} /> : <AgentPanel view={view} />}
       </div>
       <PlanPanel view={view} />
       <div className="panels">
         <MonthlyPanel view={view} onAdd={() => setOpen('add')} />
-        <OpenFund view={view} />
+        {!isOpen && <OpenFund view={view} />}
       </div>
       <Activity activity={view.activity} />
       <AddMoney view={view} {...dialog('add')} />
