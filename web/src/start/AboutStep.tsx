@@ -3,7 +3,7 @@ import { formatDate, now, YEAR } from '../lib/time.ts';
 import type { StepProps } from './StartFlow.tsx';
 
 const AGES = Array.from({ length: 18 }, (_, age) => age);
-const OLDEST = 30;
+const OLDEST = 25;
 
 export function AboutStep({ draft, update, goTo }: StepProps) {
   const [name, setName] = useState(draft.name);

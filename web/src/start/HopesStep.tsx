@@ -66,7 +66,7 @@ export function HopesStep({ draft, update, goTo }: StepProps) {
         state={state}
         onRun={() => void run()}
         disabled={!words.trim() || goalIsWrong}
-        working="Reading what you wrote and working out a plan. This can take up to 20 seconds."
+        working="Working out your plan. This can take up to 30 seconds."
       >
         Write our plan
       </Action>

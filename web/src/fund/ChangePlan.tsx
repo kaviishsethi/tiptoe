@@ -90,7 +90,7 @@ export function ChangePlan({ view, open, onOpenChange }: ChangePlanProps) {
             state={ask.state}
             onRun={() => void ask.run()}
             disabled={!words.trim()}
-            working="Working out a new plan. This can take up to 20 seconds."
+            working="Working out a new plan. This can take up to 30 seconds."
           >
             Show me a new plan
           </Action>

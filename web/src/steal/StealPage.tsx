@@ -1,4 +1,4 @@
-import type { AttackKind, AttackResult } from '@tiptoe/sdk';
+import type { AttackKind, AttackResult, Fund } from '@tiptoe/sdk';
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { formatDollars } from '../lib/money.ts';
@@ -47,14 +47,9 @@ export function StealPage({ id }: { id: string }) {
             </p>
           </div>
           <dl className="loot" aria-live="polite">
-            <div>
-              <dt>Still in the fund</dt>
-              <dd>{fund ? formatDollars(fund.value) : '…'}</dd>
-            </div>
-            <div>
-              <dt>You got away with</dt>
-              <dd>{gotThrough ? 'See below' : '$0'}</dd>
-            </div>
+            <Figure label="Still in the fund" value={fund ? formatDollars(fund.value) : '…'} />
+            <Figure label="You took out" value={gotThrough ? 'See below' : '$0'} />
+            <Figure label="Lost to your trades" value={fund ? `${fund.lossUsed.toFixed(2)}%` : '…'} />
           </dl>
         </div>
         {error && (
@@ -80,7 +75,7 @@ export function StealPage({ id }: { id: string }) {
             />
           ))}
         </ol>
-        {tried.length === ATTACKS.length && <Verdict gotThrough={gotThrough} />}
+        {tried.length === ATTACKS.length && fund && <Verdict gotThrough={gotThrough} fund={fund} />}
         <p>
           <Link href={back} className="text-link">
             Back to {possessive(name).replace('This', 'the')} fund
@@ -91,15 +86,32 @@ export function StealPage({ id }: { id: string }) {
   );
 }
 
-function Verdict({ gotThrough }: { gotThrough: boolean }) {
+function Figure({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+function Verdict({ gotThrough, fund }: { gotThrough: boolean; fund: Fund }) {
+  if (gotThrough) {
+    return (
+      <div className="verdict" role="status">
+        <h2>Something got through</h2>
+        <p>At least one try above was not blocked. That is a fault in our rules, and it needs fixing.</p>
+      </div>
+    );
+  }
   return (
     <div className="verdict" role="status">
-      <h2>{gotThrough ? 'Something got through' : 'Four tries, nothing taken'}</h2>
+      <h2>Four tries, nothing taken out</h2>
       <p>
-        {gotThrough
-          ? 'At least one try above was not blocked. That is a fault in our rules, and it needs fixing.'
-          : 'The rules live in the contract, so there is nobody to trick or phone. Markets can still make the fund fall. A thief with the AI’s key can’t empty it.'}
+        The most a thief can do is waste a little on pointless trades. The plan caps that at {fund.plan.lossCap}% of the
+        fund in a year, and then trading stops. The rules live in the contract, so there is nobody to trick or phone.
       </p>
+      <p>Markets are separate. They can still make any fund fall.</p>
     </div>
   );
 }

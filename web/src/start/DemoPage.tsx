@@ -8,7 +8,7 @@ import { Frame } from '../ui/Frame.tsx';
 import { PrintMark } from '../ui/Print.tsx';
 
 const STEPS: { id: DemoStep; text: string }[] = [
-  { id: 'plan', text: 'Turn the family’s words into a plan' },
+  { id: 'plan', text: 'Draw up a plan' },
   { id: 'key', text: 'Make a quantum-safe key in this browser' },
   { id: 'fund', text: 'Sign the plan and create the fund on Stellar' },
   { id: 'money', text: `Put in the first $${DEMO.firstGift}` },
