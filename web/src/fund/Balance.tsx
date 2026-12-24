@@ -130,6 +130,7 @@ function Replaying({ view: { fund } }: { view: FundView }) {
     return (
       <p className="replaying">
         This demo lived through <b>{first}</b> to <b>{replayYearOf(fund.id, fund.unlock - 1)}</b>, a year a minute.
+        {toNumber(fund.value) > 0 && ' The money is still in it, so what it’s worth has kept moving since.'}
       </p>
     );
   }
