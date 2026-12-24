@@ -20,6 +20,6 @@ export function loadEnv() {
     relay: secret('RELAY_SECRET'),
     keeper: secret('KEEPER_SECRET'),
     /** Without it, everyone gets the starter plan. */
-    anthropicKey: process.env.ANTHROPIC_API_KEY || undefined,
+    openaiKey: process.env.OPENAI_API_KEY || undefined,
   };
 }

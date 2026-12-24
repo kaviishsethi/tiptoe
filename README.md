@@ -34,7 +34,7 @@ npm run dev     # then open http://localhost:5173
 | 4. Open **Safety**, choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap` |
 | 5. Go back and wait until Mia turns 18, about six minutes from the start | The parent's key opens the fund and the money comes out |
 
-To have AI write plans from a family's own words, put an `ANTHROPIC_API_KEY` in `.env` and restart. Without one you get a starter plan made from fixed rules, and the app says so.
+To have AI write plans from a family's own words, put an `OPENAI_API_KEY` in `.env` and restart. Without one you get a starter plan made from fixed rules, and the app says so.
 
 ```sh
 npm test        # contract and TypeScript tests; needs Rust
@@ -53,7 +53,7 @@ The vault is [`CDAEBNTT…FXJZ7`](https://stellar.expert/explorer/testnet/contra
 
 ## How AI is used
 
-Claude reads what a family hopes for and how they feel about losses, then picks the mix for each stage of childhood and explains it. Ordinary code works out the monthly amount and the bad-year figure, and rejects any plan that breaks the rules. See [`server/src/planner`](server/src/planner).
+OpenAI's GPT-6 Luna reads what a family hopes for and how they feel about losses, then picks the mix for each stage of childhood and explains it. Ordinary code works out the monthly amount and the bad-year figure, and rejects any plan that breaks the rules. Family names are left out of what is sent, and OpenAI is told not to store it. See [`server/src/planner`](server/src/planner).
 
 Everyday trades are made with the same limited key but by [fixed rules](server/src/agent.ts), not by a model: aim for the middle of each approved range.
 

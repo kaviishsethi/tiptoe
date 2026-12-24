@@ -34,6 +34,8 @@ export interface PlanRequest {
   childAge: number;
   unlockAge: number;
   goal?: Dollars;
+  /** The plan they want changed, if there is one. */
+  current?: (Omit<Stage, 'until'> & { untilAge: number })[];
 }
 
 export interface PlanDraft {

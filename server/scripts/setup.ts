@@ -21,7 +21,7 @@ for (const name of ACCOUNTS) {
   console.log(`${name.padEnd(13)} ${key.publicKey()} ${funded ? 'ready' : 'funded'}`);
 }
 chmodSync(ENV_FILE, 0o600);
-if (!process.env.ANTHROPIC_API_KEY) {
-  console.log('\nNo ANTHROPIC_API_KEY in .env: plans will come from the starter plan, not the AI.');
+if (!process.env.OPENAI_API_KEY) {
+  console.log('\nNo OPENAI_API_KEY in .env: plans will come from the starter plan, not the AI.');
 }
 console.log('\nNext: npm run dev');

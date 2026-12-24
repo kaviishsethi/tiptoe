@@ -8,8 +8,7 @@ import { createApp } from '../src/app.ts';
 import { parentOperation } from '../src/relay.ts';
 
 const account = () => new ServerAccount(Keypair.random().secret());
-const app = () =>
-  createApp({ agent: new Agent(account()), relayer: account(), claude: null, history: { read: () => [] } });
+const app = () => createApp({ agent: new Agent(account()), relayer: account(), ai: null, history: { read: () => [] } });
 const post = (to: ReturnType<typeof app>, path: string, body: string, type = 'application/json') =>
   to.request(path, { method: 'POST', headers: { 'content-type': type }, body });
 

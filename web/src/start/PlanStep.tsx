@@ -1,5 +1,6 @@
 import { client } from '../client.ts';
 import { withoutName } from '../lib/names.ts';
+import { stagesByAge } from '../lib/plan.ts';
 import { newRecoveryCode } from '../lib/recovery.ts';
 import { now, YEAR } from '../lib/time.ts';
 import { useAction } from '../lib/useAction.ts';
@@ -23,6 +24,7 @@ export function PlanStep({ draft, update, goTo }: StepProps) {
       childAge: draft.age,
       unlockAge: draft.opensAt,
       ...(draft.goal && { goal: draft.goal }),
+      ...(change && { current: stagesByAge(plan.plan, (time) => draft.age + (time - start) / YEAR, start) }),
     });
     update({ changes, draft: next });
     window.scrollTo(0, 0);

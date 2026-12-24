@@ -1,9 +1,11 @@
-import type Anthropic from '@anthropic-ai/sdk';
 import { YEAR, type PlanDraft, type PlanRequest } from '@tiptoe/sdk/internal';
+import type OpenAI from 'openai';
 import { z } from 'zod';
 import { aiPlan } from './ai.ts';
 import { badYear, monthlyFor } from './numbers.ts';
 import { starterPlan } from './starter.ts';
+
+const Range = z.object({ min: z.number().int().min(0).max(100), max: z.number().int().min(0).max(100) });
 
 export const PlanRequestBody = z
   .object({
@@ -13,6 +15,10 @@ export const PlanRequestBody = z
     goal: z
       .string()
       .regex(/^\d{1,9}(\.\d{1,2})?$/)
+      .optional(),
+    current: z
+      .array(z.object({ untilAge: z.number().int().max(60), stocks: Range, bills: Range, gold: Range }))
+      .max(5)
       .optional(),
   })
   .refine(({ childAge, unlockAge }) => unlockAge > childAge && unlockAge - childAge <= 30, {
@@ -24,7 +30,7 @@ const LARGE_MONTHLY = 1_000;
 
 /** Turns a family's words into a plan. `client` is null when there is no API key. */
 export async function draftPlan(
-  client: Pick<Anthropic, 'messages'> | null,
+  client: Pick<OpenAI, 'responses'> | null,
   request: PlanRequest,
   now: number,
 ): Promise<PlanDraft> {
@@ -40,8 +46,8 @@ export async function draftPlan(
     try {
       draft = { ...(await aiPlan(client, request, now, unlock)), source: 'ai' };
     } catch (error) {
-      // The reason never contains the family's words: it is ours or the API's.
-      console.warn('plan: fell back to the starter plan:', error instanceof Error ? error.name : 'unknown');
+      // Only the kind of error, such as AuthenticationError: a message could quote the family's words.
+      console.warn('plan: fell back to the starter plan:', error instanceof Error ? error.constructor.name : 'unknown');
       warnings.push('The AI could not write a plan that passed our checks, so this is the starter plan.');
     }
   }
@@ -49,7 +55,9 @@ export async function draftPlan(
   const { goal } = request;
   const monthly = goal && Number(goal) > 0 ? monthlyFor(goal, draft.plan, now, unlock) : undefined;
   if (years < SHORT_YEARS) {
-    warnings.push(`${years === 1 ? 'One year is' : `${years} years is`} not long to recover from a fall in the market.`);
+    warnings.push(
+      `${years === 1 ? 'One year is' : `${years} years is`} not long to recover from a fall in the market.`,
+    );
   }
   if (Number(monthly) > LARGE_MONTHLY) {
     warnings.push('This goal needs a lot each month. A smaller goal or a later date would be easier.');

@@ -2,7 +2,7 @@ import type { PlanDraft } from '@tiptoe/sdk';
 import { useState } from 'react';
 import { client } from '../client.ts';
 import { withoutName } from '../lib/names.ts';
-import { ASSETS, fitPlan, stageAt, stageMix } from '../lib/plan.ts';
+import { ASSETS, fitPlan, stageAt, stageMix, stagesByAge } from '../lib/plan.ts';
 import { keyFromCode } from '../lib/recovery.ts';
 import { approvedPlan } from '../lib/storage.ts';
 import { now, yearsSince } from '../lib/time.ts';
@@ -34,6 +34,7 @@ export function ChangePlan({ view, open, onOpenChange }: ChangePlanProps) {
         words: withoutName(words.trim(), record.name),
         childAge: Math.min(age, unlockAge - 1),
         unlockAge,
+        current: stagesByAge(fund.plan, (time) => record.age! + (time - fund.createdAt) / fund.yearLength, now()),
       }),
     );
   });

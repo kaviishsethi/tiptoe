@@ -1,8 +1,8 @@
-import type Anthropic from '@anthropic-ai/sdk';
 import { TiptoeError, safely, type Activity, type AttackKind } from '@tiptoe/sdk/internal';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
+import type OpenAI from 'openai';
 import { z } from 'zod';
 import type { ServerAccount } from './account.ts';
 import type { Agent } from './agent.ts';
@@ -30,11 +30,11 @@ export interface Services {
   agent: Agent;
   relayer: ServerAccount;
   /** Null when there is no API key. */
-  claude: Pick<Anthropic, 'messages'> | null;
+  ai: Pick<OpenAI, 'responses'> | null;
   history: Pick<History, 'read'>;
 }
 
-export function createApp({ agent, relayer, claude, history }: Services) {
+export function createApp({ agent, relayer, ai, history }: Services) {
   const app = new Hono();
   const blocked: { fund: bigint; activity: Activity }[] = [];
 
@@ -52,7 +52,7 @@ export function createApp({ agent, relayer, claude, history }: Services) {
   app.get('/api/agent', (c) => c.json({ agent: agent.account.address }));
 
   app.post('/api/plan', limiter(10), async (c) =>
-    c.json(await draftPlan(claude, await body(c, PlanRequestBody), Math.floor(Date.now() / 1000))),
+    c.json(await draftPlan(ai, await body(c, PlanRequestBody), Math.floor(Date.now() / 1000))),
   );
 
   app.post('/api/relay', limiter(20), async (c) => {
