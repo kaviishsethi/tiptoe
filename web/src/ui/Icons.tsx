@@ -67,11 +67,15 @@ export const Pie = () => (
   </Icon>
 );
 
-/** The lock drawn large, 140 by 160, for dark backgrounds. */
-export const BigLock = () => (
-  <g className="big-lock" fill="none" strokeWidth="7" strokeLinecap="round">
-    <path d="M34 70V46a36 36 0 0 1 72 0v24" />
-    <rect x="8" y="70" width="124" height="84" rx="16" />
-    <path d="M70 104v16" />
-  </g>
-);
+/** The lock as strokes on a canvas, in a 100 by 100 box, for pressing into sand. */
+export function drawLock(pen: CanvasRenderingContext2D) {
+  pen.lineWidth = 11;
+  pen.lineCap = pen.lineJoin = 'round';
+  pen.stroke(new Path2D('M27 45V30a23 23 0 0 1 46 0v15'));
+  pen.beginPath();
+  pen.roundRect(5, 45, 90, 58, 12);
+  pen.fill();
+  pen.globalCompositeOperation = 'destination-out';
+  pen.lineWidth = 9;
+  pen.stroke(new Path2D('M50 68v12'));
+}

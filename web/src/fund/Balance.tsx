@@ -13,14 +13,44 @@ import { formatDollars, formatWhole, toNumber } from '../lib/money.ts';
 import { possessive } from '../lib/names.ts';
 import { formatDate, formatMoment, isDemo } from '../lib/time.ts';
 import { useNow } from '../lib/useNow.ts';
+import { useRolling } from '../lib/useRolling.ts';
 import { GrowthChart } from '../ui/GrowthChart.tsx';
 import { Segments } from '../ui/Segments.tsx';
 import { ageAt, isOpen, type FundView } from './fundView.ts';
 
-/** What the fund is worth and how it got there. Pointing at the line changes the figure. */
-export function Balance({ view }: { view: FundView }) {
-  const { fund, history, record } = view;
+/** What the fund is worth today, large. It counts up when money arrives. */
+export function Worth({ view }: { view: FundView }) {
+  const { fund, record } = view;
   const at = useNow();
+  const today = { time: at, value: toNumber(fund.value), putIn: toNumber(fund.putIn) };
+  const rolling = useRolling(today.value);
+  return (
+    <>
+      <h1 className="sr-only">{possessive(record.name)} fund</h1>
+      <p className="worth">
+        <span className="when">Worth today</span>
+        <strong>{formatDollars(rolling.toFixed(2))}</strong>
+        {today.value > 0 ? (
+          <Change point={today} />
+        ) : (
+          <span>
+            {formatDollars(fund.putIn)} {isOpen(fund, at) ? 'put in, and since taken out.' : 'put in so far.'}
+          </span>
+        )}
+      </p>
+    </>
+  );
+}
+
+function moment(view: FundView, time: number, points: GrowthPoint[]): string {
+  if (!isDemo(view.fund)) return formatMoment(time, points);
+  const age = ageAt(view, time);
+  return age === null ? formatDate(time) : `at ${age}`;
+}
+
+/** How the fund got to what it's worth. Pointing at the line says what it was worth then. */
+export function Balance({ view }: { view: FundView }) {
+  const { fund, history } = view;
   const [picked, setPicked] = useState<LookBack>('all');
   const [chosen, setChosen] = useState<number | null>(null);
 
@@ -29,39 +59,27 @@ export function Balance({ view }: { view: FundView }) {
   const range = ranges.includes(picked) ? picked : 'all';
   const points = within(past, range);
   const pointed = chosen === null ? undefined : points[chosen];
-  const today = { time: at, value: toNumber(fund.value), putIn: toNumber(fund.putIn) };
-
-  const moment = (time: number) => {
-    if (!isDemo(fund)) return formatMoment(time, points);
-    const age = ageAt(view, time);
-    return age === null ? formatDate(time) : `at ${age}`;
-  };
 
   return (
-    <section className="balance" aria-labelledby="fund-name">
-      <h1 id="fund-name" className="sr-only">
-        {possessive(record.name)} fund
-      </h1>
-      <p className="worth">
-        <span className="when">{pointed ? `Worth ${moment(pointed.time)}` : 'Worth today'}</span>
-        <strong>{formatDollars((pointed ?? today).value.toFixed(2))}</strong>
-        {pointed || today.value > 0 ? (
-          <Change point={pointed ?? today} />
-        ) : (
-          <span>
-            {formatDollars(fund.putIn)} {isOpen(fund, at) ? 'put in, and since taken out.' : 'put in so far.'}
-          </span>
+    <section className="balance" aria-labelledby="balance-title">
+      <div className="balance-head">
+        <h2 id="balance-title">How it has grown</h2>
+        {pointed && (
+          <p>
+            <b>{formatDollars(pointed.value.toFixed(2))}</b> {moment(view, pointed.time, points)}.{' '}
+            <Change point={pointed} />
+          </p>
         )}
-      </p>
+      </div>
       {points.length > 1 ? (
         <>
           <GrowthChart
             key={range}
             points={points}
-            chosen={chosen !== null && chosen < points.length ? chosen : null}
+            chosen={pointed ? chosen : null}
             onChoose={setChosen}
             describe={({ time, value, putIn }) =>
-              `Worth ${formatWhole(value)} ${moment(time)}, ${formatWhole(putIn)} put in`
+              `Worth ${formatWhole(value)} ${moment(view, time, points)}, ${formatWhole(putIn)} put in`
             }
           />
           <div className="chart-foot">
@@ -88,7 +106,7 @@ export function Balance({ view }: { view: FundView }) {
         </>
       ) : (
         <p className="chart-empty">
-          {today.putIn ? 'The line starts in a moment.' : 'The line starts when the first money goes in.'}
+          {toNumber(fund.putIn) ? 'The line starts in a moment.' : 'The line starts when the first money goes in.'}
         </p>
       )}
     </section>

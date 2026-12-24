@@ -1,6 +1,7 @@
 import { Link } from 'wouter';
 import { isDemo } from '../lib/time.ts';
 import { useNow } from '../lib/useNow.ts';
+import { ThiefSand } from '../steal/ThiefSand.tsx';
 import { Tick } from '../ui/Icons.tsx';
 import { isOpen, type FundView } from './fundView.ts';
 import { OpenFund } from './OpenFund.tsx';
@@ -52,6 +53,7 @@ export function SafetyTab({ view }: { view: FundView }) {
         </p>
         {isDemo(fund) && !opened && (
           <section className="steal-invite dark">
+            <ThiefSand tries={0} />
             <h2>What if someone steals the AI’s key?</h2>
             <p>You try. We’ll hand you the real one.</p>
             <Link href={`/fund/${encodeURIComponent(fund.id)}/steal`} className="button">

@@ -9,7 +9,7 @@ import { useFund } from '../lib/useFund.ts';
 import { Frame } from '../ui/Frame.tsx';
 import { AttackRow } from './AttackRow.tsx';
 import { ATTACKS } from './attacks.ts';
-import { ThiefTrail } from './ThiefTrail.tsx';
+import { ThiefSand } from './ThiefSand.tsx';
 
 export function StealPage({ id }: { id: string }) {
   const { fund, error, refresh } = useFund(id);
@@ -60,7 +60,7 @@ export function StealPage({ id }: { id: string }) {
             {error}
           </p>
         )}
-        <ThiefTrail tries={tried.length} />
+        <ThiefSand tries={tried.length} />
         <ol className="attacks">
           {ATTACKS.map((attack) => (
             <AttackRow

@@ -4,7 +4,7 @@
 
 [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · [Run it](#run-it) · Built for Stellar Hacks: Full Orbit
 
-![Mia's demo fund: what it is worth over time, above a footprint for every birthday](docs/images/fund.png)
+![Mia's demo fund: what it is worth today, above a footprint in the sand for every birthday](docs/images/fund.jpg)
 
 **Stellar testnet only.** The tokens are test versions of the real thing and no real money is involved. The gold price is live. Stock, bill and cash prices are simulated, and the app labels them that way.
 
@@ -14,7 +14,7 @@
 
 Don't take our word for it. The app hands you the AI's real key and lets you try four ways to rob a demo fund. Each refusal is a failed transaction on the public ledger.
 
-![Four break-in attempts, each blocked by the contract](docs/images/steal.png)
+![Four break-in attempts, each blocked by the contract](docs/images/steal.jpg)
 
 ## Run it
 

@@ -4,9 +4,6 @@ import { YEAR } from '../lib/time.ts';
 const CHILD_AGE = 4;
 const ALLOWED_DRIFT = 8;
 
-export const EXAMPLE_START = 0;
-export const exampleAge = (time: number) => CHILD_AGE + Math.round(time / YEAR);
-
 const around = (percent: number) => ({ min: percent - ALLOWED_DRIFT, max: percent + ALLOWED_DRIFT });
 
 const until = (age: number, stocks: number, bills: number, gold: number): Stage => ({

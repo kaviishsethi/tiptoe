@@ -36,14 +36,12 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.thief-trail {
-  width: 100%;
-  max-width: 640px;
-  fill: var(--ground);
-}
-
-.thief-next {
-  opacity: 0.14;
+/* Edge to edge, whatever the column */
+.thief-sand {
+  position: relative;
+  height: clamp(220px, 28vw, 400px);
+  margin-inline: calc(50% - 50vw);
+  mask: linear-gradient(#0000, #000 18% 82%, #0000);
 }
 
 .attack {

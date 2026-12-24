@@ -148,6 +148,25 @@
   max-width: 520px;
 }
 
+/* Words beside a stretch of sand that a print lands on with each step */
+.demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46vw;
+  gap: clamp(40px, 5vw, 80px);
+  margin: calc(clamp(12px, 2vw, 28px) * -1) calc(var(--gutter) * -1) -96px 0;
+}
+
+.demo > .narrow {
+  align-content: center;
+  margin: 0;
+  padding: 28px 0 64px;
+}
+
+.demo-sand {
+  position: relative;
+  min-height: calc(100svh - 104px);
+}
+
 .demo-steps {
   display: grid;
   width: 100%;
@@ -155,12 +174,16 @@
 
 .demo-steps li {
   display: grid;
-  grid-template-columns: 30px 1fr;
+  grid-template-columns: 24px 1fr;
   align-items: center;
   gap: 14px;
-  padding: 12px 0;
+  padding: 11px 0;
   border-top: 1px solid var(--line);
   color: var(--soft);
+}
+
+.demo-steps li > span[aria-hidden] {
+  text-align: center;
 }
 
 .demo-steps .now,
@@ -172,14 +195,25 @@
   font-weight: 600;
 }
 
-.demo-steps svg {
-  overflow: visible;
-  fill: #dccfc8;
+.demo-steps .icon {
+  color: var(--green);
 }
 
-.demo-steps .done svg {
-  fill: var(--tomato);
-  animation: land var(--land);
+@media (max-width: 900px) {
+  .demo {
+    grid-template-columns: minmax(0, 1fr);
+    margin-right: calc(var(--gutter) * -1);
+    margin-left: calc(var(--gutter) * -1);
+  }
+
+  .demo > .narrow {
+    order: 2;
+    padding: 0 var(--gutter) 64px;
+  }
+
+  .demo-sand {
+    min-height: 210px;
+  }
 }
 
 @media (max-width: 600px) {
@@ -188,11 +222,5 @@
     gap: 4px 8px;
     padding: 18px 12px;
     font-size: 17px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .demo-steps .done svg {
-    animation: none;
   }
 }

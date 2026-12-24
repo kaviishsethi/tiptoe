@@ -33,6 +33,13 @@ export function FundPage({ id, tab: asked = 'overview' }: { id: string; tab?: st
     window.scrollTo(0, 0);
   }, [tab]);
 
+  // It floats over the page, so it leaves by itself. The activity list keeps the link.
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(null), 14_000);
+    return () => clearTimeout(timer);
+  }, [done]);
+
   if (!tab) return <Redirect to={`/fund/${encodeURIComponent(id)}`} replace />;
   const bar = <FundBar record={record} tab={tab} />;
 
@@ -69,6 +76,8 @@ export function FundPage({ id, tab: asked = 'overview' }: { id: string; tab?: st
     confirm: async (text, tx) => {
       await refresh();
       setDone({ text, tx });
+      // Money lands on the sand at the top, so go and watch.
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     },
   };
 
