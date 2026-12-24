@@ -1,19 +1,30 @@
 import { useState } from 'react';
 import { toNumber } from '../lib/money.ts';
 import { possessive } from '../lib/names.ts';
-import { formatCountdown, formatDate, isDemo } from '../lib/time.ts';
+import { formatCountdown, formatDate, isDemo, yearsSince } from '../lib/time.ts';
 import { useNow } from '../lib/useNow.ts';
 import { Lock } from '../ui/Icons.tsx';
+import { Sand, type SandFrame } from '../ui/Sand.tsx';
 import { Activity } from './Activity.tsx';
 import { AddMoney, AddMoneyForm } from './AddMoney.tsx';
-import { Balance, Worth } from './Balance.tsx';
+import { Balance } from './Balance.tsx';
 import { ageAt, isOpen, secondsUntilOpen, type FundView } from './fundView.ts';
 import { Holdings } from './Holdings.tsx';
 import { OpenFund } from './OpenFund.tsx';
-import { Shore } from './Shore.tsx';
 import { TryToBreakIt } from './TryToBreakIt.tsx';
 import { UseRecoveryCode } from './UseRecoveryCode.tsx';
 import { WhoCan } from './WhoCan.tsx';
+
+/** Bare sand under the figures. The day passes as the child grows: dawn at the start, low sun once the fund opens. */
+const shoreAt = (lived: number, width: number, height: number, pointer: SandFrame['pointer']) => ({
+  prints: [],
+  light: {
+    x: pointer?.x ?? width * (-0.05 + 0.5 * lived),
+    y: pointer?.y ?? -height * 0.35,
+    height: height * (width > 900 ? 1 : 0.6),
+  },
+  hour: 0.05 + 0.6 * lived ** 2,
+});
 
 /** The first screen: what it's worth, and the one thing to do next. */
 export function OverviewTab({ view }: { view: FundView }) {
@@ -25,12 +36,15 @@ export function OverviewTab({ view }: { view: FundView }) {
   const age = ageAt(view, fund.unlock);
   const when = isDemo(fund) ? `in ${formatCountdown(secondsUntilOpen(fund, at))}` : `on ${formatDate(fund.unlock)}`;
 
+  const years = Math.round((fund.unlock - fund.createdAt) / fund.yearLength);
+  const lived = opened ? 1 : yearsSince(fund, at) / years;
+
   return (
     <>
-      <div className="shore-stage">
-        <Shore view={view}>
-          <Worth view={view} />
-        </Shore>
+      <h1 className="sr-only">{possessive(record.name)} fund</h1>
+      <div className="shore">
+        <Sand scene={({ width, height, pointer }) => shoreAt(lived, width, height, pointer)} />
+        <Balance view={view} />
         <aside className="shore-card">
           {opened && !isParent && toNumber(fund.value) > 0 ? (
             <UseRecoveryCode view={view} opened />
@@ -60,7 +74,6 @@ export function OverviewTab({ view }: { view: FundView }) {
           )}
         </aside>
       </div>
-      <Balance view={view} />
       {isDemo(fund) && !opened && <TryToBreakIt view={view} />}
       <div className="fund-lists">
         <Holdings fund={fund} />

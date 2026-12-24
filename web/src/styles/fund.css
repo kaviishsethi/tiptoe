@@ -144,7 +144,18 @@ section.column {
 
 /* The value line */
 .balance .chart {
-  margin-top: 6px;
+  margin-top: 18px;
+}
+
+.chart .axes line {
+  stroke: #260f16;
+  stroke-opacity: 0.13;
+}
+
+.chart .axes text {
+  fill: #57404a;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .chart {
@@ -253,11 +264,12 @@ section.column {
 
 .chart-empty {
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
   max-width: none;
-  height: 220px;
-  border-radius: var(--radius);
-  background: var(--fill);
+  height: 280px;
+  border-bottom: 2px dotted #260f1640;
   color: var(--soft);
   text-align: center;
 }
@@ -330,21 +342,46 @@ section.column {
   font-size: 14px;
 }
 
-/* The child's own stretch of sand, edge to edge under the top bar, with the next thing to do lying on it */
-.shore-stage {
+/* What it's worth, on sand that runs edge to edge under the top bar, with the next thing to do beside it */
+.shore {
+  --bar: 72px;
   position: relative;
-  /* Keeps the shore's negative margin from dragging the card up with it. */
-  display: flow-root;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  align-items: start;
+  gap: 40px;
+  margin: calc((var(--bar) + clamp(12px, 2vw, 28px)) * -1) calc(var(--gutter) * -1) clamp(40px, 5vw, 64px);
+  padding: calc(var(--bar) + clamp(12px, 2vw, 28px)) var(--gutter) 40px;
+}
+
+.shore > :not(.sand) {
+  position: relative;
+  z-index: 1;
+}
+
+.frame:has(.shore) .app-bar {
+  position: relative;
+  z-index: 2;
+}
+
+.shore .worth strong {
+  font-size: clamp(54px, 7vw, 96px);
+}
+
+.shore .when,
+.shore .note,
+.shore .key,
+.shore .chart-empty {
+  color: #57404a;
+}
+
+.shore .change.up {
+  color: #12503f;
 }
 
 .shore-card {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 2;
   display: grid;
   gap: 14px;
-  width: 336px;
 }
 
 .shore-card .card {
@@ -352,6 +389,12 @@ section.column {
     0 0 0 1px #5a302a14,
     8px 12px 16px #5a302a2e,
     26px 36px 56px #5a302a3d;
+}
+
+.shore-card .locked {
+  padding-inline: 6px;
+  font-size: 16px;
+  color: #12503f;
 }
 
 .shore-card .locked .text-link {
@@ -370,115 +413,8 @@ section.column {
   font-weight: 600;
 }
 
-.shore-card .locked {
-  padding-inline: 6px;
-  font-size: 16px;
-  color: #12503f;
-}
-
-.shore {
-  --bar: 72px;
-  position: relative;
-  height: clamp(640px, 76svh, 760px);
-  margin: calc((var(--bar) + clamp(12px, 2vw, 28px)) * -1) calc(var(--gutter) * -1) clamp(40px, 5vw, 64px);
-  overflow: hidden;
-}
-
-.frame:has(.shore) .app-bar {
-  position: relative;
-  z-index: 2;
-}
-
-.shore-words {
-  position: absolute;
-  top: calc(var(--bar) + clamp(12px, 2vw, 28px));
-  left: var(--gutter);
-  z-index: 1;
-  pointer-events: none;
-}
-
-.shore .worth strong {
-  font-size: clamp(54px, 7vw, 96px);
-}
-
-.shore .when,
-.shore-note,
-.shore .money {
-  color: #57404a;
-}
-
-.shore .change.up {
-  color: #12503f;
-}
-
-.shore-note {
-  position: absolute;
-  right: var(--gutter);
-  bottom: 14px;
-  left: var(--gutter);
-  max-width: none;
-  font-size: 14px;
-  text-align: center;
-}
-
-.walk-frame {
-  position: absolute;
-  inset: 0;
-  overflow: auto hidden;
-  scrollbar-width: none;
-}
-
-.walk-frame:focus-visible {
-  outline-offset: -6px;
-}
-
-.walk {
-  --cell: max(76px, 100% / var(--years));
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: var(--cell);
-  align-items: end;
-  height: 100%;
-  padding: 0 var(--walk-end, var(--gutter)) 50px var(--gutter);
-}
-
-.walk li {
-  display: grid;
-  grid-template-rows: 1.45em 1.3em;
-  text-align: center;
-}
-
-.walk .age {
-  font: 500 20px/1.3 var(--display);
-}
-
-.walk .to-come {
-  opacity: 0.62;
-}
-
-.walk .money {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
+/* The sand starts at the top bar, so the confirmation floats over it. */
 @media (min-width: 901px) {
-  /* The sand starts at the top bar, so the confirmation floats over it. */
-  .shore {
-    /* Keeps the walk clear of the card. */
-    --card: 376px;
-    --walk-end: 0px;
-    height: clamp(720px, 76svh, 760px);
-  }
-
-  .shore-note,
-  .walk-frame {
-    right: calc(var(--gutter) + var(--card));
-  }
-
-  .shore-note {
-    text-align: left;
-  }
-
   .frame:has(.shore) .confirmed {
     position: fixed;
     bottom: 28px;
@@ -504,15 +440,6 @@ section.column {
 }
 
 /* Lists */
-.balance-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 24px;
-  min-height: 30px;
-}
-
 .balance {
   display: grid;
   gap: 18px;
@@ -846,16 +773,16 @@ section.column {
     display: none;
   }
 
-  /* Someone who came by an invite link still needs to be told what this is, before anything else. */
-  .shore-stage:has(.guest) {
-    display: flex;
-    flex-direction: column-reverse;
+  .shore {
+    --bar: 0px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
-    padding-top: 20px;
+    padding-bottom: 28px;
   }
 
-  .shore-stage:has(.guest) .shore-card {
-    margin-bottom: 0;
+  /* Someone who came by an invite link still needs to be told what this is, before anything else. */
+  .shore-card:has(.guest) {
+    order: -1;
   }
 
   .shore-card .locked {
@@ -888,33 +815,6 @@ section.column {
     pointer-events: auto;
   }
 
-  .balance .chart {
-    margin-inline: calc(var(--gutter) * -1);
-  }
-
-  .shore {
-    --bar: 0px;
-    height: clamp(440px, 68svh, 560px);
-  }
-
-  .shore-words {
-    top: 24px;
-  }
-
-  .shore-note {
-    font-size: 13px;
-  }
-
-  .walk {
-    padding-bottom: 62px;
-  }
-
-  .shore-card {
-    position: static;
-    width: auto;
-    margin-bottom: 40px;
-  }
-
   .fund-lists {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -940,16 +840,5 @@ section.column {
 }
 
 .run-years b {
-  color: var(--ink);
-}
-
-/* Which real year a demo fund is living through. */
-.replaying {
-  max-width: 46em;
-  margin: 0 0 20px;
-  color: var(--soft);
-}
-
-.replaying b {
   color: var(--ink);
 }

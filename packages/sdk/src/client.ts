@@ -107,7 +107,6 @@ export function createClient({ serverUrl }: { serverUrl: string }): TiptoeClient
           priceSource: prices[i]!.live ? 'live' : 'simulated',
           priceTime: Number(prices[i]!.time),
         })),
-        marks: state.put_in.map((put, year) => ({ year, total: toDollars(put) })),
         plan: fromChainPlan(state.plan),
         lossUsed: lossUsed / PER_PERCENT,
         monthly: await readMonthly(place, state.monthlies),

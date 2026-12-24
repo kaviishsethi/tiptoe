@@ -48,10 +48,9 @@ Rules on every rebalance:
 - `POST /api/funds/:id/early`: sends a withdrawal the parent's browser signed for a **demo fund that is still locked**, although it is bound to fail, so the refusal is on the ledger. The Fund screen uses it twice: with the parent's own key (`Locked`) and with a new ML-DSA-65 key (`Unauthorized`).
 
 ## Growth
-- **Fund** draws recorded value against money put in. Gains never count money the family added.
+- **Fund** opens on a chart of recorded value against money put in. A demo's is marked in birthdays. Gains never count money the family added.
 - **Future** is an estimate, labelled as one. It replays the approved plan through every run of calendar years since 1928 that is as long as the time left, using what US stocks, treasury bills and gold really returned each year (`packages/sdk/src/history.ts`, with its source), and shows the worst, a typical and the best run. No growth rate is assumed anywhere.
 - **The worst year** shown with a plan is the calendar year in which that mix fell furthest, by name. **The monthly amount** for a goal is what reached it in three runs out of four. All three come from `packages/sdk/src/growth.ts`.
-- **Footprints** show money put in at each birthday, never market value. Area is to scale.
 
 ## Demo funds
 Chain time cannot be skipped, so a demo fund uses one minute per year and is always labelled as sped up. It is stored in the fund when it opens and never changes. A year is a minute or 365.25 days; there is no other length.

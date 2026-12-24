@@ -59,12 +59,6 @@ export interface Holding {
   priceTime: Timestamp;
 }
 
-/** Total put in by the end of each fund year. This is the footprint chart. */
-export interface Mark {
-  year: number;
-  total: Dollars;
-}
-
 /** What a fund was worth at one moment, and the total paid in by then. */
 export interface HistoryPoint {
   time: Timestamp;
@@ -90,7 +84,6 @@ export interface Fund {
   value: Dollars;
   putIn: Dollars;
   holdings: Holding[];
-  marks: Mark[];
   plan: Plan;
   /** Trading loss used in the last 365 days, in percent of the fund. */
   lossUsed: number;

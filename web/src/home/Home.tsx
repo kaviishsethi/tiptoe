@@ -106,8 +106,8 @@ export function Home() {
             <div className="family-copy">
               <h2>Walk with them</h2>
               <p className="lead">
-                Send grandparents a link: they pick an amount and it’s done. No account, no app, nothing to install.
-                Every birthday leaves a footprint, sized by how much the family has put in.
+                Send grandparents a link: they pick an amount and it’s done. No account, no app, nothing to install. The
+                same link shows them how it’s growing.
               </p>
               <Link href="/start" className="button">
                 Start a fund
