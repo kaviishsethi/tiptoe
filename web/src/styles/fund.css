@@ -851,7 +851,22 @@ section.column {
     display: none;
   }
 
-  /* Someone who came by an invite link still needs to be told what this is. */
+  /* Someone who came by an invite link still needs to be told what this is, before anything else. */
+  .shore-stage:has(.guest) {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 24px;
+    padding-top: 20px;
+  }
+
+  .shore-stage:has(.guest) .shore-card {
+    margin-bottom: 0;
+  }
+
+  .shore-card .locked {
+    padding-inline: 0;
+  }
+
   .add-card.guest {
     display: grid;
     gap: 8px;

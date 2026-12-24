@@ -65,7 +65,7 @@ export function Balance({ view }: { view: FundView }) {
   return (
     <section className="balance" aria-labelledby="balance-title">
       <div className="balance-head">
-        <h2 id="balance-title">How it has grown</h2>
+        <h2 id="balance-title">What it has been worth</h2>
         {pointed && (
           <p>
             <b>{formatDollars(pointed.value.toFixed(2))}</b> {moment(view, pointed.time, points)}.{' '}

@@ -46,7 +46,7 @@ npm run e2e     # the whole promise on testnet, about 5 minutes, prints its own 
 
 Parents and grandparents who want to put something aside for a child and have never invested. They say what they hope for in a sentence, read a plan, pick a birthday, and send the rest of the family a link. There is no wallet to install and no ticker to choose.
 
-The idea is already familiar. In the US, Trump Accounts are investment accounts for children that family can add to and that stay locked until 18, but they hold US stock index funds only and need a US Social Security number. Tiptoe is that shape for any family, with treasury bills and gold beside stocks, and with the rules kept by a contract instead of a company.
+The idea is already familiar. In the US, Trump Accounts are investment accounts for children that family can add to and that stay locked until 18, but they hold US stock index funds only and need a US Social Security number ([IRS](https://www.irs.gov/newsroom/treasury-irs-issue-proposed-regulations-on-eligible-investments-for-trump-accounts-under-the-working-families-tax-cuts)). Tiptoe is that shape for any family, with treasury bills and gold beside stocks, and with the rules kept by a contract instead of a company.
 
 ## From test tokens to the real thing
 
@@ -54,7 +54,7 @@ The three things a fund holds exist as tokens on Stellar, or are on their way:
 
 - **Treasury bills.** Franklin Templeton's BENJI, a US-registered government money fund, has kept its record of who owns what on Stellar since 2021 ([Stellar's case study](https://stellar.org/case-studies/franklin-templeton)).
 - **Stocks.** In May 2026 DTCC, whose depository looks after securities worth $114 trillion, said it plans to let them be held as tokens on Stellar, and expects that in the first half of 2027. Russell 1000 shares and funds that track the big indexes are among the examples it is considering ([DTCC's announcement](https://www.dtcc.com/press-releases/2026/tokenization-service-to-connect-with-stellar-public-blockchain-as-dtc-advances-multi-chain-strategy)).
-- **Gold.** Reflector already publishes its price on Stellar, which is what the app uses. Gold tokens are newer here: Matrixdock announced in June 2026 that it was bringing its XAUm to Stellar.
+- **Gold.** Reflector already publishes its price on Stellar, which is what the app uses. Gold tokens are newer here: Matrixdock announced in June 2026 that it was bringing its XAUm to Stellar ([announcement](https://www.aap.com.au/aapreleases/cision20260624ae89919/)).
 
 The vault reaches its exchange and its prices through [two small interfaces](contracts/interfaces/src/lib.rs), so real ones can go behind them without touching the rules. What is missing is not code. Regulated tokens such as BENJI can only be held by wallets their issuer has approved, so a real Tiptoe needs a licensed partner, identity checks and an audit. None of that has been done.
 
@@ -78,7 +78,7 @@ Everyday trades are made with the same limited key but by [fixed rules](server/s
 ## What it doesn't do
 
 - It can't protect against falling markets, or against badly timed trades inside the plan.
-- A demo fund shows one stretch of the past, smoothed inside each year. It is not a forecast.
+- A demo fund shows one stretch of the past, smoothed inside each year. It is not a forecast. New ones start between 1946 and 1995, so none lives through 1929 and only a long one can reach 2008. The **Future** estimate and the worst year shown with a plan do count those.
 - Family transactions and network fees still use Stellar's usual signatures. The quantum-safe part is control of the fund: its plan, its AI and its withdrawals.
 - If a parent loses both the browser key and the 24 recovery words, nobody can open the fund.
 - The chain keeps what was put in but not past values, so the server records those while it runs. The line has gaps for any time it was off.

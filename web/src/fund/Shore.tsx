@@ -79,8 +79,11 @@ export function Shore({ view, children }: { view: FundView; children: ReactNode 
     };
   }
 
+  // An invite link carries no age, so a guest counts years instead.
+  const step = record.age === undefined ? 'year' : 'birthday';
+
   return (
-    <section className="shore" aria-label="The fund, and a footprint for every birthday">
+    <section className="shore" aria-label={`The fund, and a footprint for every ${step}`}>
       <Sand scene={scene} />
       <div className="shore-words">{children}</div>
       {/* Eighteen years don't fit on a phone, so the walk scrolls, and can be reached by keyboard to do it. */}
@@ -106,7 +109,7 @@ export function Shore({ view, children }: { view: FundView; children: ReactNode 
       </div>
       <p className="shore-note">
         {steps.size > 0
-          ? 'A footprint for every birthday, sized by everything the family had put in by then.'
+          ? `A footprint for every ${step}, sized by everything the family had put in by then.`
           : 'The first print lands when the first money goes in.'}
       </p>
     </section>

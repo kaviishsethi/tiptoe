@@ -54,14 +54,40 @@ export async function readActivity(place: Place): Promise<Activity[]> {
     }),
   );
 
-  return pages
-    .flatMap(({ events }) => events)
-    .flatMap((event) => {
+  const events = pages
+    .flatMap((page) => page.events)
+    .flatMap((event): VaultEvent[] => {
       const parsed = spec.parseEvent(event.topic, event.value);
-      const sentence = parsed && SENTENCES[parsed.name];
-      if (!sentence) return [];
-      const [kind, text] = sentence(parsed.data);
-      return { kind, text, time: Date.parse(event.ledgerClosedAt) / 1000, txHash: event.txHash };
-    })
-    .slice(-NEWEST);
+      if (!parsed) return [];
+      const { name, data } = parsed;
+      return [{ name, data, time: Date.parse(event.ledgerClosedAt) / 1000, txHash: event.txHash }];
+    });
+  return tell(events).slice(-NEWEST);
+}
+
+interface VaultEvent {
+  name: string;
+  data: any;
+  time: number;
+  txHash: string;
+}
+
+/** The agent sends one trade in a transaction. Many in one is somebody running its key back and
+ * forth through a contract, as the break-in test does, and reads as the one thing it is. */
+export function tell(events: VaultEvent[]): Activity[] {
+  const trades = events.filter(({ name }) => name === 'Rebalanced');
+  return events.flatMap((event) => {
+    const { name, data, time, txHash } = event;
+    const together = name === 'Rebalanced' ? trades.filter((trade) => trade.txHash === txHash) : [];
+    if (together.length > 1) {
+      if (event !== together[0]) return [];
+      const lost = together.reduce((sum, trade) => sum + trade.data.lost, 0n);
+      const text = `The AI’s key traded back and forth ${together.length} times at once. That cost ${money(lost)}.`;
+      return [{ kind: 'rebalance' as const, text, time, txHash }];
+    }
+    const sentence = SENTENCES[name];
+    if (!sentence) return [];
+    const [kind, text] = sentence(data);
+    return [{ kind, text, time, txHash }];
+  });
 }
