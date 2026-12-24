@@ -104,8 +104,8 @@ export interface TxResult {
   url: string;
 }
 
-/** Holds the parent's ML-DSA-65 key. The seed never leaves the browser. */
-export interface ParentKey {
+/** An ML-DSA-65 key. A parent's never leaves their browser; the AI's is on the server. */
+export interface QuantumKey {
   publicKey: Uint8Array;
   sign(message: Uint8Array): Promise<Uint8Array>;
 }
@@ -161,7 +161,7 @@ export interface TiptoeClient {
   draftPlan(request: PlanRequest): Promise<PlanDraft>;
 
   createFund(input: {
-    key: ParentKey;
+    key: QuantumKey;
     plan: Plan;
     unlock: Timestamp;
     demo: boolean;
@@ -179,9 +179,9 @@ export interface TiptoeClient {
   stopMonthly(input: { monthlyId: string; giver: Giver }): Promise<TxResult>;
 
   /** Parent-only calls: each needs the quantum-safe key. */
-  setPlan(input: { fundId: string; plan: Plan; key: ParentKey }): Promise<TxResult>;
-  setAgent(input: { fundId: string; enabled: boolean; key: ParentKey }): Promise<TxResult>;
-  withdraw(input: { fundId: string; to: string; key: ParentKey }): Promise<TxResult>;
+  setPlan(input: { fundId: string; plan: Plan; key: QuantumKey }): Promise<TxResult>;
+  setAgent(input: { fundId: string; enabled: boolean; key: QuantumKey }): Promise<TxResult>;
+  withdraw(input: { fundId: string; to: string; key: QuantumKey }): Promise<TxResult>;
 
   /** Asks the agent to look at the fund now. Resolves with what it did and why. */
   runAgent(fundId: string): Promise<{ text: string; tx?: TxResult }>;
@@ -191,5 +191,5 @@ export interface TiptoeClient {
    * Demo funds only, before they open. Asks for the money with this key, the parent's or any
    * other, and puts the contract's refusal on the ledger.
    */
-  askEarly(input: { fundId: string; to: string; key: ParentKey }): Promise<Answer>;
+  askEarly(input: { fundId: string; to: string; key: QuantumKey }): Promise<Answer>;
 }

@@ -1,4 +1,5 @@
 import { serve } from '@hono/node-server';
+import { createQuantumKey } from '@tiptoe/sdk';
 import OpenAI from 'openai';
 import { ServerAccount } from './account.ts';
 import { Agent } from './agent.ts';
@@ -12,7 +13,7 @@ export const PORT = Number(process.env.PORT ?? 8787);
 /** Starts the API and the keeper. Resolves with a function that stops both. */
 export async function start(): Promise<() => void> {
   const env = loadEnv();
-  const agent = new Agent(new ServerAccount(env.agent));
+  const agent = new Agent(new ServerAccount(env.agentFees), createQuantumKey(Buffer.from(env.agentSeed, 'hex')));
   // A parent is waiting, and the starter plan is there if this takes too long.
   const ai = env.openaiKey ? new OpenAI({ apiKey: env.openaiKey, timeout: 45_000, maxRetries: 1 }) : null;
   const history = new History(DATA_FOLDER);

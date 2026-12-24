@@ -64,8 +64,8 @@ export function Home() {
                 key, the contract would turn them away.
               </p>
               <p>
-                <b>Quantum-safe withdrawals.</b> This money may sit for up to 18 years, and today’s usual signatures may
-                not stay safe that long. Yours is made to.
+                <b>Both keys are quantum-safe.</b> This money may sit for up to 18 years, and today’s usual signatures
+                may not stay safe that long. Yours and the AI’s are made to.
               </p>
               <Link href="/demo" className="button">
                 Make a demo fund and try to rob it

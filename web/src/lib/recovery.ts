@@ -1,6 +1,6 @@
 import { generateMnemonic, mnemonicToEntropy, validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
-import { createParentKey, type ParentKey } from '@tiptoe/sdk';
+import { createQuantumKey, type QuantumKey } from '@tiptoe/sdk';
 
 /**
  * The recovery code is the key's 32-byte seed written as 24 words.
@@ -15,4 +15,4 @@ export function parseRecoveryCode(typed: string): string | null {
   return words.length === 24 && validateMnemonic(code, wordlist) ? code : null;
 }
 
-export const keyFromCode = (code: string): ParentKey => createParentKey(mnemonicToEntropy(code, wordlist));
+export const keyFromCode = (code: string): QuantumKey => createQuantumKey(mnemonicToEntropy(code, wordlist));

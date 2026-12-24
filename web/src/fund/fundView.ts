@@ -21,6 +21,9 @@ export function ageAt({ fund, record }: Pick<FundView, 'fund' | 'record'>, time:
   return record.age + Math.round((time - fund.createdAt) / fund.yearLength);
 }
 
+/** Funds opened before the AI's key was quantum-safe name an ordinary account, whose address starts with G. */
+export const hasOldKey = (fund: Fund) => fund.agent?.startsWith('G') ?? false;
+
 /** Seconds the contract's clock can run behind ours: it only moves when a ledger closes. */
 const LEDGER_LAG = 10;
 

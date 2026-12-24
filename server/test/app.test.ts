@@ -1,5 +1,5 @@
 import { Keypair } from '@stellar/stellar-sdk';
-import { createParentKey } from '@tiptoe/sdk';
+import { createQuantumKey } from '@tiptoe/sdk';
 import { WORLDS, approve, parentAddress, server, vaultCall } from '@tiptoe/sdk/internal';
 import { beforeAll, expect, test, vi } from 'vitest';
 import { ServerAccount } from '../src/account.ts';
@@ -9,7 +9,8 @@ import { earlyApproval } from '../src/attack.ts';
 import { parentOperation } from '../src/relay.ts';
 
 const account = () => new ServerAccount(Keypair.random().secret());
-const app = () => createApp({ agent: new Agent(account()), relayer: account(), ai: null, history: { read: () => [] } });
+const agent = () => new Agent(account(), createQuantumKey(new Uint8Array(32).fill(5)));
+const app = () => createApp({ agent: agent(), relayer: account(), ai: null, history: { read: () => [] } });
 const post = (to: ReturnType<typeof app>, path: string, body: string, type = 'application/json') =>
   to.request(path, { method: 'POST', headers: { 'content-type': type }, body });
 
@@ -46,11 +47,11 @@ test('no other site may read answers', async () => {
   expect(headers.get('access-control-allow-origin')).toBeNull();
 });
 
-const key = createParentKey(new Uint8Array(32));
+const key = createQuantumKey(new Uint8Array(32));
 const [real, demo] = WORLDS;
 const to = Keypair.random().publicKey();
 const signed = async (method: string, args: object, world = real!) =>
-  (await approve(key, parentAddress(world, key.publicKey), world, method, args)).toXdr('base64');
+  (await approve(key, parentAddress(world, key.publicKey), vaultCall(world, method, args))).toXdr('base64');
 const call = (method: string, args: object, world = real!) => vaultCall(world, method, args).toXdr('base64');
 
 beforeAll(() => {
@@ -88,8 +89,8 @@ test('an early ask is sent only for a demo fund that is still locked, approved i
 
   expect(() => ask()).not.toThrow();
   // Anyone else's quantum-safe key may sign in the parent's name. The vault is what refuses it.
-  const stranger = createParentKey(new Uint8Array(32).fill(9));
-  const forged = (await approve(stranger, parent, demo!, 'withdraw', withdraw)).toXdr('base64');
+  const stranger = createQuantumKey(new Uint8Array(32).fill(9));
+  const forged = (await approve(stranger, parent, vaultCall(demo!, 'withdraw', withdraw))).toXdr('base64');
   expect(() => ask({}, forged)).not.toThrow();
 
   expect(() => ask({ demo: false })).toThrow('demo funds');

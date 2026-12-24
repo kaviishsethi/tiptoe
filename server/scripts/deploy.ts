@@ -17,16 +17,23 @@ import {
   nativeToScVal,
   xdr,
 } from '@stellar/stellar-sdk';
-import { DEMO_YEAR, FIRST_YEAR, RETURNS, SYMBOLS, contractAddress, read, server, submit } from '@tiptoe/sdk/internal';
+import {
+  DEMO_YEAR,
+  FIRST_YEAR,
+  MAX_LEDGERS,
+  RETURNS,
+  SYMBOLS,
+  contractAddress,
+  read,
+  server,
+  submit,
+} from '@tiptoe/sdk/internal';
 
 /** Reflector's testnet exchange rate feed, from developers.stellar.org/docs/data/oracles. */
 const REFLECTOR_FX = 'CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W';
 
 /** Millionths taken from each trade. See contracts/market. */
 const SPREADS = { fair: 1_000, costly: 9_000, unfair: 50_000 };
-
-/** The network's limit on how far ahead an entry can be paid for, less one. */
-const MAX_LEDGERS = 3_110_399;
 
 /** Rent for all that code: up to 2,000 test XLM of the 10,000 a new account gets. */
 const RENT_LIMIT = 20_000_000_000;

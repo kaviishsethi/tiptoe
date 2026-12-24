@@ -40,6 +40,7 @@ Rules on every rebalance:
 
 ## Server (`server/`, TypeScript)
 - `POST /api/plan`: the family's words to a plan. The model picks the mix and writes the explanation. **Code** computes the monthly amount and rejects any plan the contract would reject. With no API key it returns a rule-based starter plan with `source: "starter"`, never passed off as AI.
+- Agent: signs each trade with an ML-DSA-65 key of its own (`AGENT_SEED`). Its account runs the same `parent` contract, created by `npm run setup`. An ordinary account pays its fees and has no say over any fund.
 - Relay: pays fees for allowlisted calls to our contracts only.
 - Faucet: funds a test account and gives it test dollars, rate limited.
 - Keeper: collects due monthly gifts, records what each fund is worth and runs the agent. A slow trade holds up neither of the others.

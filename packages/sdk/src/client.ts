@@ -10,7 +10,7 @@ import {
   type Activity,
   type Fund,
   type Giver,
-  type ParentKey,
+  type QuantumKey,
   type Plan,
   type TiptoeClient,
   type TiptoeErrorCode,
@@ -57,11 +57,13 @@ export function createClient({ serverUrl }: { serverUrl: string }): TiptoeClient
     throw new TiptoeError(code, message);
   }
 
-  /** The parent signs here; the server only pays the fee and passes the call on. */
-  async function asParent(key: ParentKey, account: string, world: World, method: string, args: object) {
-    const auth = await approve(key, account, world, method, args);
+  /** The parent signs here, a call built from their own arguments and never taken from the
+   * server, which only pays the fee and passes it on. */
+  async function asParent(key: QuantumKey, account: string, world: World, method: string, args: object) {
+    const call = vaultCall(world, method, args);
+    const auth = await approve(key, account, call);
     const { txHash } = await api<{ txHash: string }>('/api/relay', {
-      call: vaultCall(world, method, args).toXdr('base64'),
+      call: call.toXdr('base64'),
       auth: auth.toXdr('base64'),
     });
     return confirm(txHash);
@@ -191,7 +193,7 @@ export function createClient({ serverUrl }: { serverUrl: string }): TiptoeClient
     async askEarly({ fundId: id, to, key }) {
       const place = locate(id);
       const { parent } = await readFund(place);
-      const auth = await approve(key, parent, place.world, 'withdraw', { fund: place.fund, to });
+      const auth = await approve(key, parent, vaultCall(place.world, 'withdraw', { fund: place.fund, to }));
       return api(`/api/funds/${checked(id)}/early`, { to, auth: auth.toXdr('base64') });
     },
   });

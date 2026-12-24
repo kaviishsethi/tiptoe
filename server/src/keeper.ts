@@ -114,7 +114,7 @@ export class Keeper {
   /** Trades where the mix has drifted, one fund at a time. */
   async #trade(open: Open[], prices: Quote[], now: number) {
     for (const { place, state } of open) {
-      if (state.agent !== this.#agent.account.address || typeof decide(state, prices, now) === 'string') continue;
+      if (state.agent !== this.#agent.address || typeof decide(state, prices, now) === 'string') continue;
       await this.#agent.run(place).catch(report);
     }
   }

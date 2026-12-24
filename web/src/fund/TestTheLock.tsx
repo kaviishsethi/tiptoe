@@ -1,4 +1,4 @@
-import { createParentKey, type Answer, type ParentKey } from '@tiptoe/sdk';
+import { createQuantumKey, type Answer, type QuantumKey } from '@tiptoe/sdk';
 import { useState } from 'react';
 import { client } from '../client.ts';
 import { getGiver } from '../lib/giver.ts';
@@ -23,7 +23,7 @@ export function TestTheLock({ view }: { view: FundView }) {
         view={view}
         label="Ask with someone else’s key"
         signing="Making a new quantum-safe key, signing with it"
-        makeKey={() => createParentKey(crypto.getRandomValues(new Uint8Array(32)))}
+        makeKey={() => createQuantumKey(crypto.getRandomValues(new Uint8Array(32)))}
       />
     </section>
   );
@@ -33,7 +33,7 @@ interface TryProps {
   view: FundView;
   label: string;
   signing: string;
-  makeKey: () => ParentKey;
+  makeKey: () => QuantumKey;
 }
 
 function Try({ view, label, signing, makeKey }: TryProps) {

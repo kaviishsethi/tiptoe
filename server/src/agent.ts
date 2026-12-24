@@ -3,15 +3,20 @@ import {
   INVESTED,
   Refusal,
   UNIT,
+  accountAddress,
+  approve,
   readFund,
   readPrices,
   toDollars,
+  vaultCall,
   vaultOperation,
   type ChainFund,
   type Place,
+  type QuantumKey,
   type Quote,
   type TxResult,
 } from '@tiptoe/sdk/internal';
+import type { xdr } from '@stellar/stellar-sdk';
 import type { ServerAccount } from './account.ts';
 
 /** Shares are in millionths, as on chain. */
@@ -75,20 +80,37 @@ export function decide(fund: ChainFund, quotes: Quote[], now: number): Trade | s
   return { sell, buy, amount: (size * UNIT) / prices[sell]!, worth: size };
 }
 
+/**
+ * The AI's side of a fund. It signs with an ML-DSA-65 key of its own, checked by the same
+ * contract that checks a parent's. An ordinary account pays the fees and can do nothing else.
+ */
 export class Agent {
-  constructor(readonly account: ServerAccount) {}
+  /** The account that funds let trade. `npm run setup` creates it. */
+  readonly address: string;
+  readonly #key: QuantumKey;
 
-  /** Looks at a fund and trades until its mix is right. The account is held throughout,
+  constructor(
+    readonly payer: ServerAccount,
+    key: QuantumKey,
+  ) {
+    this.#key = key;
+    this.address = accountAddress(payer.address, key.publicKey);
+  }
+
+  approve = (call: xdr.InvokeContractArgs, within?: xdr.InvokeContractArgs[]) =>
+    approve(this.#key, this.address, call, within);
+
+  /** Looks at a fund and trades until its mix is right. The payer is held throughout,
    * so two looks at the same fund never act on the same money. */
   run(place: Place): Promise<{ text: string; tx?: TxResult }> {
-    return this.account.exclusive(async () => {
+    return this.payer.exclusive(async () => {
       const moves: string[] = [];
       let tx: TxResult | undefined;
       const answer = (rest: string) => ({ text: [...moves, rest].join(' ').trim(), ...(tx && { tx }) });
 
       while (moves.length < MAX_TRADES) {
         const state = await readFund(place);
-        if (state.agent !== this.account.address) {
+        if (state.agent !== this.address) {
           return answer('This fund has not given me permission to trade.');
         }
         const trade = decide(state, await readPrices(place.world), Math.floor(Date.now() / 1000));
@@ -100,7 +122,8 @@ export class Agent {
         const { world, fund } = place;
         const args = { fund, market: world.markets.fair, sell, buy, amount, min_out: 0n };
         try {
-          const { txHash, url } = await this.account.sendNow(vaultOperation(world, 'rebalance', args));
+          const approval = await this.approve(vaultCall(world, 'rebalance', args));
+          const { txHash, url } = await this.payer.sendNow(vaultOperation(world, 'rebalance', args, [approval]));
           tx = { txHash, url };
         } catch (error) {
           if (error instanceof Refusal) return answer(`The vault stopped me: ${error.message}`);

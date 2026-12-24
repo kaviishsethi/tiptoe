@@ -1,10 +1,10 @@
-/** Reads the vault, builds calls to it, and signs them with the parent's key. */
+/** Reads the vault, builds calls to it, and signs them with a quantum-safe key. */
 import { Address, Operation, authorizeInvocation, contract, hash, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { PASSPHRASE, contractAddress, read, server } from './chain.ts';
 import { deployments } from './deployments.ts';
 import { FIRST_YEAR, RETURNS } from './history.ts';
 import type { ChainPlan } from './plan.ts';
-import { TiptoeError, type Asset, type Fund, type ParentKey } from './types.ts';
+import { TiptoeError, type Asset, type Fund, type QuantumKey } from './types.ts';
 import { vaultSpec } from './vault-spec.ts';
 
 const spec = new contract.Spec(vaultSpec);
@@ -22,7 +22,7 @@ export const SYMBOLS = { cash: 'tUSD', stocks: 'tSTOCKS', bills: 'tBILLS', gold:
 export const YEAR = 31_557_600;
 export const DEMO_YEAR = 60;
 
-/** How long a parent's signature stays good: 60 ledgers, about 5 minutes. */
+/** How long a signature stays good: 60 ledgers, about 5 minutes. */
 const SIGNATURE_LEDGERS = 60;
 
 /**
@@ -92,6 +92,9 @@ export const tokenOf = (asset: Asset, fundId?: string) => ({
   contract: (fundId === undefined ? WORLDS[0]! : locate(fundId).world).tokens[asset],
 });
 
+/** For the web app: the contract that holds a fund. */
+export const vaultOf = (fundId: string) => locate(fundId).world.vault;
+
 export interface ChainFund {
   parent: string;
   agent: string | undefined;
@@ -150,24 +153,38 @@ export const readPrices = (world: World) =>
     ),
   );
 
-/** A vault creates each parent account at an address fixed by its first public key. */
-export const parentAddress = (world: World, publicKey: Uint8Array) =>
-  contractAddress(Address.fromString(world.vault), hash(publicKey));
+/** Where the account a quantum-safe key controls (contracts/parent) lives, given who created it. */
+export const accountAddress = (creator: string, publicKey: Uint8Array) =>
+  contractAddress(Address.fromString(creator), hash(publicKey));
+
+/** A vault creates each parent's account itself. */
+export const parentAddress = (world: World, publicKey: Uint8Array) => accountAddress(world.vault, publicKey);
+
+const invocation = (
+  call: xdr.InvokeContractArgs,
+  within: xdr.InvokeContractArgs[] = [],
+): xdr.SorobanAuthorizedInvocation =>
+  new xdr.SorobanAuthorizedInvocation({
+    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call),
+    subInvocations: within.map((inner) => invocation(inner)),
+  });
 
 /**
- * Signs one exact vault call with the parent's key. What gets signed is built here, from
- * the caller's own arguments, and never taken from a server.
+ * Signs one exact call with the key that controls `account`, and any calls it makes in turn
+ * that need the same approval.
  */
-export async function approve(key: ParentKey, account: string, world: World, method: string, args: object) {
+export async function approve(
+  key: QuantumKey,
+  account: string,
+  call: xdr.InvokeContractArgs,
+  within?: xdr.InvokeContractArgs[],
+) {
   const { sequence } = await server.getLatestLedger();
   return authorizeInvocation({
     publicKey: account,
     networkPassphrase: PASSPHRASE,
     validUntilLedgerSeq: sequence + SIGNATURE_LEDGERS,
-    invocation: new xdr.SorobanAuthorizedInvocation({
-      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(vaultCall(world, method, args)),
-      subInvocations: [],
-    }),
+    invocation: invocation(call, within),
     signer: async (_preimage, payload) => ({
       signatureScVal: xdr.ScVal.scvBytes(await key.sign(payload)),
     }),
@@ -175,5 +192,5 @@ export async function approve(key: ParentKey, account: string, world: World, met
 }
 
 /** Whether this key opens this fund, so mistyped recovery words are caught straight away. */
-export const ownsFund = (key: ParentKey, fund: Fund) =>
+export const ownsFund = (key: QuantumKey, fund: Fund) =>
   parentAddress(locate(fund.id).world, key.publicKey) === fund.parentAccount;

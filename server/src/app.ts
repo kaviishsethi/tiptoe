@@ -56,7 +56,7 @@ export function createApp({ agent, relayer, ai, history }: Services) {
   });
   app.notFound(() => fail(new TiptoeError('not-found', 'There is nothing here.')));
 
-  app.get('/api/agent', (c) => c.json({ agent: agent.account.address }));
+  app.get('/api/agent', (c) => c.json({ agent: agent.address }));
 
   app.post('/api/plan', limiter(10), async (c) =>
     c.json(await draftPlan(ai, await body(c, PlanRequestBody), Math.floor(Date.now() / 1000))),
@@ -86,7 +86,7 @@ export function createApp({ agent, relayer, ai, history }: Services) {
   app.post(`/api/funds/${FUND}/attack`, limiter(10), async (c) => {
     const fund = fundOf(c);
     const { kind } = await body(c, AttackBody);
-    const result = await attack(agent.account, fund, kind);
+    const result = await attack(agent, fund, kind);
     remember(fund, result);
     return c.json(result);
   });

@@ -21,6 +21,9 @@ export const server = new rpc.Server('https://soroban-testnet.stellar.org');
 const MAX_FEE = 50_000_000;
 const TIMEOUT_SECONDS = 60;
 
+/** The network's limit on how far ahead an entry can be paid for, less one: about 180 days. */
+export const MAX_LEDGERS = 3_110_399;
+
 /** A fund's record can grow by a loss or a year between simulating a call and running it.
  * This is room for that. What is not used costs next to nothing. */
 const SPARE = { instructions: 1_000_000, writeBytes: 500, fee: 100_000 };

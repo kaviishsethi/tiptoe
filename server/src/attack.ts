@@ -1,6 +1,7 @@
 import {
   Address,
   Contract,
+  Operation,
   SorobanDataBuilder,
   StrKey,
   inspectAuthEntry,
@@ -8,6 +9,7 @@ import {
   rpc,
   scValToNative,
   xdr,
+  type AuthEntryInfo,
 } from '@stellar/stellar-sdk';
 import {
   ASSETS,
@@ -36,6 +38,7 @@ import {
   type World,
 } from '@tiptoe/sdk/internal';
 import type { ServerAccount } from './account.ts';
+import type { Agent } from './agent.ts';
 import { parentOperation } from './relay.ts';
 
 /** Room for any single vault call; what is not used is refunded. */
@@ -52,9 +55,9 @@ type Trade = { market: string; sell: number; buy: number; amount: bigint };
 
 /** Uses the agent's real key, as a thief would, on a demo fund. Every refusal reported is
  * the vault's own, from a failed transaction anyone can look up. */
-export function attack(agent: ServerAccount, place: Place, kind: AttackKind): Promise<AttackResult> {
+export function attack(agent: Agent, place: Place, kind: AttackKind): Promise<AttackResult> {
   const { world, fund } = place;
-  return agent.exclusive(async () => {
+  return agent.payer.exclusive(async () => {
     const state = await readFund(place);
     if (!state.demo) throw new TiptoeError('unknown', 'Break-ins only work on demo funds.');
     if (state.agent !== agent.address) {
@@ -65,7 +68,8 @@ export function attack(agent: ServerAccount, place: Place, kind: AttackKind): Pr
     if (!worth[richest]) throw new TiptoeError('not-enough-money', 'Put some money in the fund first.');
 
     const refused = async (method: string, args: object, tried: string): Promise<AttackResult> => {
-      const { tx, refusal } = await force(agent, state, place, method, args);
+      const approval = await agent.approve(vaultCall(world, method, args));
+      const { tx, refusal } = await force(agent.payer, state, place, method, args, approval);
       return refusal
         ? { kind, blocked: true, text: `${tried} ${refusal.message}`, error: refusal.refusal, tx }
         : { kind, blocked: false, text: `${tried} It went through.`, error: '', tx };
@@ -78,7 +82,7 @@ export function attack(agent: ServerAccount, place: Place, kind: AttackKind): Pr
         return refused(
           'withdraw',
           { fund, to: agent.address },
-          'The stolen key asked for all the money. Only the parent’s quantum-safe key can take money out.',
+          'The stolen key asked for all the money. Only the parent’s key can take money out.',
         );
       case 'bad-price': {
         const buy = richest === 0 ? 1 : 0;
@@ -147,7 +151,7 @@ export function earlyApproval(
 /** Burns the fund in trading costs with the burglar contract until the vault says stop,
  * then tries once more on its own so the refusal has a transaction to point to. */
 async function churn(
-  agent: ServerAccount,
+  agent: Agent,
   place: Place,
   rebalance: (trade: Trade, tried: string) => Promise<AttackResult>,
 ): Promise<AttackResult> {
@@ -173,9 +177,10 @@ async function churn(
       stopped = false;
       continue;
     }
-    const { returned } = await agent.sendNow(
-      new Contract(deployments.burglar).call(
-        'churn',
+    const call = new xdr.InvokeContractArgs({
+      contractAddress: new Address(deployments.burglar).toScAddress(),
+      functionName: 'churn',
+      args: [
         new Address(agent.address).toScVal(),
         new Address(world.vault).toScVal(),
         nativeToScVal(fund, { type: 'u64' }),
@@ -185,7 +190,17 @@ async function churn(
         nativeToScVal(trade.amount, { type: 'i128' }),
         nativeToScVal(trade.back, { type: 'i128' }),
         nativeToScVal(CHURN_TRADES, { type: 'u32' }),
-      ),
+      ],
+    });
+    // One signature covers the burglar and every trade it will make.
+    const there = { fund, market, sell: trade.sell, buy: trade.buy, amount: trade.amount, min_out: 0n };
+    const back = { ...there, sell: trade.buy, buy: trade.sell, amount: trade.back };
+    const covered = Array.from({ length: CHURN_TRADES }, (_, i) => vaultCall(world, 'rebalance', i % 2 ? back : there));
+    const { returned } = await agent.payer.sendNow(
+      Operation.invokeHostFunction({
+        func: xdr.HostFunction.hostFunctionTypeInvokeContract(call),
+        auth: [await agent.approve(call, covered)],
+      }),
     );
     const done: number = scValToNative(returned!);
     trades += done;
@@ -247,11 +262,12 @@ export async function force(
   place: Place,
   method: string,
   args: object,
-  auth = payerApproves(vaultCall(place.world, method, args)),
+  auth: xdr.SorobanAuthorizationEntry,
 ): Promise<{ tx: TxResult; refusal?: Refusal }> {
   const { world } = place;
+  const signer = inspectAuthEntry(auth);
   const resources = new SorobanDataBuilder()
-    .setFootprint(await readKeys(payer.address, state, world), writeKeys(place, auth))
+    .setFootprint(await readKeys(payer.address, [state.parent, signer.address!], world), writeKeys(place, signer))
     .setResources(DOOMED.instructions, DOOMED.readBytes, DOOMED.writeBytes)
     .setResourceFee(DOOMED.fee)
     .build();
@@ -267,15 +283,6 @@ export async function force(
   }
   return { tx: receipt, refusal: ledgerRefusal(done.diagnosticEventsXdr ?? []) };
 }
-
-const payerApproves = (call: xdr.InvokeContractArgs) =>
-  new xdr.SorobanAuthorizationEntry({
-    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
-    rootInvocation: new xdr.SorobanAuthorizedInvocation({
-      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call),
-      subInvocations: [],
-    }),
-  });
 
 /** The error the vault ended with, from the failed transaction's own record. */
 function ledgerRefusal(events: xdr.DiagnosticEvent[]): Refusal {
@@ -298,7 +305,7 @@ function ledgerRefusal(events: xdr.DiagnosticEvent[]): Refusal {
 const named = (name: string, value: xdr.ScVal) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), value]);
 const instance = (contractId: string) => new Contract(contractId).getFootprint();
 
-async function readKeys(payer: string, state: ChainFund, world: World): Promise<xdr.LedgerKey[]> {
+async function readKeys(payer: string, accounts: string[], world: World): Promise<xdr.LedgerKey[]> {
   const { vault, prices, markets, tokens } = world;
   // Whatever the price feed reads to answer, such as Reflector for live gold.
   const gold = new Contract(prices).call('quote', nativeToScVal(3, { type: 'u32' }));
@@ -306,7 +313,7 @@ async function readKeys(payer: string, state: ChainFund, world: World): Promise<
   if (rpc.Api.isSimulationError(quoted)) throw toTiptoeError(quoted.error);
   const keys = [
     ...quoted.transactionData.getReadOnly(),
-    ...[vault, state.parent, ...Object.values(markets), ...Object.values(tokens)].map(instance),
+    ...[vault, ...accounts, ...Object.values(markets), ...Object.values(tokens)].map(instance),
     ...Object.values(deployments.code).map((hash) =>
       xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(hash, 'hex') })),
     ),
@@ -314,7 +321,7 @@ async function readKeys(payer: string, state: ChainFund, world: World): Promise<
   return [...new Map(keys.map((key) => [key.toXdr('base64'), key])).values()];
 }
 
-function writeKeys({ world, fund }: Place, auth: xdr.SorobanAuthorizationEntry): xdr.LedgerKey[] {
+function writeKeys({ world, fund }: Place, { address, nonce }: AuthEntryInfo): xdr.LedgerKey[] {
   const { vault, markets, tokens } = world;
   const { persistent, temporary } = xdr.ContractDataDurability;
   const entry = (contractId: string, key: xdr.ScVal, durability = persistent) =>
@@ -328,11 +335,7 @@ function writeKeys({ world, fund }: Place, auth: xdr.SorobanAuthorizationEntry):
   const balances = [vault, ...Object.values(markets)].flatMap((owner) =>
     Object.values(tokens).map((token) => entry(token, named('Balance', new Address(owner).toScVal()))),
   );
-  // An account that signs separately also uses up a one-time number.
-  const { address, nonce } = inspectAuthEntry(auth);
-  const once =
-    address && nonce !== null
-      ? [entry(address, xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce })), temporary)]
-      : [];
-  return [entry(vault, named('Fund', nativeToScVal(fund, { type: 'u64' }))), ...balances, ...once];
+  // Each signature uses up a one-time number.
+  const once = entry(address!, xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce: nonce! })), temporary);
+  return [entry(vault, named('Fund', nativeToScVal(fund, { type: 'u64' }))), ...balances, once];
 }

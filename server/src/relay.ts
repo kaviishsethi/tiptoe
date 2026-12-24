@@ -2,7 +2,7 @@ import { Address, Operation, inspectAuthEntry, xdr } from '@stellar/stellar-sdk'
 import { TiptoeError, WORLDS } from '@tiptoe/sdk/internal';
 import type { ServerAccount } from './account.ts';
 
-/** The calls a parent makes. Givers pay their own way, and the agent has its own account. */
+/** The calls a parent makes. Givers pay their own way, and the agent pays from its own account. */
 const PARENT_CALLS = new Set(['create_fund', 'set_plan', 'set_agent', 'withdraw']);
 
 const refuse = () => new TiptoeError('unknown', 'This server only passes on signed Tiptoe calls.');

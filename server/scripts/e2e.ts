@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Address, Keypair, scValToNative } from '@stellar/stellar-sdk';
-import { createBurnerGiver, createClient, createParentKey } from '@tiptoe/sdk';
+import { createBurnerGiver, createClient, createQuantumKey } from '@tiptoe/sdk';
 import {
   DEMO_YEAR,
   TiptoeError,
@@ -35,8 +35,8 @@ const step = (title: string, detail: string, tx?: TxResult) =>
 
 try {
   const client = createClient({ serverUrl });
-  const key = createParentKey(randomBytes(32));
-  const stranger = createParentKey(randomBytes(32));
+  const key = createQuantumKey(randomBytes(32));
+  const stranger = createQuantumKey(randomBytes(32));
   const giver = createBurnerGiver();
 
   const draft = await client.draftPlan({

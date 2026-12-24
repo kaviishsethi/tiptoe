@@ -28,7 +28,7 @@ npm run dev     # then open http://localhost:5173
 
 | Do this | See this |
 |---|---|
-| 1. Choose **Try a demo fund**, then **Make Mia's fund** | A fund opens on testnet, approved by a quantum-safe key made in your browser. One minute counts as a year, and the page tells you which real years Mia's fund will live through |
+| 1. Choose **Try a demo fund**, then **Make Mia's fund** | A fund opens on testnet, approved by a quantum-safe key made in your browser. The AI has one of its own. One minute counts as a year, and the page tells you which real years Mia's fund will live through |
 | 2. Wait a few seconds | The first $500 moves from cash into bills, stocks and gold, with a link to each trade. Then the value starts to move as those years are replayed, up or down |
 | 3. Point at the line, then open **Future** | What the fund was worth at any moment, then what it could be worth at 18 if the years ahead went like a bad, a typical or a good run of real years since 1928 |
 | 4. Back on **Fund**, ask for the money early, with your own key and then with someone else's | The contract answers `Locked` to yours and `Unauthorized` to the other, each a failed transaction you can open |
@@ -60,7 +60,7 @@ The vault reaches its exchange and its prices through [two small interfaces](con
 
 ## How Stellar is used
 
-- **Quantum-safe signatures (protocol 30, CAP-0087).** Each fund is owned by a [contract account](contracts/parent/src/lib.rs) that checks an ML-DSA-65 signature with the network's own `ml_dsa_65_verify`. This money may sit for 18 years, longer than today's usual signatures can be counted on.
+- **Quantum-safe signatures (protocol 30, CAP-0087).** The vault has no key of its own. The two it obeys, the parent's and the AI's, each have a [contract account](contracts/parent/src/lib.rs) that checks an ML-DSA-65 signature with the network's own `ml_dsa_65_verify`. This money may sit for 18 years, longer than today's usual signatures can be counted on.
 - **Smart contracts as the rulebook.** The [vault](contracts/vault/src/lib.rs) has no admin and no upgrade. It checks every trade against the plan, a price feed and a yearly loss limit.
 - **Real-world assets.** Funds hold test versions of a treasury bill fund, a stock index and gold.
 - **Reflector** supplies the live gold price.
@@ -79,7 +79,7 @@ Everyday trades are made with the same limited key but by [fixed rules](server/s
 
 - It can't protect against falling markets, or against badly timed trades inside the plan.
 - A demo fund shows one stretch of the past, smoothed inside each year. It is not a forecast. New ones start between 1946 and 1995, so none lives through 1929 and only a long one can reach 2008. The **Future** estimate and the worst year shown with a plan do count those.
-- Family transactions and network fees still use Stellar's usual signatures. The quantum-safe part is control of the fund: its plan, its AI and its withdrawals.
+- Family transactions and network fees still use Stellar's usual signatures. So do the test tokens and the network itself. The quantum-safe part is control of the fund: its plan, its trades and its withdrawals. Once paid out, the money is in whatever account the parent chose.
 - If a parent loses both the browser key and the 24 recovery words, nobody can open the fund.
 - The chain keeps what was put in but not past values, so the server records those while it runs. The line has gaps for any time it was off.
 - Stellar allowances last about 180 days, so monthly givers must renew.
