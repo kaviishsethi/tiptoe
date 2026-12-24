@@ -1,6 +1,5 @@
 import { Address, nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
 import {
-  TiptoeError,
   deployments,
   readPrices,
   readVault,
@@ -86,8 +85,7 @@ export class Keeper {
 
 /** Another keeper may get to a gift first, and the network has off moments. Neither should
  * stop the rest, and the next look tries again. */
-const report = (error: unknown) =>
-  console.warn('keeper:', error instanceof TiptoeError ? error.message : error);
+const report = (error: { message?: string }) => console.warn('keeper:', error.message ?? error);
 
 const u64 = (value: number | bigint) => nativeToScVal(value, { type: 'u64' });
 

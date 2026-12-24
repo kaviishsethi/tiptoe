@@ -221,7 +221,7 @@ impl World {
                 address: account.into(),
                 nonce: self.nonce.get(),
                 signature_expiration_ledger: expires,
-                signature: (&signature.to_val()).try_into_val(env).unwrap(),
+                signature: signature.to_val().try_into_val(env).unwrap(),
             }),
             root_invocation: invocation,
         }]);

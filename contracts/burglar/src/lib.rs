@@ -2,6 +2,8 @@
 //! fast as one transaction allows, to burn it away in trading costs. Tiptoe runs it
 //! against demo funds, to show where the vault stops it.
 #![no_std]
+// A contract call has nowhere else to put what it needs to know.
+#![allow(clippy::too_many_arguments)]
 
 use soroban_sdk::{contract, contractclient, contractimpl, Address, Env};
 use tiptoe_interfaces::Asset;

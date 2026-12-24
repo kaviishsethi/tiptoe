@@ -15,21 +15,23 @@ None has an admin upgrade or a way to change rules without the parent's key.
 **`parent`**: a contract account holding one ML-DSA-65 public key, checked in `__check_auth` with `env.crypto().ml_dsa_65_verify` and context `tiptoe-v1`. `rotate(new_key)` requires its own auth. Soroban's own auth entries give replay protection, nonce and expiry; do not invent a signing scheme.
 
 **`vault`**: holds every fund, keyed by id.
-- `create_fund(parent_key, agent, unlock, plan) -> id` deploys a `parent` account from a pinned wasm hash, so the owner is always quantum-safe. Plan approval at creation needs a signature from that same key.
+- `create_fund(parent_key, agent, unlock, demo, plan) -> id` deploys a `parent` account from a pinned wasm hash, so the owner is always quantum-safe. Plan approval at creation needs a signature from that same key. A key that already has an account reuses it. The unlock date is at most 30 fund years away; a plan has at most 10 stages and a loss cap of at most 5%.
 - `deposit(from, fund, amount)`: anyone, in test dollars. Appends to the fund's yearly contribution marks (chart data must be readable from storage, not events).
-- `start_monthly(from, fund, amount, period)`, `stop_monthly(id)`, `collect(id)`: token allowance based. `collect` is callable by anyone, only when due, takes exactly the agreed amount, and skips a period when the giver is short: no catch-up, no debt.
-- `rebalance(fund, sell, buy, amount, min_out)`: agent only.
-- `set_plan`, `set_agent` (including none), `withdraw(fund, to)`: parent account only. `withdraw` fails before `unlock`. The unlock date never changes.
+- `start_monthly(from, fund, amount, expires) -> index`, `stop_monthly(fund, index)`, `collect(fund, index)`: token allowance based. A month is a twelfth of the fund's year and the first gift is due at once. `collect` is callable by anyone, only when due, takes exactly the agreed amount, and skips a month when the giver is short: no catch-up, no debt. Stellar lets an allowance last about 180 days, so a giver has to start again after that.
+- `rebalance(fund, market, sell, buy, amount, min_out)`: agent only, on one of the markets fixed at deployment.
+- `set_plan`, `set_agent` (including none), `withdraw(fund, to)`: parent account only. `withdraw` fails before `unlock` and sends each asset as it is, so it needs no price and no market. The unlock date never changes, and a fund takes no deposits after it.
 
 Rules on every rebalance:
 1. Assets are only the approved set: cash, stocks, bills, gold.
 2. The result is inside the current plan stage's ranges, or no weight moved further from its range (a market move may have pushed it out).
 3. Execution is within 1% of a fresh oracle price; a stale price stops trading.
-4. Value lost to execution is added to a rolling 365-day total made of dated buckets. Over the plan's cap, trading stops until old buckets expire.
+4. Value lost to execution, as a share of the fund at that moment, is added to a rolling total of one fund year made of monthly buckets. Over the plan's cap, trading stops until old buckets expire. A bucket counts until all of it is over a year old. Shares, not dollars, so new deposits make no room for more losses.
 
-**`market`**: a test exchange and test asset faucet, priced from the oracle with a small spread. The vault talks to it through a small trait so a real venue can replace it.
+**`market`**: a test exchange and test asset faucet, priced from the oracle with a small spread. The vault talks to it through a small trait so a real venue can replace it. Three are deployed: fair (0.1%), costly (0.9%, just inside rule 3) and unfair (5%). The last two are there to be attacked with.
 
-**Prices**: use a live testnet feed (Reflector, RedStone, Pyth or Chainlink) for each asset where one exists; check the feed's contract, decimals, cadence and staleness first. Anything else is a posted price labelled `simulated` all the way to the UI.
+**`burglar`**: what a thief with the agent's key might deploy. It makes many trades in one transaction, to burn a demo fund in trading costs.
+
+**Prices**: use a live testnet feed (Reflector, RedStone, Pyth or Chainlink) for each asset where one exists; check the feed's contract, decimals, cadence and staleness first. Anything else is labelled `simulated` all the way to the UI. Gold is live, from Reflector. No testnet feed was found for a stock index or treasury bills, so the `prices` contract works those out from the ledger's clock: stocks move between $95 and $105 every 30 minutes, bills grow 4% a year. Nobody posts them, so there is no key to steal.
 
 ## SDK (`packages/sdk`)
 `src/types.ts` is the contract between the two halves. Backend implements `createClient`; the web app imports nothing else about chain or server.
@@ -38,11 +40,11 @@ Rules on every rebalance:
 - `POST /api/plan`: the family's words to a plan. The model picks the mix and writes the explanation. **Code** computes the monthly amount and the bad-year figure and rejects any plan the contract would reject. With no API key it returns a rule-based starter plan with `source: "starter"`, never passed off as AI.
 - Relay: pays fees for allowlisted calls to our contracts only.
 - Faucet: funds a test account and gives it test dollars, rate limited.
-- Keeper: collects due monthly gifts, posts simulated prices, runs the agent.
+- Keeper: collects due monthly gifts and runs the agent.
 - `attack`: uses the real agent key against **demo funds only**, and returns the contract's real refusal.
 
 ## Demo funds
-Chain time cannot be skipped, so a demo fund uses one minute per year and is always labelled as sped up.
+Chain time cannot be skipped, so a demo fund uses one minute per year and is always labelled as sped up. It is stored in the fund when it opens and never changes. A year is a minute or 365.25 days; there is no other length.
 
 ## Privacy
 A child's name or birth date never goes on chain, to the server or into logs. Names live in the browser and in the share link's `#fragment`. The plan request sends age and free text only; the UI asks people not to include names.

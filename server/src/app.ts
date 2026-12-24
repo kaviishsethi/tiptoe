@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { TiptoeError, type Activity, type AttackKind } from '@tiptoe/sdk/internal';
+import { TiptoeError, safely, type Activity, type AttackKind } from '@tiptoe/sdk/internal';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
@@ -38,6 +38,8 @@ export function createApp({ agent, relayer, claude }: Services) {
 
   app.use(cors({ origin: WEB }));
   app.use(bodyLimit({ maxSize: MAX_BODY, onError: () => fail(new TiptoeError('unknown', 'That is too large.')) }));
+  // The network's client can throw plain objects, which Hono would not pass to onError.
+  app.use((_, next) => safely(next));
   app.onError((error) => {
     if (error instanceof TiptoeError) return fail(error);
     console.error(error);

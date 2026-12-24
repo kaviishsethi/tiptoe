@@ -52,7 +52,12 @@ export function build(source: Account, operation: xdr.Operation, resources?: xdr
 }
 
 async function simulate(tx: Transaction) {
-  const result = await server.simulateTransaction(tx);
+  // The public server turns requests away when it is busy. Simulating changes nothing,
+  // so asking once more is safe.
+  const result = await server.simulateTransaction(tx).catch(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    return server.simulateTransaction(tx);
+  });
   if (rpc.Api.isSimulationError(result)) throw toTiptoeError(result.error);
   return result;
 }
