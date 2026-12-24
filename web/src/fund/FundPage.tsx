@@ -11,7 +11,7 @@ import { ParentFund } from './ParentFund.tsx';
 
 export function FundPage({ id }: { id: string }) {
   const [record, setRecord] = useState<FundRecord>(() => loadFund(id) ?? { id, name: '' });
-  const { fund, activity, error, refresh } = useFund(id);
+  const { fund, error, activity, activityError, refresh } = useFund(id);
   const [done, setDone] = useState<{ text: string; tx?: TxResult } | null>(null);
 
   useEffect(() => {
@@ -46,6 +46,7 @@ export function FundPage({ id }: { id: string }) {
   const view: FundView = {
     fund,
     activity,
+    activityError,
     record,
     remember: (changes) => setRecord(saveFund({ ...changes, id })),
     refresh,

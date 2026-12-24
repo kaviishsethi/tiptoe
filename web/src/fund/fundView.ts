@@ -6,6 +6,7 @@ import { yearsSince } from '../lib/time.ts';
 export interface FundView {
   fund: Fund;
   activity: Activity[];
+  activityError: string | null;
   record: FundRecord;
   /** Changes what this browser remembers about the fund. */
   remember: (changes: Partial<FundRecord>) => void;

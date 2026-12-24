@@ -6,9 +6,11 @@ import { errorMessage } from './useAction.ts';
 
 export interface LiveFund {
   fund: Fund | null;
-  activity: Activity[];
-  /** Set when the latest read failed. The last good figures stay on screen. */
+  /** Set when the latest read of the fund failed. The last good figures stay on screen. */
   error: string | null;
+  activity: Activity[];
+  /** The same for its history, which comes from another place and can fail alone. */
+  activityError: string | null;
   refresh: () => Promise<void>;
 }
 
@@ -17,15 +19,20 @@ export function useFund(id: string): LiveFund {
   const [fund, setFund] = useState<Fund | null>(null);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [activityError, setActivityError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
-      // In this order the figures still show when only the history can't be read.
       setFund(await client.getFund(id));
-      setActivity(await client.getActivity(id));
       setError(null);
     } catch (reason) {
       setError(errorMessage(reason));
+    }
+    try {
+      setActivity(await client.getActivity(id));
+      setActivityError(null);
+    } catch (reason) {
+      setActivityError(errorMessage(reason));
     }
   }, [id]);
 
@@ -40,5 +47,5 @@ export function useFund(id: string): LiveFund {
     return () => clearInterval(timer);
   }, [refresh, pause]);
 
-  return { fund, activity, error, refresh };
+  return { fund, error, activity, activityError, refresh };
 }

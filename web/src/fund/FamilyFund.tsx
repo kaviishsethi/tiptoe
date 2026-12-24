@@ -30,7 +30,7 @@ export function FamilyFund({ view }: { view: FundView }) {
         <Holdings fund={view.fund} />
         <MonthlyPanel view={view} onAdd={() => setAdding(true)} />
       </div>
-      <Activity activity={view.activity} />
+      <Activity activity={view.activity} error={view.activityError} />
       <UseRecoveryCode onCode={(code) => view.remember({ code })} />
       <AddMoney view={view} open={adding} onOpenChange={setAdding} />
     </>

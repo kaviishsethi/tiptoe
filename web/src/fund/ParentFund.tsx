@@ -42,7 +42,7 @@ export function ParentFund({ view }: { view: FundView }) {
         <MonthlyPanel view={view} onAdd={() => setOpen('add')} />
         {!isOpen && <OpenFund view={view} />}
       </div>
-      <Activity activity={view.activity} />
+      <Activity activity={view.activity} error={view.activityError} />
       <AddMoney view={view} {...dialog('add')} />
       <Invite record={view.record} {...dialog('invite')} />
     </>
