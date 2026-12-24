@@ -21,6 +21,10 @@ export const server = new rpc.Server('https://soroban-testnet.stellar.org');
 const MAX_FEE = 50_000_000;
 const TIMEOUT_SECONDS = 60;
 
+/** A fund's record can grow by a loss or a year between simulating a call and running it.
+ * This is room for that. What is not used costs next to nothing. */
+const SPARE = { instructions: 1_000_000, writeBytes: 500, fee: 100_000 };
+
 /** Reads need a source account in the envelope, but it is never looked up or charged. */
 const NOBODY = StrKey.encodeEd25519PublicKey(new Uint8Array(32));
 
@@ -60,6 +64,18 @@ export async function read(contractId: string, method: string, ...args: xdr.ScVa
   return result!.retval;
 }
 
+function withRoom(simulated: rpc.Api.SimulateTransactionSuccessResponse) {
+  const { resources, resourceFee } = simulated.transactionData.build();
+  simulated.transactionData
+    .setResources(
+      resources.instructions + SPARE.instructions,
+      resources.diskReadBytes,
+      resources.writeBytes + SPARE.writeBytes,
+    )
+    .setResourceFee(resourceFee + BigInt(SPARE.fee));
+  return simulated;
+}
+
 /** Prepares, signs, sends and waits. Throws a TiptoeError unless it succeeded. */
 export async function submit(
   source: string,
@@ -68,21 +84,34 @@ export async function submit(
   { resources, maxFee = MAX_FEE }: { resources?: xdr.SorobanTransactionData; maxFee?: number } = {},
 ): Promise<TxResult & { returned?: xdr.ScVal }> {
   const tx = build(await server.getAccount(source), operation, resources);
-  const prepared = rpc.assembleTransaction(tx, await simulate(tx)).build();
+  const prepared = rpc.assembleTransaction(tx, withRoom(await simulate(tx))).build();
   if (Number(prepared.fee) > maxFee) {
     throw new TiptoeError('network', 'Network fees are unusually high. Try again later.');
   }
   return send((await sign(prepared)) ?? prepared);
 }
 
-async function send(tx: Transaction) {
+export async function send(tx: Transaction) {
   const sent = await server.sendTransaction(tx);
   if (sent.status !== 'PENDING') {
     throw new TiptoeError('network', `The network did not take the transaction (${sent.status}).`);
   }
-  const done = await server.pollTransaction(sent.hash, { attempts: TIMEOUT_SECONDS });
-  if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-    throw new TiptoeError('network', `Transaction ${sent.hash} did not go through (${done.status}).`);
+  return confirm(sent.hash);
+}
+
+/** The transaction is in a ledger, and it changed nothing. */
+export class FailedOnLedger extends TiptoeError {
+  constructor(txHash: string) {
+    super('network', `The network could not complete transaction ${txHash}. Nothing has changed. Please try again.`);
   }
-  return { txHash: sent.hash, url: txUrl(sent.hash), returned: done.returnValue };
+}
+
+/** Waits for a transaction to be in a ledger. */
+export async function confirm(txHash: string): Promise<TxResult & { returned?: xdr.ScVal }> {
+  const done = await server.pollTransaction(txHash, { attempts: TIMEOUT_SECONDS });
+  if (done.status === rpc.Api.GetTransactionStatus.FAILED) throw new FailedOnLedger(txHash);
+  if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
+    throw new TiptoeError('network', `The network has not confirmed transaction ${txHash} yet.`);
+  }
+  return { txHash, url: txUrl(txHash), returned: done.returnValue };
 }

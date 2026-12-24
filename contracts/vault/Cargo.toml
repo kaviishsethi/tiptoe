@@ -16,6 +16,7 @@ tiptoe-interfaces = { workspace = true }
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
 ml-dsa = { version = "0.1.3", default-features = false, features = ["alloc"] }
+tiptoe-burglar = { path = "../burglar" }
 tiptoe-market = { path = "../market" }
 tiptoe-parent = { path = "../parent" }
 tiptoe-prices = { path = "../prices" }

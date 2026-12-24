@@ -7,6 +7,7 @@ use soroban_sdk::{
     testutils::{Address as _, Ledger},
     vec, Address, IntoVal, Vec,
 };
+use tiptoe_burglar::{Burglar, BurglarClient};
 use tiptoe_interfaces::Asset::{Bills, Cash, Gold, Stocks};
 use tiptoe_vault::{Plan, Stage, VaultError as E, DEMO_YEAR, MAX_STAGES, YEAR};
 
@@ -404,6 +405,26 @@ fn churning_stops_at_the_cap() {
     w.trade(fund, Cash, Stocks, 780).unwrap();
     let before = w.value(fund);
     assert!(churn(&w, fund) > 3);
+    assert!(w.vault.loss_used(&fund) <= 20_000);
+    assert!(w.value(fund) * 100 >= before * 98);
+}
+
+#[test]
+fn a_burglar_contract_runs_into_the_same_cap() {
+    let w = World::new();
+    let fund = w.open(&key(1), 5, false);
+    w.deposit(fund, 1_000);
+    w.trade(fund, Cash, Stocks, 780).unwrap();
+    let before = w.value(fund);
+
+    let burglar = BurglarClient::new(&w.env, &w.env.register(Burglar, ()));
+    let vault = &w.vault.address;
+    let (shares, dollars) = (3 * DOLLAR, 290 * DOLLAR);
+    let trades = burglar
+        .mock_all_auths()
+        .churn(&w.agent, vault, &fund, &w.costly, &Stocks, &Cash, &shares, &dollars, &50);
+    w.env.set_auths(&[]);
+    assert!((3..50).contains(&trades));
     assert!(w.vault.loss_used(&fund) <= 20_000);
     assert!(w.value(fund) * 100 >= before * 98);
 }

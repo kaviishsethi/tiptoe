@@ -16,7 +16,7 @@ import {
   nativeToScVal,
   xdr,
 } from '@stellar/stellar-sdk';
-import { contractAddress, server, submit } from '@tiptoe/sdk/chain';
+import { contractAddress, server, submit } from '@tiptoe/sdk/internal';
 
 /** Reflector's testnet exchange rate feed, from developers.stellar.org/docs/data/oracles. */
 const REFLECTOR_FX = 'CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W';
@@ -70,6 +70,7 @@ const tokenWasm = await upload('token');
 const pricesWasm = await upload('prices');
 const marketWasm = await upload('market');
 const vaultWasm = await upload('vault');
+const burglarWasm = await upload('burglar');
 
 // The tokens must name the markets that may mint them, and the markets the tokens they
 // trade, so the market addresses are worked out before either exists.
@@ -93,13 +94,14 @@ for (const [name, spread] of Object.entries(SPREADS)) {
 const spec = contract.Spec.fromWasm(wasm('vault'));
 const setup = { parent_wasm: parentWasm, prices, markets: Object.values(markets), tokens };
 const vault = await create(vaultWasm, spec.funcArgsToScVals('__constructor', { setup }));
+const burglar = await create(burglarWasm, []);
 
 // Keeps the shared code and contracts live for about 180 days, the longest Stellar allows.
 // After that it is archived, and the next transaction to use it pays to restore it.
-const code = [parentWasm, tokenWasm, pricesWasm, marketWasm, vaultWasm].map((wasmHash) =>
+const code = [parentWasm, tokenWasm, pricesWasm, marketWasm, vaultWasm, burglarWasm].map((wasmHash) =>
   xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: wasmHash })),
 );
-const shared = [vault, prices, ...Object.values(markets), ...tokens].map((id) =>
+const shared = [vault, prices, burglar, ...Object.values(markets), ...tokens].map((id) =>
   new Contract(id).getFootprint(),
 );
 await send(Operation.extendFootprintTtl({ extendTo: MAX_LEDGERS }), {
@@ -112,10 +114,11 @@ const hex = (wasmHash: Uint8Array) => Buffer.from(wasmHash).toString('hex');
 const deployments = {
   vault,
   prices,
+  burglar,
   markets,
   tokens: { cash, stocks, bills, gold },
   /** sha256 of each contract's code, to compare with a local build. */
-  code: { vault: hex(vaultWasm), parent: hex(parentWasm), market: hex(marketWasm), prices: hex(pricesWasm), token: hex(tokenWasm) },
+  code: { vault: hex(vaultWasm), parent: hex(parentWasm), market: hex(marketWasm), prices: hex(pricesWasm), token: hex(tokenWasm), burglar: hex(burglarWasm) },
 };
 copyFileSync(wasmPath('parent'), `${root}contracts/vault/tests/parent.wasm`);
 writeFileSync(

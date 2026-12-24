@@ -1,0 +1,101 @@
+import type Anthropic from '@anthropic-ai/sdk';
+import { TiptoeError, type Activity, type AttackKind } from '@tiptoe/sdk/internal';
+import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { cors } from 'hono/cors';
+import { z } from 'zod';
+import type { ServerAccount } from './account.ts';
+import type { Agent } from './agent.ts';
+import { attack } from './attack.ts';
+import { faucet } from './faucet.ts';
+import { limiter } from './limit.ts';
+import { PlanRequestBody, draftPlan } from './planner/index.ts';
+import { relay } from './relay.ts';
+
+const WEB = 'http://localhost:5173';
+/** A new fund, with its key and signature, is about 15 kB. */
+const MAX_BODY = 32 * 1024;
+/** Failed attempts kept to show in the activity list. They are lost on restart; the
+ * transactions themselves are on the ledger for good. */
+const MAX_BLOCKED = 500;
+
+const STATUS = { 'not-found': 404, 'rate-limited': 429, network: 502 } as Record<string, 404 | 429 | 502>;
+
+const RelayBody = z.object({ call: z.string(), auth: z.string() });
+const FaucetBody = z.object({ address: z.string() });
+const AttackBody = z.object({ kind: z.enum(['withdraw', 'break-plan', 'bad-price', 'churn'] satisfies AttackKind[]) });
+
+export interface Services {
+  agent: Agent;
+  relayer: ServerAccount;
+  /** Null when there is no API key. */
+  claude: Pick<Anthropic, 'messages'> | null;
+}
+
+export function createApp({ agent, relayer, claude }: Services) {
+  const app = new Hono();
+  const blocked: { fund: bigint; activity: Activity }[] = [];
+
+  app.use(cors({ origin: WEB }));
+  app.use(bodyLimit({ maxSize: MAX_BODY, onError: () => fail(new TiptoeError('unknown', 'That is too large.')) }));
+  app.onError((error) => {
+    if (error instanceof TiptoeError) return fail(error);
+    console.error(error);
+    return fail(new TiptoeError('network', 'Something went wrong on the server. Please try again.'));
+  });
+  app.notFound(() => fail(new TiptoeError('not-found', 'There is nothing here.')));
+
+  app.get('/api/agent', (c) => c.json({ agent: agent.account.address }));
+
+  app.post('/api/plan', limiter(10), async (c) =>
+    c.json(await draftPlan(claude, await body(c, PlanRequestBody), Math.floor(Date.now() / 1000))),
+  );
+
+  app.post('/api/relay', limiter(20), async (c) => {
+    const { call, auth } = await body(c, RelayBody);
+    return c.json(await relay(relayer, call, auth));
+  });
+
+  app.post('/api/faucet', limiter(10), async (c) => {
+    const { address } = await body(c, FaucetBody);
+    await faucet(relayer, address);
+    return c.json({});
+  });
+
+  app.post('/api/funds/:id{\\d{1,18}}/agent', limiter(20), async (c) => c.json(await agent.run(fundOf(c))));
+
+  app.post('/api/funds/:id{\\d{1,18}}/attack', limiter(10), async (c) => {
+    const fund = fundOf(c);
+    const { kind } = await body(c, AttackBody);
+    const result = await attack(agent.account, fund, kind);
+    if (result.blocked && result.tx) {
+      const time = Math.floor(Date.now() / 1000);
+      blocked.push({ fund, activity: { kind: 'blocked', time, text: result.text, txHash: result.tx.txHash } });
+      if (blocked.length > MAX_BLOCKED) blocked.shift();
+    }
+    return c.json(result);
+  });
+
+  app.get('/api/funds/:id{\\d{1,18}}/blocked', (c) =>
+    c.json(blocked.filter(({ fund }) => fund === fundOf(c)).map(({ activity }) => activity)),
+  );
+
+  return app;
+}
+
+const fundOf = (c: Context) => BigInt(c.req.param('id')!);
+
+const fail = ({ code, message }: TiptoeError) => Response.json({ code, message }, { status: STATUS[code] ?? 400 });
+
+/** Reads and checks a JSON body. Its content never appears in an error or a log. */
+async function body<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
+  // Browsers send other types to any site without asking first, which would let a page
+  // the user happens to visit spend from this server.
+  if (!c.req.header('content-type')?.startsWith('application/json')) {
+    throw new TiptoeError('unknown', 'Send JSON.');
+  }
+  const parsed = schema.safeParse(await c.req.json().catch(() => undefined));
+  if (parsed.success) return parsed.data;
+  const { message, path } = parsed.error.issues[0]!;
+  throw new TiptoeError('unknown', path.length ? `Check ${path.join('.')}: ${message}` : message);
+}

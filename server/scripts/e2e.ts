@@ -1,0 +1,153 @@
+/**
+ * Tiptoe's whole promise on Stellar testnet, through the same client the web app uses.
+ * Every step checks its own result; the first one that is wrong stops the run.
+ */
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { Address, Keypair, scValToNative } from '@stellar/stellar-sdk';
+import { createBurnerGiver, createClient, createParentKey } from '@tiptoe/sdk';
+import {
+  DEMO_YEAR,
+  TiptoeError,
+  YEAR,
+  approve,
+  deployments,
+  read,
+  readFund,
+  txUrl,
+  type TxResult,
+} from '@tiptoe/sdk/internal';
+import { ServerAccount } from '../src/account.ts';
+import { force } from '../src/attack.ts';
+import { PORT, start } from '../src/start.ts';
+
+/** Long enough for every attack to land before the fund opens. */
+const DEMO_YEARS = 4;
+
+const serverUrl = `http://localhost:${PORT}`;
+const running = await fetch(`${serverUrl}/api/agent`).then(
+  ({ ok }) => ok,
+  () => false,
+);
+const stop = running ? () => {} : await start();
+
+const step = (title: string, detail: string, tx?: TxResult) =>
+  console.log(`\n${title}\n  ${detail}${tx ? `\n  ${tx.url}` : ''}`);
+
+try {
+  const client = createClient({ serverUrl });
+  const key = createParentKey(randomBytes(32));
+  const stranger = createParentKey(randomBytes(32));
+  const giver = createBurnerGiver();
+  const outsider = new ServerAccount(createBurnerGiver().secret);
+
+  const draft = await client.draftPlan({
+    words: 'For university. We worry about losing it.',
+    goal: '50000',
+    childAge: 18 - DEMO_YEARS,
+    unlockAge: 18,
+  });
+  step(
+    'Plan',
+    `${draft.source}: ${draft.plan.stages.length} stages, $${draft.monthly} a month, bad year -${draft.badYear}%.`,
+  );
+  await Promise.all([client.faucet(giver.address), client.faucet(outsider.address)]);
+
+  // The same plan on demo time, where a year lasts a minute.
+  const now = Math.floor(Date.now() / 1000);
+  const drafted = draft.plan.stages.at(-1)!.until - DEMO_YEARS * YEAR;
+  const unlock = now + DEMO_YEARS * DEMO_YEAR;
+  const stages = draft.plan.stages.map((stage) => ({
+    ...stage,
+    until: Math.round(now + ((stage.until - drafted) * DEMO_YEAR) / YEAR),
+  }));
+  const created = await client.createFund({ key, plan: { ...draft.plan, stages }, unlock, demo: true });
+  const { fundId } = created;
+  const fund = BigInt(fundId);
+  step(`Fund ${fundId} opened`, 'Its owner is a new account that only the parent’s ML-DSA-65 key controls.', created);
+
+  step('Gift', 'Family added $1,000.', await client.deposit({ fundId, amount: '1000', giver }));
+
+  const looked = await client.runAgent(fundId);
+  step('Agent', looked.text, looked.tx);
+  const { holdings } = await client.getFund(fundId);
+  step(
+    'Mix',
+    holdings.map(({ asset, share, priceSource }) => `${asset} ${share}% (${priceSource} price)`).join(', '),
+  );
+
+  for (const [kind, error] of [
+    ['withdraw', 'Unauthorized'],
+    ['bad-price', 'BadPrice'],
+    ['break-plan', 'OutsidePlan'],
+    ['churn', 'LossCap'],
+  ] as const) {
+    const result = await client.attack(fundId, kind);
+    step(`Stolen agent key: ${kind}`, `${result.text} [${result.error}]`, result.tx);
+    assert.equal(result.error, error);
+  }
+
+  const state = await readFund(fund);
+  const args = { fund, to: giver.address };
+  for (const [title, signer, error] of [
+    ['The right key, too early', key, 'Locked'],
+    ['Somebody else’s ML-DSA-65 key', stranger, 'Unauthorized'],
+  ] as const) {
+    const auth = await approve(signer, state.parent, 'withdraw', args);
+    const { tx, refusal } = await force(outsider, state, fund, 'withdraw', args, auth);
+    step(title, `${refusal?.message} [${refusal?.refusal}]`, tx);
+    assert.equal(refusal?.refusal, error);
+  }
+
+  const monthly = await client.startMonthly({ fundId, amount: '25', giver });
+  step('Monthly gift', 'Family promised $25 a month.', monthly);
+  const collected = async () =>
+    (await client.getActivity(fundId)).find(({ text }) => text.startsWith('The monthly'));
+  let gift = await collected();
+  while (!gift) {
+    await sleep(2_000);
+    gift = await collected();
+  }
+  step('Collected', gift.text, { txHash: gift.txHash, url: txUrl(gift.txHash) });
+  step(
+    'Monthly gift stopped',
+    'Family can stop at any time.',
+    await client.stopMonthly({ monthlyId: monthly.monthlyId, giver }),
+  );
+
+  const left = Math.max(0, unlock - Date.now() / 1000);
+  console.log(`\nWaiting ${Math.ceil(left)} s for the unlock date.`);
+  // The ledger's clock runs a few seconds behind.
+  await sleep(left * 1000 + 8_000);
+
+  const late = await client.attack(fundId, 'withdraw');
+  step('Unlocked: stolen agent key', `${late.text} [${late.error}]`, late.tx);
+  assert.equal(late.error, 'Unauthorized');
+
+  const to = Keypair.random().publicKey();
+  await assert.rejects(
+    client.withdraw({ fundId, to, key: stranger }),
+    (error) => error instanceof TiptoeError && error.code === 'wrong-key',
+  );
+  step('Unlocked: somebody else’s ML-DSA-65 key', 'Refused before it was sent.');
+
+  const [before, { units }] = await Promise.all([client.getFund(fundId), readFund(fund)]);
+  const withdrawn = await client.withdraw({ fundId, to, key });
+  step('Unlocked: the parent’s key', `Took out $${before.value}. Family had put in $${before.putIn}.`, withdrawn);
+  const arrived = await Promise.all(
+    Object.values(deployments.tokens).map(async (token): Promise<bigint> =>
+      scValToNative(await read(token, 'balance', new Address(to).toScVal())),
+    ),
+  );
+  assert.deepEqual(arrived, units);
+  assert.equal((await client.getFund(fundId)).value, '0.00');
+
+  console.log('\nActivity, as the web app shows it:');
+  for (const { kind, text } of (await client.getActivity(fundId)).reverse()) {
+    console.log(`  ${kind.padEnd(9)} ${text}`);
+  }
+  console.log('\nEvery step did what it should.');
+} finally {
+  stop();
+}
