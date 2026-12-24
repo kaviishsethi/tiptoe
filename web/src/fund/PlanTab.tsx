@@ -9,6 +9,7 @@ import { PlanSource } from '../ui/PlanNotes.tsx';
 import { AgentPanel } from './AgentPanel.tsx';
 import { ChangePlan } from './ChangePlan.tsx';
 import { ageAt, isOpen, type FundView } from './fundView.ts';
+import { UseRecoveryCode } from './UseRecoveryCode.tsx';
 
 /** What the parent approved, and the AI that keeps to it. */
 export function PlanTab({ view }: { view: FundView }) {
@@ -38,6 +39,7 @@ export function PlanTab({ view }: { view: FundView }) {
           <ExactLimits plan={fund.plan} ageAt={age} />
         </section>
         {canSteer && <AgentPanel view={view} />}
+        {!record.code && !isOpen(fund, at) && <UseRecoveryCode view={view} />}
       </aside>
       <ChangePlan view={view} open={changing} onOpenChange={setChanging} />
     </div>

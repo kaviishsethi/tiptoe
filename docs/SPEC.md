@@ -45,7 +45,7 @@ Rules on every rebalance:
 - Keeper: collects due monthly gifts, records what each fund is worth and runs the agent. A slow trade holds up neither of the others.
 - `GET /api/funds/:id/history`: those recorded values, oldest first. One text file per fund in `server/data/`, in a folder per vault, a point every five minutes (three seconds for a demo fund) and one whenever money comes in, each dated by the ledger's clock. The stock price swings every half hour, so hourly points would miss it.
 - `attack`: uses the real agent key against **demo funds only**, and returns the contract's real refusal.
-- `POST /api/funds/:id/early`: sends a withdrawal the parent's browser signed for a **demo fund that is still locked**, although it is bound to fail, so the refusal is on the ledger. The Safety tab uses it twice: with the parent's own key (`Locked`) and with a new ML-DSA-65 key (`Unauthorized`).
+- `POST /api/funds/:id/early`: sends a withdrawal the parent's browser signed for a **demo fund that is still locked**, although it is bound to fail, so the refusal is on the ledger. The Fund screen uses it twice: with the parent's own key (`Locked`) and with a new ML-DSA-65 key (`Unauthorized`).
 
 ## Growth
 - **Fund** draws recorded value against money put in. Gains never count money the family added.

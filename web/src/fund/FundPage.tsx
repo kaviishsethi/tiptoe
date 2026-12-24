@@ -14,9 +14,8 @@ import type { FundView } from './fundView.ts';
 import { FutureTab } from './FutureTab.tsx';
 import { OverviewTab } from './OverviewTab.tsx';
 import { PlanTab } from './PlanTab.tsx';
-import { SafetyTab } from './SafetyTab.tsx';
 
-const SCREENS = { overview: OverviewTab, future: FutureTab, plan: PlanTab, safety: SafetyTab };
+const SCREENS = { overview: OverviewTab, future: FutureTab, plan: PlanTab };
 
 export function FundPage({ id, tab: asked = 'overview' }: { id: string; tab?: string }) {
   const tab = TABS.find((name) => name === asked) as Tab | undefined;

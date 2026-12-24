@@ -16,7 +16,7 @@ export function StealPage({ id }: { id: string }) {
   const [results, setResults] = useState<Partial<Record<AttackKind, AttackResult>>>({});
   const [trying, setTrying] = useState<AttackKind | null>(null);
   const name = loadFund(id)?.name ?? '';
-  const back = `/fund/${encodeURIComponent(id)}/safety`;
+  const back = `/fund/${encodeURIComponent(id)}`;
 
   if (fund && !isDemo(fund)) {
     return (

@@ -1,10 +1,11 @@
-import { ownsFund, type Fund } from '@tiptoe/sdk';
+import { ownsFund } from '@tiptoe/sdk';
 import { useState, type FormEvent } from 'react';
 import { keyFromCode, parseRecoveryCode } from '../lib/recovery.ts';
 import { Dialog } from '../ui/Dialog.tsx';
+import type { FundView } from './fundView.ts';
 
 /** For a parent on a new browser: the 24 words bring the key back. */
-export function UseRecoveryCode({ fund, onCode }: { fund: Fund; onCode: (code: string) => void }) {
+export function UseRecoveryCode({ view, opened = false }: { view: FundView; opened?: boolean }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
   const [wrong, setWrong] = useState<string | null>(null);
@@ -13,15 +14,18 @@ export function UseRecoveryCode({ fund, onCode }: { fund: Fund; onCode: (code: s
     event.preventDefault();
     const code = parseRecoveryCode(typed);
     if (!code) setWrong('Those aren’t 24 words that belong together. Check the spelling and the order.');
-    else if (!ownsFund(keyFromCode(code), fund)) setWrong('Those words are a key, but not the one for this fund.');
-    else onCode(code);
+    else if (!ownsFund(keyFromCode(code), view.fund)) setWrong('Those words are a key, but not the one for this fund.');
+    else view.remember({ code });
   }
 
   return (
     <section className="card">
       <h2>Are you the parent?</h2>
       <p>
-        Your 24 words bring the key to this browser. Then you can change the plan here, and open the fund on its day.
+        Your 24 words bring the key to this browser.{' '}
+        {opened
+          ? 'Then you can take the money out.'
+          : 'Then you can change the plan here, and open the fund on its day.'}
       </p>
       <button type="button" className="button" onClick={() => setOpen(true)}>
         Use my 24 words

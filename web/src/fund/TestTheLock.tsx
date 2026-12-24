@@ -15,8 +15,8 @@ import type { FundView } from './fundView.ts';
 export function TestTheLock({ view }: { view: FundView }) {
   const code = view.record.code!;
   return (
-    <div className="lock-test">
-      <h3>Don’t take our word for it</h3>
+    <section className="lock-test card">
+      <h2>Can you open it early?</h2>
       <p>Ask for the money now and see what the contract says. Each try is a real request on Stellar.</p>
       <Try view={view} label="Ask with your key" signing="Signing with your key" makeKey={() => keyFromCode(code)} />
       <Try
@@ -25,7 +25,7 @@ export function TestTheLock({ view }: { view: FundView }) {
         signing="Making a new quantum-safe key, signing with it"
         makeKey={() => createParentKey(crypto.getRandomValues(new Uint8Array(32)))}
       />
-    </div>
+    </section>
   );
 }
 

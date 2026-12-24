@@ -42,7 +42,7 @@ Each vault has its own three test markets (fair, costly, unfair) and test tokens
 
 The fund grew because of where its replay happened to start. Stocks rose in 1963, 1964 and 1965 before falling in 1966, and bills paid 3% to 5% a year. Gold hardly moved, because the US government fixed its price in those years. A different stretch would have ended lower, and some end below what was put in.
 
-The two rows about opening early use the same call as the app. On a demo fund's Safety tab a parent can ask for the money early with their own key, then with a new ML-DSA-65 key, and gets the same two answers with a link to each failed transaction.
+The two rows about opening early use the same call as the app. On a demo fund's page a parent can ask for the money early with their own key, then with a new ML-DSA-65 key, and gets the same two answers with a link to each failed transaction.
 
 A wallet would normally refuse to send a transaction that is bound to fail. For the attacks the script writes the transaction by hand so that the refusal is recorded. The reason is in the transaction's diagnostic events; the numbers match `VaultError` in [`contracts/vault/src/lib.rs`](../contracts/vault/src/lib.rs).
 

@@ -83,7 +83,7 @@ try {
     assert.equal(result.error, error);
   }
 
-  // The same two questions the Safety tab lets a parent ask.
+  // The same two questions a demo fund's page lets a parent ask.
   for (const [title, signer, error] of [
     ['The right key, too early', key, 'Locked'],
     ['Somebody else’s ML-DSA-65 key', stranger, 'Unauthorized'],

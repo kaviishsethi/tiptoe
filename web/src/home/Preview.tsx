@@ -106,9 +106,6 @@ export function Preview() {
                 <li>
                   <Pie /> Plan
                 </li>
-                <li>
-                  <Lock /> Safety
-                </li>
               </ul>
             </div>
           </div>

@@ -333,7 +333,7 @@
 
 .phone-foot ul {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   padding: 7px 8px 0;
   border-top: 1px solid var(--line);
 }

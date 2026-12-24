@@ -3,23 +3,22 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import { possessive } from '../lib/names.ts';
 import { loadFunds, type FundRecord } from '../lib/storage.ts';
-import { Bars, Down, Invite as InviteIcon, Lock, Pie, Tick, Wallet } from '../ui/Icons.tsx';
+import { Bars, Down, Invite as InviteIcon, Pie, Tick, Wallet } from '../ui/Icons.tsx';
 import { Invite } from './Invite.tsx';
 
-export const TABS = ['overview', 'future', 'plan', 'safety'] as const;
+export const TABS = ['overview', 'future', 'plan'] as const;
 export type Tab = (typeof TABS)[number];
 
 const LOOK: Record<Tab, { name: string; icon: ReactNode }> = {
   overview: { name: 'Fund', icon: <Wallet /> },
   future: { name: 'Future', icon: <Bars /> },
   plan: { name: 'Plan', icon: <Pie /> },
-  safety: { name: 'Safety', icon: <Lock /> },
 };
 
 const path = (id: string, tab: Tab = 'overview') =>
   `/fund/${encodeURIComponent(id)}${tab === 'overview' ? '' : `/${tab}`}`;
 
-/** Whose fund this is, its four screens, and the way to bring family in. */
+/** Whose fund this is, its three screens, and the way to bring family in. */
 export function FundBar({ record, tab }: { record: FundRecord; tab: Tab }) {
   const [inviting, setInviting] = useState(false);
   return (

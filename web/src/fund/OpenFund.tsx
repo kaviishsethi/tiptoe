@@ -2,17 +2,14 @@ import { client } from '../client.ts';
 import { getGiver } from '../lib/giver.ts';
 import { formatDollars, toNumber } from '../lib/money.ts';
 import { keyFromCode } from '../lib/recovery.ts';
-import { formatCountdown, formatDate, isDemo } from '../lib/time.ts';
 import { useAction } from '../lib/useAction.ts';
-import { useNow } from '../lib/useNow.ts';
 import { Action } from '../ui/Action.tsx';
 import { Lock } from '../ui/Icons.tsx';
-import { isOpen, secondsUntilOpen, type FundView } from './fundView.ts';
-import { TestTheLock } from './TestTheLock.tsx';
+import type { FundView } from './fundView.ts';
 
+/** The day has come: takes everything out with the parent's key. */
 export function OpenFund({ view }: { view: FundView }) {
   const { fund, record, confirm } = view;
-  const at = useNow();
   const { state, run } = useAction(async () => {
     const amount = fund.value;
     const tx = await client.withdraw({ fundId: fund.id, to: getGiver().address, key: keyFromCode(record.code!) });
@@ -21,25 +18,6 @@ export function OpenFund({ view }: { view: FundView }) {
       tx,
     );
   });
-
-  if (!isOpen(fund, at)) {
-    return (
-      <section className="card">
-        <h2>Opening the fund</h2>
-        <p className="locked">
-          <Lock />{' '}
-          {isDemo(fund)
-            ? `Locked for another ${formatCountdown(secondsUntilOpen(fund, at))}`
-            : `Locked until ${formatDate(fund.unlock)}`}
-        </p>
-        <p>
-          The contract holds the money until then, whoever asks. After that it takes your quantum-safe key, which is
-          saved in this browser and in the 24 words you wrote down.
-        </p>
-        {isDemo(fund) && <TestTheLock view={view} />}
-      </section>
-    );
-  }
 
   return (
     <section className="card">

@@ -31,7 +31,7 @@ npm run dev     # then open http://localhost:5173
 | 1. Choose **Try a demo fund**, then **Make Mia's fund** | A fund opens on testnet, approved by a quantum-safe key made in your browser. One minute counts as a year, and the page tells you which real years Mia's fund will live through |
 | 2. Wait a few seconds | The first $500 moves from cash into bills, stocks and gold, with a link to each trade. Then the value starts to move as those years are replayed, up or down |
 | 3. Point at the line, then open **Future** | What the fund was worth at any moment, then what it could be worth at 18 if the years ahead went like a bad, a typical or a good run of real years since 1928 |
-| 4. Open **Safety** and ask for the money early, with your own key and then with someone else's | The contract answers `Locked` to yours and `Unauthorized` to the other, each a failed transaction you can open |
+| 4. Back on **Fund**, ask for the money early, with your own key and then with someone else's | The contract answers `Locked` to yours and `Unauthorized` to the other, each a failed transaction you can open |
 | 5. Choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap` |
 | 6. Go back and wait until Mia turns 18, about six minutes from the start | The parent's key opens the fund and the money comes out, with what it gained or lost over those years |
 

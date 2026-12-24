@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toNumber } from '../lib/money.ts';
 import { possessive } from '../lib/names.ts';
 import { formatCountdown, formatDate, isDemo } from '../lib/time.ts';
 import { useNow } from '../lib/useNow.ts';
@@ -10,6 +11,9 @@ import { ageAt, isOpen, secondsUntilOpen, type FundView } from './fundView.ts';
 import { Holdings } from './Holdings.tsx';
 import { OpenFund } from './OpenFund.tsx';
 import { Shore } from './Shore.tsx';
+import { TryToBreakIt } from './TryToBreakIt.tsx';
+import { UseRecoveryCode } from './UseRecoveryCode.tsx';
+import { WhoCan } from './WhoCan.tsx';
 
 /** The first screen: what it's worth, and the one thing to do next. */
 export function OverviewTab({ view }: { view: FundView }) {
@@ -28,7 +32,9 @@ export function OverviewTab({ view }: { view: FundView }) {
           <Worth view={view} />
         </Shore>
         <aside className="shore-card">
-          {opened ? (
+          {opened && !isParent && toNumber(fund.value) > 0 ? (
+            <UseRecoveryCode view={view} opened />
+          ) : opened ? (
             <OpenFund view={view} />
           ) : (
             <>
@@ -42,18 +48,20 @@ export function OverviewTab({ view }: { view: FundView }) {
                 )}
                 <AddMoneyForm view={view} />
               </section>
-              <p className="locked">
+              <div className="locked">
                 <Lock />
-                <span>
+                <div>
                   Opens {when}
                   {age !== null && `, when ${record.name || 'the child'} turns ${age}`}
-                </span>
-              </p>
+                  <WhoCan isParent={isParent} />
+                </div>
+              </div>
             </>
           )}
         </aside>
       </div>
       <Balance view={view} />
+      {isDemo(fund) && !opened && <TryToBreakIt view={view} />}
       <div className="fund-lists">
         <Holdings fund={fund} />
         <Activity activity={view.activity} error={view.activityError} />
