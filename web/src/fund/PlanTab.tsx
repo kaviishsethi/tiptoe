@@ -22,7 +22,7 @@ export function PlanTab({ view }: { view: FundView }) {
       <section className="column plan">
         <h1>Bolder now, steadier later</h1>
         {record.approved && <p className="lead">{record.approved.explanation}</p>}
-        <PlanChart plan={fund.plan} start={fund.createdAt} ageAt={age} />
+        <PlanChart plan={fund.plan} start={fund.createdAt} ageAt={age} fundId={fund.id} />
         {record.approved && <PlanSource source={record.approved.source} />}
       </section>
       <aside className="aside">

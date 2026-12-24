@@ -1,16 +1,19 @@
 import type { Plan, Timestamp } from '@tiptoe/sdk';
 import { ASSETS, stageMix } from '../lib/plan.ts';
 import { Swatch } from './MixBar.tsx';
+import { Token } from './Token.tsx';
 
 interface PlanChartProps {
   plan: Plan;
   start: Timestamp;
   /** The child's age at a moment, or null when this browser doesn't know it. */
   ageAt: (time: Timestamp) => number | null;
+  /** Left out while the fund is only a plan. */
+  fundId?: string;
 }
 
 /** The mix at each stage, left to right as the child grows. Wider columns last longer. */
-export function PlanChart({ plan, start, ageAt }: PlanChartProps) {
+export function PlanChart({ plan, start, ageAt, fundId }: PlanChartProps) {
   const stages = plan.stages.map((stage, index) => {
     const from = index === 0 ? start : plan.stages[index - 1]!.until;
     return {
@@ -45,12 +48,15 @@ export function PlanChart({ plan, start, ageAt }: PlanChartProps) {
           {used.map(({ id, name, about }) => (
             <li key={id}>
               <Swatch asset={id} />
-              <span>
-                <b>{name}.</b> {about}
-              </span>
+              <div>
+                <b>{name}</b>
+                <Token asset={id} fundId={fundId} />
+                {about}
+              </div>
             </li>
           ))}
         </ul>
+        <p className="note">For now these are test tokens on Stellar’s test network, standing in for the real thing.</p>
       </figcaption>
     </figure>
   );

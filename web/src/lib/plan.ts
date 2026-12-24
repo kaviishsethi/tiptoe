@@ -2,18 +2,27 @@ import type { Asset, Plan, Stage, Timestamp } from '@tiptoe/sdk';
 
 export type Mix = Record<Asset, number>;
 
-export const ASSETS: { id: Asset; name: string; about: string }[] = [
+/** `tracks` is exactly what the token stands for, and what the past returns in every estimate are of. */
+export const ASSETS: { id: Asset; name: string; tracks: string; about: string }[] = [
   {
     id: 'stocks',
     name: 'Stocks',
-    about: 'A slice of the biggest US companies. The most room to grow, and the biggest falls.',
+    tracks: 'S&P 500 index',
+    about: 'A slice of about 500 of the biggest US companies. The most room to grow, and the biggest falls.',
   },
-  { id: 'bills', name: 'Treasury bills', about: 'Short loans to the US government. The steady part.' },
-  { id: 'gold', name: 'Gold', about: 'Often moves differently from stocks.' },
-  { id: 'cash', name: 'Cash', about: 'Dollars waiting to be put to work.' },
+  {
+    id: 'bills',
+    name: 'Treasury bills',
+    tracks: '3-month US treasury bills',
+    about: 'Short loans to the US government. The steady part.',
+  },
+  { id: 'gold', name: 'Gold', tracks: 'Gold, by the ounce', about: 'Often moves differently from stocks.' },
+  { id: 'cash', name: 'Cash', tracks: 'US dollars', about: 'Waiting to be put to work.' },
 ];
 
-export const assetName = (asset: Asset) => ASSETS.find(({ id }) => id === asset)!.name;
+const find = (asset: Asset) => ASSETS.find(({ id }) => id === asset)!;
+export const assetName = (asset: Asset) => find(asset).name;
+export const tracks = (asset: Asset) => find(asset).tracks;
 
 /** The middle of a stage's ranges, as whole percentages that add up to 100. */
 export function stageMix(stage: Stage): Mix {

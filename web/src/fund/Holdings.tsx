@@ -1,6 +1,7 @@
 import { replayYearOf, type Fund } from '@tiptoe/sdk';
 import { formatDollars, toNumber } from '../lib/money.ts';
 import { ASSETS, assetName, type Mix } from '../lib/plan.ts';
+import { Token } from '../ui/Token.tsx';
 import { MixBar, Swatch } from '../ui/MixBar.tsx';
 
 export function Holdings({ fund }: { fund: Fund }) {
@@ -29,11 +30,15 @@ export function Holdings({ fund }: { fund: Fund }) {
                 <tr key={asset}>
                   <th scope="row">
                     <Swatch asset={asset} /> {assetName(asset)}
-                    {asset !== 'cash' && (
-                      <small>
-                        {priceSource === 'live' ? 'Live market price' : replayed ? 'Replayed price' : 'Simulated price'}
-                      </small>
-                    )}
+                    <small>
+                      <Token asset={asset} fundId={fund.id} />
+                      {asset !== 'cash' &&
+                        (priceSource === 'live'
+                          ? 'Live market price'
+                          : replayed
+                            ? 'Replayed price'
+                            : 'Simulated price')}
+                    </small>
                   </th>
                   <td>{Math.round(percent)}%</td>
                   <td>{formatDollars(value)}</td>

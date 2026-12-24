@@ -12,6 +12,12 @@ const spec = new contract.Spec(vaultSpec);
 /** In the contract's `Asset` order: the position is the number it uses. */
 export const ASSETS = ['cash', 'stocks', 'bills', 'gold'] as const satisfies Asset[];
 
+/** What `npm run deploy` calls each token. */
+export const SYMBOLS = { cash: 'tUSD', stocks: 'tSTOCKS', bills: 'tBILLS', gold: 'tGOLD' } as const satisfies Record<
+  Asset,
+  string
+>;
+
 /** Seconds in a fund year, as in contracts/vault/src/fund.rs. */
 export const YEAR = 31_557_600;
 export const DEMO_YEAR = 60;
@@ -79,6 +85,12 @@ export const worldFor = (demo: boolean, now: number) => (demo ? demoWorld(now) :
 /** For the web app: the year a fund's prices are replaying, and the year a new demo fund would start in. */
 export const replayYearOf = (fundId: string, time: number) => replayYear(locate(fundId), time);
 export const demoYear = (now: number) => replayYear({ world: demoWorld(now) }, now)!;
+
+/** For the web app: the one token a fund holds of an asset. Without a fund, the one a new real fund would. */
+export const tokenOf = (asset: Asset, fundId?: string) => ({
+  symbol: SYMBOLS[asset],
+  contract: (fundId === undefined ? WORLDS[0]! : locate(fundId).world).tokens[asset],
+});
 
 export interface ChainFund {
   parent: string;

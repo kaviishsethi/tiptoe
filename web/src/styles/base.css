@@ -561,7 +561,7 @@ select {
 .legend {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-  gap: 10px 32px;
+  gap: 18px 32px;
   color: var(--soft);
   font-size: 15px;
   line-height: 1.45;
@@ -574,6 +574,24 @@ select {
 .legend li {
   display: flex;
   gap: 6px;
+}
+
+.legend b,
+.token {
+  display: block;
+}
+
+.token {
+  color: var(--ink);
+}
+
+.token a {
+  margin-left: 8px;
+  font-weight: 600;
+}
+
+.legend + .note {
+  margin-top: 16px;
 }
 
 .legend .swatch {

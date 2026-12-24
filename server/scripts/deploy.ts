@@ -17,7 +17,7 @@ import {
   nativeToScVal,
   xdr,
 } from '@stellar/stellar-sdk';
-import { DEMO_YEAR, FIRST_YEAR, RETURNS, contractAddress, read, server, submit } from '@tiptoe/sdk/internal';
+import { DEMO_YEAR, FIRST_YEAR, RETURNS, SYMBOLS, contractAddress, read, server, submit } from '@tiptoe/sdk/internal';
 
 /** Reflector's testnet exchange rate feed, from developers.stellar.org/docs/data/oracles. */
 const REFLECTOR_FX = 'CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W';
@@ -32,9 +32,9 @@ const MAX_LEDGERS = 3_110_399;
 const RENT_LIMIT = 20_000_000_000;
 
 const INVESTED = [
-  ['Stocks', 'tSTOCKS'],
-  ['Bills', 'tBILLS'],
-  ['Gold', 'tGOLD'],
+  ['Stocks', SYMBOLS.stocks],
+  ['Bills', SYMBOLS.bills],
+  ['Gold', SYMBOLS.gold],
 ];
 
 /** The real world's prices are live or follow the clock. Each demo world replays history,
@@ -86,7 +86,7 @@ const planned = salts.map((world) =>
 );
 
 // A test dollar is a dollar everywhere, so every world shares one.
-const cash = await create(code.token, [text('Tiptoe Test Dollar'), text('tUSD'), list(planned.flat())]);
+const cash = await create(code.token, [text('Tiptoe Test Dollar'), text(SYMBOLS.cash), list(planned.flat())]);
 const burglar = await create(code.burglar, []);
 
 const vaultSpec = contract.Spec.fromWasm(wasm('vault'));
