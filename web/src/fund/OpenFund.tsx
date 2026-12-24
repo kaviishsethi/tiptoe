@@ -8,6 +8,7 @@ import { useNow } from '../lib/useNow.ts';
 import { Action } from '../ui/Action.tsx';
 import { Lock } from '../ui/Icons.tsx';
 import { isOpen, secondsUntilOpen, type FundView } from './fundView.ts';
+import { TestTheLock } from './TestTheLock.tsx';
 
 export function OpenFund({ view }: { view: FundView }) {
   const { fund, record, confirm } = view;
@@ -35,6 +36,7 @@ export function OpenFund({ view }: { view: FundView }) {
           The contract holds the money until then, whoever asks. After that it takes your quantum-safe key, which is
           saved in this browser and in the 24 words you wrote down.
         </p>
+        {isDemo(fund) && <TestTheLock view={view} />}
       </section>
     );
   }

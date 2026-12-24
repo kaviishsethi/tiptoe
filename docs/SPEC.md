@@ -45,6 +45,7 @@ Rules on every rebalance:
 - Keeper: collects due monthly gifts, records what each fund is worth and runs the agent. A slow trade holds up neither of the others.
 - `GET /api/funds/:id/history`: those recorded values, oldest first. One text file per fund in `server/data/`, in a folder per vault, a point every five minutes (three seconds for a demo fund) and one whenever money comes in, each dated by the ledger's clock. The stock price swings every half hour, so hourly points would miss it.
 - `attack`: uses the real agent key against **demo funds only**, and returns the contract's real refusal.
+- `POST /api/funds/:id/early`: sends a withdrawal the parent's browser signed for a **demo fund that is still locked**, although it is bound to fail, so the refusal is on the ledger. The Safety tab uses it twice: with the parent's own key (`Locked`) and with a new ML-DSA-65 key (`Unauthorized`).
 
 ## Growth
 - **Fund** draws recorded value against money put in. Gains never count money the family added.
@@ -55,7 +56,7 @@ Rules on every rebalance:
 ## Demo funds
 Chain time cannot be skipped, so a demo fund uses one minute per year and is always labelled as sped up. It is stored in the fund when it opens and never changes. A year is a minute or 365.25 days; there is no other length.
 
-Prices that move in real time would stand still for a fund that lives 18 years in 18 minutes, so demo funds get their own vaults, priced by `replay`. A fund that was in the middle of its life when the replay went from 2025 back to 1928 would see every price jump, so there are two demo vaults half a replay (49 minutes) apart, and a new demo fund opens in the one with longer to go. The app names the year a demo fund is living through and says the path inside a year is smoothed.
+Prices that move in real time would stand still for a fund that lives 18 years in 18 minutes, so demo funds get their own vaults, priced by `replay`. A fund that was in the middle of its life when the replay went from 2025 back to 1928 would see every price jump, so there are two demo vaults half a replay (49 minutes) apart. A new demo fund opens in the one replaying the most recent years that still has 31 minutes to run, which is longer than any fund the vault allows. That makes a new fund start somewhere between 1946 and 1995, and end no later than 2025. The app names the year a demo fund is living through and says the path inside a year is smoothed.
 
 ## Privacy
 A child's name or birth date never goes on chain, to the server or into logs. Names live in the browser and in the share link's `#fragment`. The plan request sends age and free text only; the UI asks people not to include names.

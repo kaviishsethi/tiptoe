@@ -1,4 +1,13 @@
-import { TiptoeError, idOf, locate, safely, type Activity, type AttackKind } from '@tiptoe/sdk/internal';
+import {
+  TiptoeError,
+  idOf,
+  locate,
+  safely,
+  type Activity,
+  type Answer,
+  type AttackKind,
+  type Place,
+} from '@tiptoe/sdk/internal';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
@@ -6,7 +15,7 @@ import type OpenAI from 'openai';
 import { z } from 'zod';
 import type { ServerAccount } from './account.ts';
 import type { Agent } from './agent.ts';
-import { attack } from './attack.ts';
+import { askEarly, attack } from './attack.ts';
 import { faucet } from './faucet.ts';
 import type { History } from './history.ts';
 import { limiter } from './limit.ts';
@@ -24,6 +33,7 @@ const STATUS = { 'not-found': 404, 'rate-limited': 429, network: 502 } as Record
 
 const RelayBody = z.object({ call: z.string(), auth: z.string() });
 const FaucetBody = z.object({ address: z.string() });
+const EarlyBody = z.object({ to: z.string(), auth: z.string() });
 const AttackBody = z.object({ kind: z.enum(['withdraw', 'break-plan', 'bad-price', 'churn'] satisfies AttackKind[]) });
 
 export interface Services {
@@ -68,18 +78,27 @@ export function createApp({ agent, relayer, ai, history }: Services) {
 
   app.post(`/api/funds/${FUND}/agent`, limiter(20), async (c) => c.json(await agent.run(fundOf(c))));
 
+  /** Keeps a refusal that reached the ledger, to show in the fund's activity. */
+  const remember = (fund: Place, result: Answer) => {
+    if (!result.blocked || !result.tx) return;
+    const time = Math.floor(Date.now() / 1000);
+    blocked.push({ id: idOf(fund), activity: { kind: 'blocked', time, text: result.text, txHash: result.tx.txHash } });
+    if (blocked.length > MAX_BLOCKED) blocked.shift();
+  };
+
   app.post(`/api/funds/${FUND}/attack`, limiter(10), async (c) => {
     const fund = fundOf(c);
     const { kind } = await body(c, AttackBody);
     const result = await attack(agent.account, fund, kind);
-    if (result.blocked && result.tx) {
-      const time = Math.floor(Date.now() / 1000);
-      blocked.push({
-        id: idOf(fund),
-        activity: { kind: 'blocked', time, text: result.text, txHash: result.tx.txHash },
-      });
-      if (blocked.length > MAX_BLOCKED) blocked.shift();
-    }
+    remember(fund, result);
+    return c.json(result);
+  });
+
+  app.post(`/api/funds/${FUND}/early`, limiter(10), async (c) => {
+    const fund = fundOf(c);
+    const { to, auth } = await body(c, EarlyBody);
+    const result = await askEarly(relayer, fund, to, auth);
+    remember(fund, result);
     return c.json(result);
   });
 

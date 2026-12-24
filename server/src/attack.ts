@@ -2,6 +2,7 @@ import {
   Address,
   Contract,
   SorobanDataBuilder,
+  StrKey,
   inspectAuthEntry,
   nativeToScVal,
   rpc,
@@ -25,6 +26,7 @@ import {
   txUrl,
   vaultCall,
   vaultOperation,
+  type Answer,
   type AttackKind,
   type AttackResult,
   type ChainFund,
@@ -34,6 +36,7 @@ import {
   type World,
 } from '@tiptoe/sdk/internal';
 import type { ServerAccount } from './account.ts';
+import { parentOperation } from './relay.ts';
 
 /** Room for any single vault call; what is not used is refunded. */
 const DOOMED = { instructions: 50_000_000, readBytes: 10_000, writeBytes: 20_000, fee: 10_000_000 };
@@ -93,6 +96,50 @@ export function attack(agent: ServerAccount, place: Place, kind: AttackKind): Pr
         return churn(agent, place, rebalance);
     }
   });
+}
+
+/** A request this close to the date might land after it, and then it would be no test. */
+const NEARLY_OPEN = 30;
+
+/**
+ * Sends a withdrawal from a demo fund before its date, approved by whichever key the caller
+ * signed with, so the vault's answer is on the ledger: `Locked` for the parent's own key
+ * and `Unauthorized` for any other.
+ */
+export function askEarly(payer: ServerAccount, place: Place, to: string, authXdr: string): Promise<Answer> {
+  return payer.exclusive(async () => {
+    const state = await readFund(place);
+    const auth = earlyApproval(state, place, to, authXdr, Date.now() / 1000);
+    const { tx, refusal } = await force(payer, state, place, 'withdraw', { fund: place.fund, to }, auth);
+    if (!refusal) return { blocked: false, text: 'It went through.', error: '', tx };
+    const who =
+      refusal.refusal === 'Locked'
+        ? 'The parent’s own key asked for the money before the date.'
+        : 'A quantum-safe key that is not the parent’s asked for the money.';
+    return { blocked: true, text: `${who} ${refusal.message}`, error: refusal.refusal, tx };
+  });
+}
+
+/** The approval for an early ask, once it is known to be one: this server pays for nothing else. */
+export function earlyApproval(
+  state: Pick<ChainFund, 'demo' | 'unlock' | 'parent'>,
+  place: Place,
+  to: string,
+  authXdr: string,
+  now: number,
+): xdr.SorobanAuthorizationEntry {
+  if (!state.demo) throw new TiptoeError('unknown', 'This only works on demo funds.');
+  if (Number(state.unlock) - now < NEARLY_OPEN) {
+    throw new TiptoeError('unknown', 'This fund is about to open, so there is nothing left to test.');
+  }
+  if (!StrKey.isValidEd25519PublicKey(to)) throw new TiptoeError('unknown', 'That is not a Stellar address.');
+  // Throws unless the approval is for exactly this call and nothing else.
+  parentOperation(vaultCall(place.world, 'withdraw', { fund: place.fund, to }).toXdr('base64'), authXdr);
+  const auth = xdr.SorobanAuthorizationEntry.fromXdr(authXdr, 'base64');
+  if (inspectAuthEntry(auth).address !== state.parent) {
+    throw new TiptoeError('unknown', 'That approval is for a different fund.');
+  }
+  return auth;
 }
 
 /** Burns the fund in trading costs with the burglar contract until the vault says stop,

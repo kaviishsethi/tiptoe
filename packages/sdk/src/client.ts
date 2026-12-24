@@ -186,6 +186,13 @@ export function createClient({ serverUrl }: { serverUrl: string }): TiptoeClient
 
     runAgent: (id) => api(`/api/funds/${checked(id)}/agent`, {}),
     attack: (id, kind) => api(`/api/funds/${checked(id)}/attack`, { kind }),
+
+    async askEarly({ fundId: id, to, key }) {
+      const place = locate(id);
+      const { parent } = await readFund(place);
+      const auth = await approve(key, parent, place.world, 'withdraw', { fund: place.fund, to });
+      return api(`/api/funds/${checked(id)}/early`, { to, auth: auth.toXdr('base64') });
+    },
   });
 }
 

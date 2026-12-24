@@ -2,7 +2,7 @@ import type { AttackResult } from '@tiptoe/sdk';
 import { client } from '../client.ts';
 import { useAction } from '../lib/useAction.ts';
 import { Action } from '../ui/Action.tsx';
-import { Lock } from '../ui/Icons.tsx';
+import { ContractAnswer } from '../ui/ContractAnswer.tsx';
 import type { Attack } from './attacks.ts';
 
 interface AttackRowProps {
@@ -32,37 +32,12 @@ export function AttackRow({ fundId, attack, result, disabled, onStart, onEnd }: 
         <h2>{attack.title}</h2>
         <p>{attack.plan}</p>
       </div>
-      <div role="status">{result && <Answer result={result} />}</div>
+      <div role="status">{result && <ContractAnswer result={result} />}</div>
       {!result && (
         <Action state={state} onRun={() => void run()} disabled={disabled} working={attack.working}>
           Try it
         </Action>
       )}
     </li>
-  );
-}
-
-function Answer({ result }: { result: AttackResult }) {
-  return (
-    <div className="answer">
-      {result.blocked ? (
-        <p className="stamp">
-          <Lock /> Blocked
-        </p>
-      ) : (
-        <p className="stamp through">Not blocked</p>
-      )}
-      <p>{result.text}</p>
-      <p className="contract-says">
-        The contract answered <code>{result.error}</code>
-        {result.tx ? (
-          <a href={result.tx.url} target="_blank" rel="noreferrer">
-            See the failed try on Stellar
-          </a>
-        ) : (
-          <span>Stellar’s dry run refused it, so it never reached the ledger.</span>
-        )}
-      </p>
-    </div>
   );
 }

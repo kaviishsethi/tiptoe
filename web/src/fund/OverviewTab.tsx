@@ -32,7 +32,7 @@ export function OverviewTab({ view }: { view: FundView }) {
             <OpenFund view={view} />
           ) : (
             <>
-              <section className="card add-card">
+              <section className={isParent ? 'card add-card' : 'card add-card guest'}>
                 <h2>{isParent ? 'Add money' : `Add to ${possessive(record.name).replace('This', 'this')} fund`}</h2>
                 {!isParent && (
                   <p>

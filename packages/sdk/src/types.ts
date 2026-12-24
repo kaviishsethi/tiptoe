@@ -137,6 +137,9 @@ export interface AttackResult {
   tx?: TxResult;
 }
 
+/** What the contract answered to one request for the money. */
+export type Answer = Omit<AttackResult, 'kind'>;
+
 export type TiptoeErrorCode =
   | 'locked'
   | 'wrong-key'
@@ -191,4 +194,9 @@ export interface TiptoeClient {
   runAgent(fundId: string): Promise<{ text: string; tx?: TxResult }>;
   /** Demo funds only. */
   attack(fundId: string, kind: AttackKind): Promise<AttackResult>;
+  /**
+   * Demo funds only, before they open. Asks for the money with this key, the parent's or any
+   * other, and puts the contract's refusal on the ledger.
+   */
+  askEarly(input: { fundId: string; to: string; key: ParentKey }): Promise<Answer>;
 }

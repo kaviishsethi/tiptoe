@@ -5,6 +5,7 @@ import { beforeAll, expect, test, vi } from 'vitest';
 import { ServerAccount } from '../src/account.ts';
 import { Agent } from '../src/agent.ts';
 import { createApp } from '../src/app.ts';
+import { earlyApproval } from '../src/attack.ts';
 import { parentOperation } from '../src/relay.ts';
 
 const account = () => new ServerAccount(Keypair.random().secret());
@@ -76,4 +77,26 @@ test('the relay passes on a parent’s signed call and nothing else', async () =
   const signedTrade = await signed('rebalance', trade);
   expect(() => parentOperation(call('rebalance', trade), signedTrade)).toThrow(refused);
   expect(() => parentOperation('AAAA', 'AAAA')).toThrow(refused);
+});
+
+test('an early ask is sent only for a demo fund that is still locked, approved in its parent’s name', async () => {
+  const place = { world: demo!, fund: 1n };
+  const withdraw = { fund: 1n, to };
+  const parent = parentAddress(demo!, key.publicKey);
+  const state = { demo: true, unlock: 1_000n, parent };
+  const approval = await signed('withdraw', withdraw, demo);
+  const ask = (changes: object = {}, approved = approval, at = 900) =>
+    earlyApproval({ ...state, ...changes }, place, to, approved, at);
+
+  expect(() => ask()).not.toThrow();
+  // Anyone else's quantum-safe key may sign in the parent's name. The vault is what refuses it.
+  const stranger = createParentKey(new Uint8Array(32).fill(9));
+  const forged = (await approve(stranger, parent, demo!, 'withdraw', withdraw)).toXdr('base64');
+  expect(() => ask({}, forged)).not.toThrow();
+
+  expect(() => ask({ demo: false })).toThrow('demo funds');
+  expect(() => ask({}, approval, 980)).toThrow('about to open');
+  expect(() => ask({ parent: demo!.vault })).toThrow('different fund');
+  expect(() => earlyApproval(state, { world: demo!, fund: 2n }, to, approval, 900)).toThrow('only passes on');
+  expect(() => earlyApproval(state, place, 'nowhere', approval, 900)).toThrow('not a Stellar address');
 });
