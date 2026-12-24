@@ -8,8 +8,14 @@ import { Lock } from '../ui/Icons.tsx';
 import { ageAt, currentYear, yearLabel, type FundView } from './fundView.ts';
 import { Trail } from './Trail.tsx';
 
+interface FundHeroProps {
+  view: FundView;
+  /** What a visitor can do. Hidden once the fund opens, because it takes no more money after that. */
+  children: ReactNode;
+}
+
 /** Today's value as a plain number, beside the trail of what the family has put in. */
-export function FundHero({ view, children }: { view: FundView; children: ReactNode }) {
+export function FundHero({ view, children }: FundHeroProps) {
   const { fund, record } = view;
   const at = useNow();
   return (
@@ -23,7 +29,7 @@ export function FundHero({ view, children }: { view: FundView; children: ReactNo
           <span>{comparedWithPutIn(view, at)}</span>
         </p>
         <OpeningLine view={view} at={at} />
-        {children}
+        {at < fund.unlock && children}
       </div>
       <figure className="trail-figure">
         <Trail

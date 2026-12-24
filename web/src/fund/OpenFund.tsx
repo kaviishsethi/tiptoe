@@ -15,7 +15,10 @@ export function OpenFund({ view }: { view: FundView }) {
   const { state, run } = useAction(async () => {
     const amount = fund.value;
     const tx = await client.withdraw({ fundId: fund.id, to: getGiver().address, key: keyFromCode(record.code!) });
-    await confirm(`The fund is open. About ${formatDollars(amount)} is in this browser’s test account.`, tx);
+    await confirm(
+      `The fund is open. What was in it, worth about ${formatDollars(amount)}, is in this browser’s test account.`,
+      tx,
+    );
   });
 
   if (at < fund.unlock) {
@@ -44,7 +47,7 @@ export function OpenFund({ view }: { view: FundView }) {
           <p className="locked">
             <Lock open /> The date has passed, so your key can open it.
           </p>
-          <p>Everything is sold at today’s prices and sent to this browser’s test account.</p>
+          <p>Everything goes to this browser’s test account as it is: the stocks, treasury bills, gold and cash.</p>
           <Action
             state={state}
             onRun={() => void run()}

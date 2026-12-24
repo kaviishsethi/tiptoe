@@ -20,9 +20,9 @@ export function useFund(id: string): LiveFund {
 
   const refresh = useCallback(async () => {
     try {
-      const [nextFund, nextActivity] = await Promise.all([client.getFund(id), client.getActivity(id)]);
-      setFund(nextFund);
-      setActivity(nextActivity);
+      // In this order the figures still show when only the history can't be read.
+      setFund(await client.getFund(id));
+      setActivity(await client.getActivity(id));
       setError(null);
     } catch (reason) {
       setError(errorMessage(reason));
