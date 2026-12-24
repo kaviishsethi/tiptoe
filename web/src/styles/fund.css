@@ -494,6 +494,34 @@ section.column {
   width: 100%;
 }
 
+/* What locks the fund */
+.fund-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 24px clamp(40px, 6vw, 88px);
+}
+
+.fund-key > div {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.fund-key dl {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+}
+
+.fund-key dt,
+.fund-key dd {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+
+.fund-key dt {
+  font-weight: 600;
+}
+
 /* A demo's two ways to test the contract, side by side */
 .break-in {
   display: grid;

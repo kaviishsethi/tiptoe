@@ -40,8 +40,8 @@ export function DemoPage() {
         <p className="lead">A made-up child with a real fund on Stellar’s test network. Her family told us:</p>
         <blockquote className="family-words">{DEMO.words}</blockquote>
         <p>
-          <b>One minute here is a year.</b> {DEMO.name} turns {DEMO.opensAt} in {years} minutes, so you can watch the
-          prints land, add money, try to steal it, and open it.
+          <b>One minute here is a year.</b> {DEMO.name} turns {DEMO.opensAt} in {years} minutes, so you can watch what
+          it’s worth, add money, try to steal it, and open it.
         </p>
         {!started && (
           <p>

@@ -20,13 +20,7 @@ export function WhoCan({ isParent }: { isParent: boolean }) {
           <dt>Nobody</dt>
           <dd>Can open it early. The rules live in a contract on Stellar that can’t be edited, even by us.</dd>
         </dl>
-        <p className="note">
-          {isParent
-            ? 'Your key is saved in this browser and in the 24 words you wrote down.'
-            : 'The parent’s key is saved in their browser and in 24 words they wrote down.'}{' '}
-          It is quantum-safe, because money that waits years needs a signature that stays safe for years. None of this
-          protects against markets falling.
-        </p>
+        <p className="note">None of this protects against markets falling.</p>
       </Dialog>
     </>
   );

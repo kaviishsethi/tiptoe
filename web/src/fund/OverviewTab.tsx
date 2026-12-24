@@ -9,6 +9,7 @@ import { Activity } from './Activity.tsx';
 import { AddMoney, AddMoneyForm } from './AddMoney.tsx';
 import { Balance } from './Balance.tsx';
 import { ageAt, isOpen, secondsUntilOpen, type FundView } from './fundView.ts';
+import { FundKey } from './FundKey.tsx';
 import { Holdings } from './Holdings.tsx';
 import { OpenFund } from './OpenFund.tsx';
 import { TryToBreakIt } from './TryToBreakIt.tsx';
@@ -74,6 +75,7 @@ export function OverviewTab({ view }: { view: FundView }) {
           )}
         </aside>
       </div>
+      {!opened && <FundKey view={view} />}
       {isDemo(fund) && !opened && <TryToBreakIt view={view} />}
       <div className="fund-lists">
         <Holdings fund={fund} />
