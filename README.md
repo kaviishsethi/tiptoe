@@ -4,7 +4,7 @@
 
 [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · [Run it](#run-it) · Built for Stellar Hacks: Full Orbit
 
-![Mia's demo fund four minutes in: worth $744.72 on the $500 put in, a footprint for every birthday, and the line it drew while replaying 1977 to 1981](docs/images/fund.jpg)
+![Mia's demo fund four minutes in: worth $668.22 on the $500 put in, with a line showing how it got there while replaying 1987 to 1990](docs/images/fund.jpg)
 
 **Stellar testnet only.** The tokens are test versions of the real thing and no real money is involved. The gold price is live and the stock and bill prices are simulated. A demo fund lives a year a minute, so its prices replay what stocks, bills and gold really did in each year since 1928. The app labels every price with which kind it is.
 
