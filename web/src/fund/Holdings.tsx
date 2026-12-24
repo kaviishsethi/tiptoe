@@ -1,0 +1,48 @@
+import type { Fund } from '@tiptoe/sdk';
+import { formatDollars, toNumber } from '../lib/money.ts';
+import { ASSETS, assetName, type Mix } from '../lib/plan.ts';
+import { MixBar, Swatch } from '../ui/MixBar.tsx';
+
+export function Holdings({ fund }: { fund: Fund }) {
+  const held = ASSETS.flatMap(({ id }) => fund.holdings.filter(({ asset, value }) => asset === id && toNumber(value) > 0));
+  const share = (asset: string) => held.find((holding) => holding.asset === asset)?.share ?? 0;
+  const mix: Mix = { stocks: share('stocks'), bills: share('bills'), gold: share('gold'), cash: share('cash') };
+
+  return (
+    <section className="panel">
+      <h2>What it’s in</h2>
+      {held.length === 0 ? (
+        <p>Nothing yet. Money you add goes in as cash, then the AI spreads it across the plan.</p>
+      ) : (
+        <>
+          <MixBar mix={roundMix(mix)} />
+          <table className="holdings">
+            <tbody>
+              {held.map(({ asset, value, share: percent, priceSource }) => (
+                <tr key={asset}>
+                  <th scope="row">
+                    <Swatch asset={asset} />
+                    <span>
+                      {assetName(asset)}
+                      {asset !== 'cash' && <small>{priceSource === 'live' ? 'Live market price' : 'Simulated price'}</small>}
+                    </span>
+                  </th>
+                  <td>{Math.round(percent)}%</td>
+                  <td>{formatDollars(value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+      <p className="note">These are test versions of the real funds, on Stellar’s test network.</p>
+    </section>
+  );
+}
+
+const roundMix = (mix: Mix): Mix => ({
+  stocks: Math.round(mix.stocks),
+  bills: Math.round(mix.bills),
+  gold: Math.round(mix.gold),
+  cash: Math.round(mix.cash),
+});

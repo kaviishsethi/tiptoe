@@ -1,0 +1,8 @@
+import 'react';
+
+declare module 'react' {
+  interface CSSProperties {
+    /** Place in the walking order, used to time a print's landing. */
+    '--i'?: number;
+  }
+}

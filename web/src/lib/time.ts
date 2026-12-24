@@ -1,0 +1,34 @@
+import type { Fund, Timestamp } from '@tiptoe/sdk';
+
+/** Matches the contract's real-time year, in seconds. */
+export const YEAR = 31_557_600;
+export const DEMO_YEAR = 60;
+
+export const now = (): Timestamp => Math.floor(Date.now() / 1000);
+
+export const isDemo = (fund: Pick<Fund, 'yearLength'>) => fund.yearLength < YEAR;
+
+const longDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+export const formatDate = (time: Timestamp) => longDate.format(time * 1000);
+
+const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+
+export function formatAgo(time: Timestamp, at: Timestamp): string {
+  const seconds = Math.max(0, at - time);
+  if (seconds < 45) return 'just now';
+  if (seconds < 3600) return relative.format(-Math.round(seconds / 60), 'minute');
+  if (seconds < 86_400) return relative.format(-Math.round(seconds / 3600), 'hour');
+  if (seconds < 7 * 86_400) return relative.format(-Math.round(seconds / 86_400), 'day');
+  return formatDate(time);
+}
+
+/** "3 min 20 s", for counting down a sped-up fund. */
+export function formatCountdown(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  return minutes > 0 ? `${minutes} min ${seconds % 60} s` : `${seconds} s`;
+}
+
+/** Whole fund years that have passed since the fund was made. */
+export function yearsSince(fund: Pick<Fund, 'createdAt' | 'yearLength'>, at: Timestamp): number {
+  return Math.max(0, Math.floor((at - fund.createdAt) / fund.yearLength));
+}
