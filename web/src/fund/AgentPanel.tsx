@@ -27,7 +27,7 @@ export function AgentPanel({ view }: { view: FundView }) {
       <h2>{isOn ? 'The AI is minding the mix' : 'The AI is paused'}</h2>
       <p>
         {isOn
-          ? 'It can move money between approved funds. It can’t take any out.'
+          ? 'It can move money between approved funds. It can’t take any out. Day to day it follows fixed rules: aim for the middle of each range in the plan.'
           : 'The mix stays exactly as it is until you turn it back on. Family can still add money.'}
       </p>
       <p>

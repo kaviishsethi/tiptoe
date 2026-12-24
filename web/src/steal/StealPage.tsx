@@ -111,10 +111,13 @@ function Verdict({ gotThrough, fund }: { gotThrough: boolean; fund: Fund }) {
     <div className="verdict" role="status">
       <h2>Four tries, nothing taken out</h2>
       <p>
-        The most a thief can do is waste a little on pointless trades. The plan caps that at {fund.plan.lossCap}% of the
-        fund in a year, and then trading stops. The rules live in the contract, so there is nobody to trick or phone.
+        A thief can still waste a little on pointless trades. The plan caps that at {fund.plan.lossCap}% of the fund in a
+        year, and then trading stops. The rules live in the contract, so there is nobody to trick or phone.
       </p>
-      <p>Markets are separate. They can still make any fund fall.</p>
+      <p>
+        They could also buy and sell at bad moments, though only inside the plan. Markets can make any fund fall, and the
+        contract does not cover that. A parent can switch the AI off at any time.
+      </p>
     </div>
   );
 }

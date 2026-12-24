@@ -27,7 +27,7 @@ export const Lock = ({ open = false }: { open?: boolean }) => (
 /** The lock drawn large, 140 by 160, for dark backgrounds. */
 export const BigLock = () => (
   <g className="big-lock">
-    <path d="M32 72V46a38 38 0 0 1 76 0v26" fill="none" strokeWidth="18" strokeLinecap="round" />
+    <path d="M32 72V48a38 38 0 0 1 76 0v26" fill="none" strokeWidth="18" strokeLinecap="round" />
     <rect y="66" width="140" height="88" rx="16" />
     <circle cx="70" cy="104" r="11" />
     <path d="M70 104v22" fill="none" strokeWidth="10" strokeLinecap="round" />
