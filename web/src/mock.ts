@@ -12,6 +12,7 @@ import {
   type TiptoeClient,
   type TxResult,
 } from '@tiptoe/sdk';
+import { parentAddress } from '@tiptoe/sdk/internal';
 import { stageAt, stageMix } from './lib/plan.ts';
 import { DEMO_YEAR, now, YEAR } from './lib/time.ts';
 
@@ -141,12 +142,12 @@ export function createMockClient(): TiptoeClient {
       await wait();
       return draft(request);
     },
-    async createFund({ plan, unlock, demo }) {
+    async createFund({ key, plan, unlock, demo }) {
       const funds = load();
       const fundId = String(Object.keys(funds).length + 1);
       funds[fundId] = {
         id: fundId,
-        parentAccount: 'CMOCKPARENT',
+        parentAccount: parentAddress(key.publicKey),
         agent: 'GMOCKAGENT',
         createdAt: now(),
         unlock,

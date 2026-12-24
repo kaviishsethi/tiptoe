@@ -1,16 +1,18 @@
+import { ownsFund, type Fund } from '@tiptoe/sdk';
 import { useState, type FormEvent } from 'react';
-import { parseRecoveryCode } from '../lib/recovery.ts';
+import { keyFromCode, parseRecoveryCode } from '../lib/recovery.ts';
 
 /** For a parent on a new browser: the 24 words bring the key back. */
-export function UseRecoveryCode({ onCode }: { onCode: (code: string) => void }) {
+export function UseRecoveryCode({ fund, onCode }: { fund: Fund; onCode: (code: string) => void }) {
   const [typed, setTyped] = useState('');
-  const [wrong, setWrong] = useState(false);
+  const [wrong, setWrong] = useState<string | null>(null);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const code = parseRecoveryCode(typed);
-    if (code) onCode(code);
-    else setWrong(true);
+    if (!code) setWrong('Those aren’t 24 words that belong together. Check the spelling and the order.');
+    else if (!ownsFund(keyFromCode(code), fund)) setWrong('Those words are a key, but not the one for this fund.');
+    else onCode(code);
   }
 
   return (
@@ -31,7 +33,7 @@ export function UseRecoveryCode({ onCode }: { onCode: (code: string) => void }) 
           />
         </div>
         <p className="problem" role="status">
-          {wrong && 'Those aren’t 24 words that belong together. Check the spelling and the order.'}
+          {wrong}
         </p>
         <button type="submit" className="button">
           Use this key
