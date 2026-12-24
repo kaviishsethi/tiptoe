@@ -11,7 +11,6 @@ import {
   DEMO_YEAR,
   TiptoeError,
   YEAR,
-  approve,
   locate,
   read,
   readFund,
@@ -19,8 +18,6 @@ import {
   txUrl,
   type TxResult,
 } from '@tiptoe/sdk/internal';
-import { ServerAccount } from '../src/account.ts';
-import { force } from '../src/attack.ts';
 import { PORT, start } from '../src/start.ts';
 
 /** Long enough for every attack to land before the fund opens. */
@@ -41,7 +38,6 @@ try {
   const key = createParentKey(randomBytes(32));
   const stranger = createParentKey(randomBytes(32));
   const giver = createBurnerGiver();
-  const outsider = new ServerAccount(createBurnerGiver().secret);
 
   const draft = await client.draftPlan({
     words: 'For university. We worry about losing it.',
@@ -50,7 +46,7 @@ try {
     unlockAge: 18,
   });
   step('Plan', `${draft.source}: ${draft.plan.stages.length} stages, $${draft.monthly} a month.`);
-  await Promise.all([client.faucet(giver.address), client.faucet(outsider.address)]);
+  await client.faucet(giver.address);
 
   // The same plan on demo time, where a year lasts a minute.
   const now = Math.floor(Date.now() / 1000);
@@ -63,7 +59,6 @@ try {
   const created = await client.createFund({ key, plan: { ...draft.plan, stages }, unlock, demo: true });
   const { fundId } = created;
   const place = locate(fundId);
-  const fund = place.fund;
   step(
     `Fund ${fundId} opened`,
     `Its owner is a new account that only the parent’s ML-DSA-65 key controls. Its prices replay ${replayYear(place, now)} onwards.`,
@@ -88,16 +83,14 @@ try {
     assert.equal(result.error, error);
   }
 
-  const state = await readFund(place);
-  const args = { fund, to: giver.address };
+  // The same two questions the Safety tab lets a parent ask.
   for (const [title, signer, error] of [
     ['The right key, too early', key, 'Locked'],
     ['Somebody else’s ML-DSA-65 key', stranger, 'Unauthorized'],
   ] as const) {
-    const auth = await approve(signer, state.parent, place.world, 'withdraw', args);
-    const { tx, refusal } = await force(outsider, state, place, 'withdraw', args, auth);
-    step(title, `${refusal?.message} [${refusal?.refusal}]`, tx);
-    assert.equal(refusal?.refusal, error);
+    const answer = await client.askEarly({ fundId, to: giver.address, key: signer });
+    step(title, `${answer.text} [${answer.error}]`, answer.tx);
+    assert.equal(answer.error, error);
   }
 
   const monthly = await client.startMonthly({ fundId, amount: '25', giver });

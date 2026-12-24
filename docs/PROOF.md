@@ -22,31 +22,33 @@ Each vault has its own three test markets (fair, costly, unfair) and test tokens
 
 ## One run, start to finish
 
-`npm run e2e` opened fund b2, a demo fund in demo vault b. Its prices replayed 1973 onwards. Its plan was written by OpenAI's GPT-6 Luna from a family's words (the script printed `ai: 2 stages, $980.53 a month`).
+`npm run e2e` opened fund a6, a demo fund in demo vault a. Its prices replayed 1963 onwards. Its plan was written by OpenAI's GPT-6 Luna from a family's words (the script printed `ai: 2 stages, $980.53 a month`).
 
 | What was tried | What happened | Transaction |
 |---|---|---|
-| Parent opens the fund with an ML-DSA-65 key | Opened. The vault created an account only that key controls | [`30d53032…`](https://stellar.expert/explorer/testnet/tx/30d53032048c3873a18aa5e1547d4a3722705a80ce8281474ccd571f23e7137a) |
-| Family adds $1,000 | Added | [`3d919757…`](https://stellar.expert/explorer/testnet/tx/3d91975706ac036bacfadb6464090f1554895f940f0abde5fc6ad69577b34096) |
-| Agent buys bills, stocks and gold | Three trades, the last one linked. The mix ended inside the plan | [`d09715cd…`](https://stellar.expert/explorer/testnet/tx/d09715cd3bbc2872c638ea9cd5b129e17fd3ac783f604806f049f600cb69a39e) |
-| **Stolen agent key** takes the money | Failed: the parent's account did not approve it | [`125141b4…`](https://stellar.expert/explorer/testnet/tx/125141b47988fd600ada90d5dc2c6b8b713a3748a89f14f82de8f17407c70f38) |
-| **Stolen agent key** trades at a market that keeps 5% | Failed: `BadPrice` | [`343e8850…`](https://stellar.expert/explorer/testnet/tx/343e885053bc860a3faa8abec13c34e7e7dc8cf14eb8cbb1c8b40c2acbe4ddd2) |
-| **Stolen agent key** turns all the bills into stocks | Failed: `OutsidePlan` | [`0297f39d…`](https://stellar.expert/explorer/testnet/tx/0297f39d7db7e5d0e0606237e65ddf7e9fbbf3eb1fd6d2a29ec701b429f36b9f) |
-| **Stolen agent key** trades back and forth to burn the money in costs | 23 trades went through. With the year’s trading losses at 1.94%, the next one failed: `LossCap` | [`4efe14d9…`](https://stellar.expert/explorer/testnet/tx/4efe14d913c0c2fa7c61d5c65744cb8d05cf9a792505d4e4545e930f00768bb0) |
-| The parent's own key, before the unlock date | Failed: `Locked` | [`e9dfc785…`](https://stellar.expert/explorer/testnet/tx/e9dfc785055a4e0e91933b80d7e2b38950e2fd83a435a5a11e7cd9677e5284e1) |
-| Somebody else's ML-DSA-65 key | Failed: the parent's account did not accept the signature | [`83db728e…`](https://stellar.expert/explorer/testnet/tx/83db728e698a83a79c008c78c0817cf4adb761f224ddf52bf730a5aaa3205226) |
-| Family promises $25 a month | Set up | [`eaf2de57…`](https://stellar.expert/explorer/testnet/tx/eaf2de57c0821a7ffeb3db0dbfd51fd0b025ed5e6e2655f0ff900cf525a7c274) |
-| The keeper collects the first gift | $25 arrived | [`7e207149…`](https://stellar.expert/explorer/testnet/tx/7e20714936954591c69afdb12bb22d9e8002409b05c5d0bc1aa3dde400047163) |
-| **Stolen agent key** takes the money after the unlock date | Failed: the parent's account did not approve it | [`e1fd5b6b…`](https://stellar.expert/explorer/testnet/tx/e1fd5b6b1b880ce5230510f62f00101c34fdc3cf17b80db470711b885a154d01) |
-| Parent's key, after the unlock date | Everything the fund held, worth $1,245.87 after $1,025 put in, went to the address the parent chose | [`c20cc7eb…`](https://stellar.expert/explorer/testnet/tx/c20cc7ebe9d2ec1a999c423a2f4a7674c1491480b4a62682604a1f6966941cac) |
+| Parent opens the fund with an ML-DSA-65 key | Opened. The vault created an account only that key controls | [`83d5f882…`](https://stellar.expert/explorer/testnet/tx/83d5f882b04b671216ad0229accde9b1ef0da9065f47f65313a046d652c4807d) |
+| Family adds $1,000 | Added | [`f140d590…`](https://stellar.expert/explorer/testnet/tx/f140d590bc651e83128217213b3f54fb44267ead217b8a9c1b7a20e8a6762ef3) |
+| Agent buys bills, stocks and gold | Three trades, the last one linked. The mix ended inside the plan | [`abfe2550…`](https://stellar.expert/explorer/testnet/tx/abfe25508eb654ed5f4229963047deccefb170879b2502f2344e1cb0c5e97473) |
+| **Stolen agent key** takes the money | Failed: the parent's account did not approve it | [`96152b48…`](https://stellar.expert/explorer/testnet/tx/96152b48fd2eb1630ede8bf73e0a09b65bb127da0a42f92477d3ccc7bbf83cf4) |
+| **Stolen agent key** trades at a market that keeps 5% | Failed: `BadPrice` | [`3c95e2e2…`](https://stellar.expert/explorer/testnet/tx/3c95e2e27faa5d335ce3ae5b6196d6d95414c427f92a8377c1450d3975097332) |
+| **Stolen agent key** turns all the bills into stocks | Failed: `OutsidePlan` | [`6257390f…`](https://stellar.expert/explorer/testnet/tx/6257390f50cf570692ee4d7f9fc5db9d4b08a598f7b0ed7033a49662a9075041) |
+| **Stolen agent key** trades back and forth to burn the money in costs | 22 trades went through. With the year’s trading losses at 1.90%, the next one failed: `LossCap` | [`4c067e81…`](https://stellar.expert/explorer/testnet/tx/4c067e81f098eab5568b7370ca5945a0e7819df71bfbba62b3733a3d5743c36c) |
+| The parent's own key, before the unlock date | Failed: `Locked` | [`2e63df3f…`](https://stellar.expert/explorer/testnet/tx/2e63df3fc5a3e8ca1db088d1984eee29e0f40e498eafc67b5363143e9944788e) |
+| Somebody else's ML-DSA-65 key | Failed: the parent's account did not accept the signature | [`170f9761…`](https://stellar.expert/explorer/testnet/tx/170f9761abf3df028929289b03f2e0e3ae16bc3a868facdf7816c349981963cb) |
+| Family promises $25 a month | Set up | [`a3e0b6af…`](https://stellar.expert/explorer/testnet/tx/a3e0b6afdd3f1f63c044a1ccadb3e8b8abc4b9c2710977167e5036b147d90d16) |
+| The keeper collects the first gift | $25 arrived | [`ca8808dc…`](https://stellar.expert/explorer/testnet/tx/ca8808dc5822acc7536a2d612ef3c2fa55602b2dbcc410aed12e390baf656edb) |
+| **Stolen agent key** takes the money after the unlock date | Failed: the parent's account did not approve it | [`6a65d754…`](https://stellar.expert/explorer/testnet/tx/6a65d7546c104af72de4e9379546c84311ec85fbf66e912633ad6e039bc1a2b7) |
+| Parent's key, after the unlock date | Everything the fund held, worth $1,210.06 after $1,025 put in, went to the address the parent chose | [`9f19e9ed…`](https://stellar.expert/explorer/testnet/tx/9f19e9ed71521df0078b1f233f820f2694b55bf1f03e04fe9766524e868d9062) |
 
-The fund grew because of where its replay happened to start. In 1973 and 1974 stocks fell hard, but gold rose steeply and bills paid about 7% a year, so this mix came out ahead. A different stretch would have ended lower, and some end below what was put in.
+The fund grew because of where its replay happened to start. Stocks rose in 1963, 1964 and 1965 before falling in 1966, and bills paid 3% to 5% a year. Gold hardly moved, because the US government fixed its price in those years. A different stretch would have ended lower, and some end below what was put in.
+
+The two rows about opening early use the same call as the app. On a demo fund's Safety tab a parent can ask for the money early with their own key, then with a new ML-DSA-65 key, and gets the same two answers with a link to each failed transaction.
 
 A wallet would normally refuse to send a transaction that is bound to fail. For the attacks the script writes the transaction by hand so that the refusal is recorded. The reason is in the transaction's diagnostic events; the numbers match `VaultError` in [`contracts/vault/src/lib.rs`](../contracts/vault/src/lib.rs).
 
 ## Tests
 
-`npm test` runs 45 Rust tests and 67 TypeScript tests.
+`npm test` runs 45 Rust tests and 68 TypeScript tests.
 
 One Rust test, `nothing_anyone_does_breaks_the_promise`, plays 500 random sequences of 80 steps: gifts, trades at all three markets, price moves, passing time, changed plans and stolen keys. After every step it checks that only the parent's key ever took money out, that no trade left the plan, and that trading never lost more than the cap. 3,592 trades went through. To check the test itself, we removed the loss cap, the plan check and the balance check from the vault, one at a time. It failed each time.
 

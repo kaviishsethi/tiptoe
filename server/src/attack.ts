@@ -44,7 +44,9 @@ const DOOMED = { instructions: 50_000_000, readBytes: 10_000, writeBytes: 20_000
 const WHOLE = 1_000_000n;
 /** Trades in one burglar transaction. More would pass the network's memory limit. */
 const CHURN_TRADES = 10;
-const CHURN_ROUNDS = 6;
+/** Transactions to spend on it. A replayed price moves far enough during one to cut it short,
+ * so reaching the limit can take twice as many as it would at a price that stood still. */
+const CHURN_ROUNDS = 12;
 
 type Trade = { market: string; sell: number; buy: number; amount: bigint };
 
