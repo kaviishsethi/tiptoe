@@ -32,43 +32,40 @@ export function DemoPage() {
   const current = STEPS.find(({ id }) => !done.includes(id));
 
   return (
-    <Frame>
-      <div className="demo">
-        <div className="narrow">
-          <h1>
-            Meet {DEMO.name}, {DEMO.age}
-          </h1>
-          <p className="lead">A made-up child with a real fund on Stellar’s test network. Her family told us:</p>
-          <blockquote className="family-words">{DEMO.words}</blockquote>
+    <Frame backdrop={<DemoSand done={done.length} working={state.status === 'working'} />}>
+      <div className="start">
+        <h1>
+          Meet {DEMO.name}, {DEMO.age}
+        </h1>
+        <p className="lead">A made-up child with a real fund on Stellar’s test network. Her family told us:</p>
+        <blockquote className="family-words">{DEMO.words}</blockquote>
+        <p>
+          <b>One minute here is a year.</b> {DEMO.name} turns {DEMO.opensAt} in {years} minutes, so you can watch the
+          prints land, add money, try to steal it, and open it.
+        </p>
+        {!started && (
           <p>
-            <b>One minute here is a year.</b> {DEMO.name} turns {DEMO.opensAt} in {years} minutes, so you can watch the
-            prints land, add money, try to steal it, and open it.
+            <b>The prices are real history.</b> Each minute replays what stocks, treasury bills and gold did in one real
+            year. Start now and {DEMO.name} lives through {from} to {from + years}.
           </p>
-          {!started && (
-            <p>
-              <b>The prices are real history.</b> Each minute replays what stocks, treasury bills and gold did in one
-              real year. Start now and {DEMO.name} lives through {from} to {from + years}.
-            </p>
-          )}
-          <ol className="demo-steps">
-            {STEPS.map(({ id, text }, index) => (
-              <li key={id} className={done.includes(id) ? 'done' : started && id === current?.id ? 'now' : undefined}>
-                {done.includes(id) ? <Tick /> : <span aria-hidden="true">{index + 1}</span>}
-                {text}
-                {done.includes(id) && <span className="sr-only"> (done)</span>}
-              </li>
-            ))}
-          </ol>
-          <Action
-            state={state}
-            onRun={() => void run()}
-            working="Working on the real test network. The whole thing usually takes under a minute."
-          >
-            Make {DEMO.name}’s fund
-          </Action>
-          <p className="note">No wallet, no sign-up, no real money.</p>
-        </div>
-        <DemoSand done={done.length} working={state.status === 'working'} />
+        )}
+        <ol className="demo-steps">
+          {STEPS.map(({ id, text }, index) => (
+            <li key={id} className={done.includes(id) ? 'done' : started && id === current?.id ? 'now' : undefined}>
+              {done.includes(id) ? <Tick /> : <span aria-hidden="true">{index + 1}</span>}
+              {text}
+              {done.includes(id) && <span className="sr-only"> (done)</span>}
+            </li>
+          ))}
+        </ol>
+        <Action
+          state={state}
+          onRun={() => void run()}
+          working="Working on the real test network. The whole thing usually takes under a minute."
+        >
+          Make {DEMO.name}’s fund
+        </Action>
+        <p className="note">No wallet, no sign-up, no real money.</p>
       </div>
     </Frame>
   );

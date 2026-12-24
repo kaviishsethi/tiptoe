@@ -7,7 +7,7 @@ const CHECKED = [6, 18];
 export function RecoveryCode({ code, onSaved }: { code: string; onSaved: () => void }) {
   const file = `data:text/plain;charset=utf-8,${encodeURIComponent(fileText(code))}`;
   return (
-    <>
+    <div className="key-step">
       <h1>Here’s the only key</h1>
       <p className="lead">
         It’s quantum-safe because this money may sit for up to 18 years, and the signatures most accounts use today may
@@ -33,7 +33,7 @@ export function RecoveryCode({ code, onSaved }: { code: string; onSaved: () => v
         </a>
       </div>
       <p className="note">The key was made in this browser and is kept only here. It is never sent anywhere.</p>
-    </>
+    </div>
   );
 }
 

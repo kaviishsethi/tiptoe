@@ -6,14 +6,17 @@ interface FrameProps {
   dark?: boolean;
   /** A fund whose minutes stand for years. The notice has to say so wherever its figures are shown. */
   demo?: boolean;
+  /** Sand behind the whole screen. */
+  backdrop?: ReactNode;
   /** What sits beside the logo. A link to every fund, unless a screen has its own. */
   bar?: ReactNode;
 }
 
 /** The top bar and test-money notice shared by every screen inside the app. */
-export function Frame({ children, dark = false, demo = false, bar }: FrameProps) {
+export function Frame({ children, dark = false, demo = false, backdrop, bar }: FrameProps) {
   return (
-    <div className={dark ? 'frame dark' : 'frame'}>
+    <div className={`frame${dark ? ' dark' : ''}${backdrop ? ' sandy' : ''}`}>
+      {backdrop && <div className="backdrop">{backdrop}</div>}
       <p className="test-notice">
         {demo ? 'Demo: one minute is a year. Test money only.' : 'Stellar test network. Test money only.'}
       </p>

@@ -98,7 +98,6 @@ textarea {
 }
 
 button,
-summary,
 select {
   cursor: pointer;
 }
@@ -447,16 +446,6 @@ select {
     no-repeat;
 }
 
-summary {
-  min-height: 44px;
-  padding: 9px 0;
-  font-weight: 600;
-}
-
-details > :not(summary) {
-  margin-top: 12px;
-}
-
 /* The big figure */
 .worth {
   display: grid;
@@ -539,13 +528,13 @@ details > :not(summary) {
 
 .plan-columns > li {
   flex-basis: 0;
-  min-width: 64px;
+  min-width: 72px;
 }
 
 .plan-columns b {
   display: block;
   margin-top: 10px;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.2;
 }
 
@@ -553,7 +542,7 @@ details > :not(summary) {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  height: clamp(220px, 24vw, 280px);
+  height: clamp(220px, 26vw, 320px);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -621,6 +610,29 @@ thead td {
 }
 
 /* App screens */
+/* A screen that lies on the sand. The canvas covers all of it, however long it is. */
+.sandy {
+  --soft: #5d4349;
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.sandy .action > .button:disabled {
+  background: #260f161c;
+}
+
+.sandy .actions .quiet,
+.aside-line .quiet {
+  background: #fffaf5cc;
+}
+
 .test-notice {
   max-width: none;
   padding: 7px 20px;
@@ -674,14 +686,12 @@ thead td {
   margin-inline: auto;
 }
 
-.narrow details,
-.narrow details form,
 .narrow .field {
   width: 100%;
 }
 
-.narrow details form,
-.card form {
+.card form,
+.dialog form {
   display: grid;
   gap: 16px;
   justify-items: start;

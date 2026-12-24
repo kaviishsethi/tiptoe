@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { client } from '../client.ts';
 import { fitPlan } from '../lib/plan.ts';
@@ -8,12 +7,11 @@ import { formatDate, now, YEAR } from '../lib/time.ts';
 import { useAction } from '../lib/useAction.ts';
 import { Action } from '../ui/Action.tsx';
 import { Lock } from '../ui/Icons.tsx';
-import { BadYear } from '../ui/PlanSummary.tsx';
+import { BadYear } from '../ui/BadYear.tsx';
 import { ConfirmCode, RecoveryCode } from './RecoveryCode.tsx';
 import type { StepProps } from './StartFlow.tsx';
 
-export function ApproveStep({ draft, update }: StepProps) {
-  const [checking, setChecking] = useState(false);
+export function ApproveStep({ draft, update, checking, setChecking }: StepProps) {
   const code = draft.code!;
 
   if (draft.codeSaved) return <Sign draft={draft} code={code} />;

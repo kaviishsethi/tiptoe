@@ -5,7 +5,7 @@ import type { StepProps } from './StartFlow.tsx';
 const AGES = Array.from({ length: 18 }, (_, age) => age);
 const OLDEST = 25;
 
-export function AboutStep({ draft, update, goTo }: StepProps) {
+export function AboutStep({ draft, update, goTo, tryAges }: StepProps) {
   const [name, setName] = useState(draft.name);
   const [age, setAge] = useState(draft.age);
   const [opensAt, setOpensAt] = useState(draft.opensAt);
@@ -13,7 +13,12 @@ export function AboutStep({ draft, update, goTo }: StepProps) {
 
   function chooseAge(next: number) {
     setAge(next);
-    if (opensAt <= next) setOpensAt(next + 1);
+    chooseOpening(Math.max(opensAt, next + 1), next);
+  }
+
+  function chooseOpening(next: number, from = age) {
+    setOpensAt(next);
+    tryAges({ age: from, opensAt: next });
   }
 
   function submit(event: FormEvent) {
@@ -58,7 +63,7 @@ export function AboutStep({ draft, update, goTo }: StepProps) {
           className="blank"
           aria-label="Age the fund opens"
           value={opensAt}
-          onChange={(event) => setOpensAt(Number(event.target.value))}
+          onChange={(event) => chooseOpening(Number(event.target.value))}
         >
           {choices.map((choice) => (
             <option key={choice}>{choice}</option>
@@ -67,8 +72,11 @@ export function AboutStep({ draft, update, goTo }: StepProps) {
         .
       </p>
       <p>
-        <b>Opens on {formatDate(now() + (opensAt - age) * YEAR)}.</b> Nobody can move that date, not even you, so nobody
-        can be talked into opening it early.
+        <b>
+          {opensAt - age === 1 ? 'One birthday' : `${opensAt - age} birthdays`} to go. It opens on{' '}
+          {formatDate(now() + (opensAt - age) * YEAR)}.
+        </b>{' '}
+        Nobody can move that date, not even you, so nobody can talk you into opening it early.
       </p>
       <p className="note">
         The name and age stay in this browser. The opening date is public on Stellar, so we count whole years from today

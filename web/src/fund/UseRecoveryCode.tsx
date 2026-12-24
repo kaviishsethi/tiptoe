@@ -1,9 +1,11 @@
 import { ownsFund, type Fund } from '@tiptoe/sdk';
 import { useState, type FormEvent } from 'react';
 import { keyFromCode, parseRecoveryCode } from '../lib/recovery.ts';
+import { Dialog } from '../ui/Dialog.tsx';
 
 /** For a parent on a new browser: the 24 words bring the key back. */
 export function UseRecoveryCode({ fund, onCode }: { fund: Fund; onCode: (code: string) => void }) {
+  const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
   const [wrong, setWrong] = useState<string | null>(null);
 
@@ -16,29 +18,37 @@ export function UseRecoveryCode({ fund, onCode }: { fund: Fund; onCode: (code: s
   }
 
   return (
-    <details className="card">
-      <summary>Are you the parent? Use your 24 words</summary>
-      <form onSubmit={submit}>
-        <div className="field">
-          <label htmlFor="recovery">Type or paste the words in order. They stay in this browser.</label>
-          <textarea
-            id="recovery"
-            rows={3}
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-          />
-        </div>
-        <p className="problem" role="status">
-          {wrong}
-        </p>
-        <button type="submit" className="button">
-          Use this key
-        </button>
-      </form>
-    </details>
+    <section className="card">
+      <h2>Are you the parent?</h2>
+      <p>
+        Your 24 words bring the key to this browser. Then you can change the plan here, and open the fund on its day.
+      </p>
+      <button type="button" className="button" onClick={() => setOpen(true)}>
+        Use my 24 words
+      </button>
+      <Dialog open={open} onOpenChange={setOpen} title="Use your 24 words">
+        <form onSubmit={submit}>
+          <div className="field">
+            <label htmlFor="recovery">Type or paste them in order. They stay in this browser.</label>
+            <textarea
+              id="recovery"
+              rows={3}
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+            />
+          </div>
+          <p className="problem" role="status">
+            {wrong}
+          </p>
+          <button type="submit" className="button">
+            Use this key
+          </button>
+        </form>
+      </Dialog>
+    </section>
   );
 }

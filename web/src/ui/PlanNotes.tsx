@@ -15,7 +15,7 @@ export function PlanSource({ source }: { source: PlanDraft['source'] }) {
   return (
     <p className="note">
       {source === 'ai'
-        ? 'AI wrote this plan from your words. The bad-year and monthly figures are worked out by ordinary code.'
+        ? 'AI wrote this plan from what you told it. The bad-year and monthly figures are worked out by ordinary code.'
         : 'A starter plan, made from fixed rules. AI did not write it.'}
     </p>
   );

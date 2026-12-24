@@ -83,8 +83,8 @@ export function Home() {
               <div>
                 <h3>You say what you hope for</h3>
                 <p>
-                  In your own words. AI turns them into a plan you can read in a minute, with what a bad year could look
-                  like.
+                  Two quick questions, and anything else in your own words. AI turns them into a plan you can read in a
+                  minute, with what a bad year could look like.
                 </p>
               </div>
               <div>

@@ -17,7 +17,7 @@ export function AskForChange({ source, state, onAsk }: AskForChangeProps) {
 
   if (source === 'starter') {
     return (
-      <section className="ask-change">
+      <section className="card">
         <p>The AI isn’t available right now. You can use this starter plan and change it later, or ask the AI again.</p>
         <Action state={state} onRun={() => onAsk()} quiet working={WORKING}>
           Ask the AI again
@@ -26,9 +26,9 @@ export function AskForChange({ source, state, onAsk }: AskForChangeProps) {
     );
   }
   return (
-    <section className="ask-change">
+    <section className="card">
       <div className="field">
-        <label htmlFor="change">Not quite? Say what you’d change.</label>
+        <label htmlFor="change">Not quite? Say what you’d change</label>
         <textarea
           id="change"
 

@@ -615,19 +615,13 @@ section.column {
 }
 
 .column section > .button,
-.fund-lists section > .button,
-.plan > .button {
+.fund-lists section > .button {
   justify-self: start;
 }
 
 /* Plan and safety */
 .column.plan {
   gap: 26px;
-}
-
-.plan-words {
-  display: grid;
-  gap: 10px;
 }
 
 .rights {
@@ -711,10 +705,18 @@ section.column {
 
 /* Every fund */
 .funds {
-  display: grid;
-  gap: 32px;
-  max-width: 720px;
-  margin-inline: auto;
+  padding-top: clamp(0px, 3svh, 40px);
+}
+
+.funds .column {
+  gap: 24px;
+}
+
+.fund-list {
+  padding: 6px 28px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 .fund-list a {
@@ -722,13 +724,12 @@ section.column {
   grid-template-columns: minmax(0, 1fr) 160px minmax(130px, auto);
   align-items: center;
   gap: 4px 28px;
-  padding: 18px 0;
-  border-top: 1px solid var(--line);
+  padding: 20px 0;
   text-decoration: none;
 }
 
-.fund-list li:last-child a {
-  border-bottom: 1px solid var(--line);
+.fund-list li + li {
+  border-top: 1px solid var(--line);
 }
 
 .fund-list span,

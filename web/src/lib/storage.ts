@@ -1,4 +1,5 @@
 import { DEPLOYMENT, type Dollars, type PlanDraft } from '@tiptoe/sdk';
+import type { Fall, Purpose } from '../start/purposes.ts';
 
 export type ApprovedPlan = Pick<PlanDraft, 'explanation' | 'source'>;
 
@@ -20,6 +21,11 @@ export interface StartDraft {
   name: string;
   age: number;
   opensAt: number;
+  purpose?: Purpose;
+  fall?: Fall;
+  /** Anything they added in their own words. */
+  extra: string;
+  /** All of it as the sentences the plan was written from. */
   words: string;
   goal: Dollars | null;
   changes: string[];

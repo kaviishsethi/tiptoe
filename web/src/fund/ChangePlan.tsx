@@ -12,7 +12,7 @@ import { Dialog } from '../ui/Dialog.tsx';
 import { Lock } from '../ui/Icons.tsx';
 import { MixBar, Swatch } from '../ui/MixBar.tsx';
 import { PlanSource, PlanWarnings } from '../ui/PlanNotes.tsx';
-import { BadYear } from '../ui/PlanSummary.tsx';
+import { BadYear } from '../ui/BadYear.tsx';
 import type { FundView } from './fundView.ts';
 
 interface ChangePlanProps {

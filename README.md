@@ -35,7 +35,7 @@ npm run dev     # then open http://localhost:5173
 | 5. Choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap` |
 | 6. Go back and wait until Mia turns 18, about six minutes from the start | The parent's key opens the fund and the money comes out, with what it gained or lost over those years |
 
-To have AI write plans from a family's own words, put an `OPENAI_API_KEY` in `.env` and restart. Without one you get a starter plan made from fixed rules, and the app says so.
+To have AI write plans from a family's answers, put an `OPENAI_API_KEY` in `.env` and restart. Without one you get a starter plan made from fixed rules, and the app says so.
 
 ```sh
 npm test        # contract and TypeScript tests; needs Rust

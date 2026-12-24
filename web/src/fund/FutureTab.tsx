@@ -8,8 +8,10 @@ import { useNow } from '../lib/useNow.ts';
 import { Segments } from '../ui/Segments.tsx';
 import { YearBars } from '../ui/YearBars.tsx';
 import { AddMoney } from './AddMoney.tsx';
+import { Balance } from './Balance.tsx';
 import { ageAt, isOpen, type FundView } from './fundView.ts';
 import { MonthlyGifts } from './MonthlyGifts.tsx';
+import { OpenFund } from './OpenFund.tsx';
 
 const GIFTS = [0, 25, 50, 100, 250];
 const USUAL_GIFT = 50;
@@ -48,10 +50,13 @@ export function FutureTab({ view }: { view: FundView }) {
 
   if (isOpen(fund, useNow())) {
     return (
-      <section className="narrow">
-        <h1>This fund has grown up</h1>
-        <p>It has reached its opening day, so there is nothing left to estimate.</p>
-      </section>
+      <div className="columns">
+        <section className="column">
+          <h1>This fund has grown up</h1>
+          <Balance view={view} />
+        </section>
+        <aside className="aside">{record.code && <OpenFund view={view} />}</aside>
+      </div>
     );
   }
 

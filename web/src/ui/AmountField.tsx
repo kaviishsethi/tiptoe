@@ -6,9 +6,10 @@ interface AmountFieldProps {
   onChange: (value: string) => void;
   suggestions?: number[];
   hint?: string;
+  placeholder?: string;
 }
 
-export function AmountField({ label, value, onChange, suggestions = [], hint }: AmountFieldProps) {
+export function AmountField({ label, value, onChange, suggestions = [], hint, placeholder }: AmountFieldProps) {
   const id = useId();
   return (
     <div className="field">
@@ -19,6 +20,7 @@ export function AmountField({ label, value, onChange, suggestions = [], hint }: 
           id={id}
           inputMode="decimal"
           autoComplete="off"
+          placeholder={placeholder}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           aria-describedby={hint ? `${id}-hint` : undefined}

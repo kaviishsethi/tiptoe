@@ -13,36 +13,38 @@ const STEPS = [
 export function DemoSand({ done, working }: { done: number; working: boolean }) {
   const landed = useRef<number[]>([]);
   return (
-    <div className="demo-sand">
-      <Sand
-        scene={({ width, height, time, pointer, still }) => {
-          landed.current.length = Math.min(landed.current.length, done);
-          while (landed.current.length < done) landed.current.push(time);
-          const flat = width > height * 1.2;
-          const round = working && !still ? time / 2400 : 0;
-          return {
-            prints: STEPS.map(([across, down, size], i) => {
-              const at = landed.current[i];
-              return {
-                x: (flat ? 0.12 + i * 0.25 : across) * width,
-                y: (flat ? (i % 2 ? 0.66 : 0.38) : down) * height,
-                size: flat ? height * (0.4 + i * 0.09) : size * Math.min(width, height * 0.8),
-                turn: (flat ? 88 : 24) + (i % 2 ? 6 : -6),
-                left: i % 2 === 0,
-                ink: at === undefined ? 0 : 1,
-                ...(at === undefined ? { depth: 0.26 } : still ? { depth: 1 } : press(time, at)),
-              };
-            }),
-            light: {
-              x: pointer?.x ?? width * (0.5 - 0.7 * Math.cos(round)),
-              y: pointer?.y ?? height * (0.3 - 0.6 * Math.sin(round)),
-              height: Math.max(width, height) * 0.5,
-            },
-            hour: 0.08 + 0.1 * done,
-            moving: !still && (working || time < (landed.current.at(-1) ?? -PRESS_TIME) + PRESS_TIME),
-          };
-        }}
-      />
-    </div>
+    <Sand
+      scene={({ width, time, pointer, still }) => {
+        const wide = width > 900;
+        const height = innerHeight;
+        // Beside the words on a desktop, above them on a phone.
+        const from = wide ? Math.max(width * 0.04, (width - 1120) / 2) + 630 : 0;
+        const room = width - from;
+        landed.current.length = Math.min(landed.current.length, done);
+        while (landed.current.length < done) landed.current.push(time);
+        const round = working && !still ? time / 2400 : 0;
+        return {
+          prints: STEPS.map(([across, down, size], i) => {
+            const at = landed.current[i];
+            return {
+              x: wide ? from + across * room : (0.12 + i * 0.25) * width,
+              y: wide ? down * height : i % 2 ? 226 : 172,
+              size: wide ? size * Math.min(room * 1.25, height * 0.8) : 78 + i * 16,
+              turn: (wide ? 24 : 88) + (i % 2 ? 6 : -6),
+              left: i % 2 === 0,
+              ink: at === undefined ? 0 : 1,
+              ...(at === undefined ? { depth: 0.5 } : still ? { depth: 1 } : press(time, at)),
+            };
+          }),
+          light: {
+            x: pointer?.x ?? width * (0.5 - 0.7 * Math.cos(round)),
+            y: pointer?.y ?? height * (0.3 - 0.6 * Math.sin(round)),
+            height: Math.max(width, height) * 0.5,
+          },
+          hour: 0.08 + 0.1 * done,
+          moving: !still && (working || time < (landed.current.at(-1) ?? -PRESS_TIME) + PRESS_TIME),
+        };
+      }}
+    />
   );
 }
