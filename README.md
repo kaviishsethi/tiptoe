@@ -4,12 +4,13 @@
 
 It is for parents and grandparents who want to put something aside for a child and have never invested.
 
-[How to run](#how-to-run) · [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · Built for Stellar Hacks: Full Orbit, 14 to 29 December 2026
+[Live app](https://tiptoe-production-770f3923.up.railway.app) · [How to run](#how-to-run) · [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · Built for Stellar Hacks: Full Orbit, 14 to 29 December 2026
 
 | | |
 |---|---|
 | **What it does** | Holds a child's savings in a Soroban contract until a date that can never change. Fixed rules keep the money inside a plan the parent approved. After the date, only a guardian's ML-DSA-65 key can take it out |
 | **Who it's for** | Parents and grandparents who have never invested. No wallet, no extension, no sign-up |
+| **Try it** | [tiptoe-production-770f3923.up.railway.app](https://tiptoe-production-770f3923.up.railway.app), then **Try a demo fund**. Nothing to install |
 | **Run it** | `npm install`, `npm run setup`, `npm run dev`. Node 22 and about a minute. [Steps below](#how-to-run) |
 | **Check it** | `npm run e2e` runs the whole promise on testnet in about 5 minutes and prints a link to every transaction. `npm test` runs 57 Rust and 123 TypeScript tests |
 | **Status** | Works on Stellar testnet with test money. Not audited. [What it doesn't do](#what-it-doesnt-do) is part of this page |
@@ -49,6 +50,8 @@ npm install
 npm run setup   # makes and funds new testnet accounts, writes .env
 npm run dev     # starts everything, then open http://localhost:5173
 ```
+
+The same steps work on the [live app](https://tiptoe-production-770f3923.up.railway.app) with nothing installed.
 
 | Do this | See this |
 |---|---|
