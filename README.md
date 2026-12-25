@@ -70,7 +70,7 @@ npm test        # contract and TypeScript tests, needs Rust
 
 **With and without AI.** Put an `OPENAI_API_KEY` in `.env` and restart to have AI write the plans and answer as the guide. Without one you get a starter plan made from fixed rules, and the guide answers five set questions from the fund's own figures. The app says neither is AI. Everything else works the same.
 
-**Hosting it.** `npm run build` and then `npm start` serve the whole app from one process, at http://localhost:8787. Whoever can reach it spends from its test accounts and your OpenAI key, held back only by rate limits.
+**Hosting it.** `npm run build` and then `npm start` serve the whole app from one process, at http://localhost:8787. The `Dockerfile` does the same for a host. Whoever can reach it spends from its test accounts and your OpenAI key, held back only by rate limits.
 
 | In `.env` | |
 |---|---|
