@@ -53,9 +53,3 @@ export function fitPlan(plan: Plan, start: Timestamp, unlock: Timestamp): Plan {
   }));
   return { ...plan, stages };
 }
-
-/** A plan with its stages ending at ages, not times, and without any that are over. */
-export const stagesByAge = (plan: Plan, ageAt: (time: Timestamp) => number, from: Timestamp) =>
-  plan.stages
-    .filter(({ until }) => until > from)
-    .map(({ until, stocks, bills, gold }) => ({ untilAge: Math.round(ageAt(until)), stocks, bills, gold }));

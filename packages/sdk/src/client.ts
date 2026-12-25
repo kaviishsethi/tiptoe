@@ -3,12 +3,12 @@ import { readActivity } from './activity.ts';
 import { PASSPHRASE, confirm, read, server, submit } from './chain.ts';
 import { deployments } from './deployments.ts';
 import { safely } from './errors.ts';
-import { PER_PERCENT, UNIT, toDollars, toUnits } from './money.ts';
-import { fromChainPlan, planProblem, toChainPlan } from './plan.ts';
+import { describeFund, readMonthly } from './fund.ts';
+import { toDollars, toUnits } from './money.ts';
+import { planProblem, toChainPlan } from './plan.ts';
 import {
   TiptoeError,
   type Activity,
-  type Fund,
   type Giver,
   type QuantumKey,
   type Plan,
@@ -17,22 +17,16 @@ import {
   type TxResult,
 } from './types.ts';
 import {
-  ASSETS,
-  DEMO_YEAR,
-  YEAR,
   approve,
   idOf,
+  keysCall,
   locate,
   parentAddress,
   readFund,
-  readPrices,
-  readVault,
   vaultCall,
   vaultOperation,
   vaultResult,
   worldFor,
-  type ChainMonthly,
-  type Place,
   type World,
 } from './vault.ts';
 
@@ -59,10 +53,9 @@ export function createClient({ serverUrl }: { serverUrl: string }): TiptoeClient
 
   /** The parent signs here, a call built from their own arguments and never taken from the
    * server, which only pays the fee and passes it on. */
-  async function asParent(key: QuantumKey, account: string, world: World, method: string, args: object) {
-    const call = vaultCall(world, method, args);
+  async function asParent(key: QuantumKey, account: string, call: xdr.InvokeContractArgs, path = '/api/relay') {
     const auth = await approve(key, account, call);
-    const { txHash } = await api<{ txHash: string }>('/api/relay', {
+    const { txHash } = await api<{ txHash: string }>(path, {
       call: call.toXdr('base64'),
       auth: auth.toXdr('base64'),
     });
@@ -77,43 +70,12 @@ export function createClient({ serverUrl }: { serverUrl: string }): TiptoeClient
       const { agent } = await api<{ agent: string }>('/api/agent');
       const args = { parent_key: key.publicKey, agent, unlock, demo, plan: toChainPlan(plan) };
       const world = worldFor(demo, Math.floor(Date.now() / 1000));
-      const result = await asParent(key, parentAddress(world, key.publicKey), world, 'create_fund', args);
+      const result = await asParent(key, parentAddress(world, key.publicKey), vaultCall(world, 'create_fund', args));
       const fund = vaultResult<bigint>('create_fund', result.returned!);
       return { ...receipt(result), fundId: idOf({ world, fund }) };
     },
 
-    async getFund(id) {
-      const place = locate(id);
-      const { world, fund } = place;
-      const [state, prices, lossUsed] = await Promise.all([
-        readFund(place),
-        readPrices(world),
-        readVault<number>(world, 'loss_used', { fund }),
-      ]);
-      const worth = state.units.map((units, i) => (units * prices[i]!.price) / UNIT);
-      const total = worth.reduce((sum, value) => sum + value, 0n);
-      return {
-        id,
-        parentAccount: state.parent,
-        agent: state.agent ?? null,
-        createdAt: Number(state.created),
-        unlock: Number(state.unlock),
-        yearLength: state.demo ? DEMO_YEAR : YEAR,
-        value: toDollars(total),
-        putIn: toDollars(state.put_in.at(-1) ?? 0n),
-        holdings: ASSETS.map((asset, i) => ({
-          asset,
-          value: toDollars(worth[i]!),
-          share: total ? Number((worth[i]! * 10_000n) / total) / 100 : 0,
-          price: toDollars(prices[i]!.price),
-          priceSource: prices[i]!.live ? 'live' : 'simulated',
-          priceTime: Number(prices[i]!.time),
-        })),
-        plan: fromChainPlan(state.plan),
-        lossUsed: lossUsed / PER_PERCENT,
-        monthly: await readMonthly(place, state.monthlies),
-      };
-    },
+    getFund: async (id) => describeFund(locate(id)),
 
     async getActivity(id) {
       const [onChain, blocked] = await Promise.all([
@@ -168,14 +130,14 @@ export function createClient({ serverUrl }: { serverUrl: string }): TiptoeClient
       const { parent, unlock } = await readFund(place);
       checkPlan(plan, Number(unlock));
       const args = { fund: place.fund, plan: toChainPlan(plan) };
-      return receipt(await asParent(key, parent, place.world, 'set_plan', args));
+      return receipt(await asParent(key, parent, vaultCall(place.world, 'set_plan', args)));
     },
 
     async setAgent({ fundId: id, enabled, key }) {
       const place = locate(id);
       const agent = enabled ? (await api<{ agent: string }>('/api/agent')).agent : undefined;
       const { parent } = await readFund(place);
-      return receipt(await asParent(key, parent, place.world, 'set_agent', { fund: place.fund, agent }));
+      return receipt(await asParent(key, parent, vaultCall(place.world, 'set_agent', { fund: place.fund, agent })));
     },
 
     async withdraw({ fundId: id, to, key }) {
@@ -184,10 +146,18 @@ export function createClient({ serverUrl }: { serverUrl: string }): TiptoeClient
       }
       const place = locate(id);
       const { parent } = await readFund(place);
-      return receipt(await asParent(key, parent, place.world, 'withdraw', { fund: place.fund, to }));
+      return receipt(await asParent(key, parent, vaultCall(place.world, 'withdraw', { fund: place.fund, to })));
+    },
+
+    async setKeys({ fundId: id, keys, key }) {
+      const { parent } = await readFund(locate(id));
+      // Not a vault call. The server checks this account against the fund's owner before it pays.
+      return receipt(await asParent(key, parent, keysCall(parent, keys), `/api/funds/${checked(id)}/keys`));
     },
 
     runAgent: (id) => api(`/api/funds/${checked(id)}/agent`, {}),
+    openGuide: (id) => api(`/api/funds/${checked(id)}/guide`),
+    askGuide: ({ fundId: id, ...question }) => api(`/api/funds/${checked(id)}/guide`, question),
     attack: (id, kind) => api(`/api/funds/${checked(id)}/attack`, { kind }),
 
     async askEarly({ fundId: id, to, key }) {
@@ -229,26 +199,4 @@ const asGiver = (giver: Giver, world: World, method: string, args: object) =>
 async function cashOf(address: string): Promise<bigint> {
   const value: xdr.ScVal = await read(deployments.cash, 'balance', new Address(address).toScVal());
   return scValToNative(value);
-}
-
-/** Gifts are numbered from 0; the ones that were stopped are gone. */
-async function readMonthly(place: Place, count: number): Promise<Fund['monthly']> {
-  const { world, fund } = place;
-  const all = await Promise.all(
-    Array.from({ length: count }, async (_, index) => {
-      const gift = await readVault<ChainMonthly>(world, 'monthly', { fund, index }).catch((error) => {
-        if (error instanceof TiptoeError && error.code === 'not-found') return null;
-        throw error;
-      });
-      return (
-        gift && {
-          id: `${idOf(place)}-${index}`,
-          from: gift.from,
-          amount: toDollars(gift.amount),
-          nextDue: Number(gift.next_due),
-        }
-      );
-    }),
-  );
-  return all.filter((gift) => gift !== null);
 }

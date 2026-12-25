@@ -102,5 +102,5 @@ const row=a=>a.map((v,i)=>p(...v,i%2<1,i)).join('');
 $('walk').innerHTML=row([[60,284,.7,80],[190,190,.95,80],[350,268,1.3,80],[555,140,1.75,80],[835,216,2.4,80]]);
 $('demo').innerHTML=row([[70,196,.65,80],[180,92,.95,80],[320,184,1.35,80],[500,106,1.85,80]]);
 $('again').onclick=()=>{const d=$('demo');d.classList.remove('go');d.getBoundingClientRect();d.classList.add('go')};
-$('voice').innerHTML='<h3>We say</h3><h3>We don’t say</h3>'+[['Quantum-safe withdrawals','Quantum-proof, unhackable'],['The AI can move money between approved funds. It can’t take any out.','Autonomous agentic wealth engine'],['This could fall about 25% in a bad year.','Guaranteed growth'],['Start a fund','Connect wallet to get started']].map(([a,b])=>`<div><b>${a}</b></div><div><s>${b}</s></div>`).join('');
+$('voice').innerHTML='<h3>We say</h3><h3>We don’t say</h3>'+[['Quantum-safe withdrawals','Quantum-proof, unhackable'],['The AI’s key can move money between approved funds. It can’t take any out.','Autonomous agentic wealth engine'],['This could fall about 25% in a bad year.','Guaranteed growth'],['Start a fund','Connect wallet to get started']].map(([a,b])=>`<div><b>${a}</b></div><div><s>${b}</s></div>`).join('');
 }</script></body></html>

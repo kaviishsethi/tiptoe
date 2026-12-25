@@ -23,14 +23,14 @@ export function formatMoment(time: Timestamp, points: { time: Timestamp }[]): st
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 const month = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' });
 
-/** Four evenly spaced times to name under a chart, ending now. */
-export function evenMoments(points: { time: Timestamp }[]): { time: Timestamp; label: string }[] {
+/** Four evenly spaced times to name under a chart. `last` names the end. */
+export function evenMoments(points: { time: Timestamp }[], last: string): { time: Timestamp; label: string }[] {
   const from = points[0]!.time;
   const span = points.at(-1)!.time - from;
   const format = span < 2 * 86_400 ? clock : span < 300 * 86_400 ? day : month;
   return [0, 1, 2, 3].map((third) => {
     const time = from + (span * third) / 3;
-    return { time, label: third === 3 ? 'Now' : format.format(time * 1000) };
+    return { time, label: third === 3 ? last : format.format(time * 1000) };
   });
 }
 

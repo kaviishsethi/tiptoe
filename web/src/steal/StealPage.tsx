@@ -42,13 +42,13 @@ export function StealPage({ id }: { id: string }) {
           <div>
             <h1>You’ve stolen the AI’s key</h1>
             <p className="lead">
-              It’s the real key our AI trades {possessive(name).replace('This', 'this')} demo fund with. Being
+              It’s the real key behind every trade in {possessive(name).replace('This', 'this')} demo fund. Being
               quantum-safe makes it hard to forge, but you took the key itself. Our server signs each try with it and
               shows you exactly what the contract says back. How much can you take?
             </p>
           </div>
           <dl className="loot" aria-live="polite">
-            <Figure label="Still in the fund" value={fund ? formatDollars(fund.value) : '…'} />
+            <Figure label="Still in the fund" value={fund?.value ? formatDollars(fund.value) : '…'} />
             <Figure label="You took out" value={gotThrough ? 'See below' : '$0'} />
             <Figure
               label={fund ? `Trading costs, limit ${fund.plan.lossCap}%` : 'Trading costs'}
@@ -117,7 +117,7 @@ function Verdict({ gotThrough, fund }: { gotThrough: boolean; fund: Fund }) {
       </p>
       <p>
         They could also buy and sell at bad moments, though only inside the plan. Markets can make any fund fall, and
-        the contract does not cover that. A parent can switch the AI off at any time.
+        the contract does not cover that. A parent can switch trading off at any time.
       </p>
     </div>
   );

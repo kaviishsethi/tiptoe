@@ -24,30 +24,9 @@ const RUNS = [
 ] as const;
 type Run = (typeof RUNS)[number]['value'];
 
-/** What the fund could come to by the day it opens, and what the family could do about it. */
+/** What the fund could come to by the day it opens. Once it has, what it came to. */
 export function FutureTab({ view }: { view: FundView }) {
   const { fund, record } = view;
-  const promised = fund.monthly.reduce((sum, { amount }) => sum + toNumber(amount), 0);
-  const [typed, setTyped] = useState<number | null>(null);
-  const [chosen, setChosen] = useState<number | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [run, setRun] = useState<Run>('typical');
-  const monthly = typed ?? (promised || USUAL_GIFT);
-
-  const from = fund.holdings[0]!.priceTime;
-  const look = useMemo(() => outlook(fund, from, toNumber(fund.value), monthly), [fund, from, monthly]);
-  const stretch = look[run];
-  const points = useMemo(
-    () =>
-      futurePoints(fund, from, stretch).map((point, index) => {
-        const age = ageAt(view, point.time);
-        const label = index === 0 ? 'Today' : age === null ? formatDate(point.time) : `Age ${age}`;
-        return { ...point, label };
-      }),
-    [fund, from, stretch, view.record.age],
-  );
-  const name = possessive(record.name);
-
   if (isOpen(fund, useNow())) {
     return (
       <div className="columns">
@@ -59,6 +38,46 @@ export function FutureTab({ view }: { view: FundView }) {
       </div>
     );
   }
+  if (fund.value === null) {
+    return (
+      <div className="columns">
+        <section className="column">
+          <h1>No estimate right now</h1>
+          <p className="lead">An estimate starts from what the fund is worth today, and gold has no price to go by.</p>
+          <Balance view={view} />
+        </section>
+        <aside className="aside">
+          <MonthlyGifts view={view} />
+        </aside>
+      </div>
+    );
+  }
+  return <Estimate view={view} value={toNumber(fund.value)} />;
+}
+
+/** The years ahead from today's value, and what the family could do about them. */
+function Estimate({ view, value: worth }: { view: FundView; value: number }) {
+  const { fund, record } = view;
+  const promised = fund.monthly.reduce((sum, { amount }) => sum + toNumber(amount), 0);
+  const [typed, setTyped] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [run, setRun] = useState<Run>('typical');
+  const monthly = typed ?? (promised || USUAL_GIFT);
+
+  const from = fund.pricedAt;
+  const look = useMemo(() => outlook(fund, from, worth, monthly), [fund, from, worth, monthly]);
+  const stretch = look[run];
+  const points = useMemo(
+    () =>
+      futurePoints(fund, from, stretch).map((point, index) => {
+        const age = ageAt(view, point.time);
+        const label = index === 0 ? 'Today' : age === null ? formatDate(point.time) : `Age ${age}`;
+        return { ...point, label };
+      }),
+    [fund, from, stretch, view.record.age],
+  );
+  const name = possessive(record.name);
 
   const last = points.length - 1;
   const index = Math.min(chosen ?? last, last);

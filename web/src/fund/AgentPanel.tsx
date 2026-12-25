@@ -19,23 +19,23 @@ export function AgentPanel({ view }: { view: FundView }) {
   const toggle = useAction(async () => {
     const tx = await client.setAgent({ fundId: fund.id, enabled: !isOn, key: keyFromCode(record.code!) });
     setAnswer(null);
-    await confirm(isOn ? 'The AI is paused.' : 'The AI is on.', tx);
+    await confirm(isOn ? 'Trading is paused.' : 'Trading is on.', tx);
   });
   const signing = 'Signing with your key and sending it to Stellar. This usually takes 5 to 20 seconds.';
 
   return (
     <section className="card">
-      <h2>{oldKey ? 'The AI has a new key' : isOn ? 'The AI is minding the mix' : 'The AI is paused'}</h2>
+      <h2>{oldKey ? 'The AI has a new key' : isOn ? 'Fixed rules mind the mix' : 'Trading is paused'}</h2>
       <p>
         {oldKey
           ? 'Its new key is quantum-safe, like yours. It can’t trade for this fund until you approve that key.'
           : isOn
-            ? 'It can move money between approved funds. It can’t take any out. Day to day it follows fixed rules: aim for the middle of each range in the plan.'
+            ? 'They aim for the middle of each range in the plan. AI does not pick the trades. They are signed with the AI’s key, which can’t take any money out.'
             : 'The mix stays exactly as it is until you turn it back on. Family can still add money.'}
       </p>
       <p>
-        Its trades have cost {fund.lossUsed.toFixed(2)}% of the fund this year. At {fund.plan.lossCap}% the contract
-        stops it trading.
+        Trades have cost {fund.lossUsed.toFixed(2)}% of the fund this year. At {fund.plan.lossCap}% the contract stops
+        them.
       </p>
       <div role="status">
         {answer && (
@@ -55,9 +55,9 @@ export function AgentPanel({ view }: { view: FundView }) {
             state={look.state}
             onRun={() => void look.run()}
             disabled={toggle.state.status === 'working'}
-            working="The AI is comparing the mix with your plan. If it trades, Stellar takes 5 to 20 seconds."
+            working="Comparing the mix with your plan. If it trades, Stellar takes 5 to 20 seconds."
           >
-            Ask it to look now
+            Check the mix now
           </Action>
         )}
         <Action
@@ -67,7 +67,7 @@ export function AgentPanel({ view }: { view: FundView }) {
           disabled={look.state.status === 'working'}
           working={signing}
         >
-          {oldKey ? 'Approve the new key' : isOn ? 'Pause the AI' : 'Turn the AI back on'}
+          {oldKey ? 'Approve the new key' : isOn ? 'Pause trading' : 'Turn trading back on'}
         </Action>
       </div>
     </section>

@@ -9,8 +9,8 @@ import { ContractAnswer } from '../ui/ContractAnswer.tsx';
 import type { FundView } from './fundView.ts';
 
 /**
- * Two requests for a demo fund's money that the contract should refuse: the parent's own key
- * before the date, and a quantum-safe key that is not the parent's. Both are sent for real.
+ * Two requests for a demo fund's money that the contract should refuse: a guardian's own key
+ * before the date, and a quantum-safe key that does not open the fund. Both are sent for real.
  */
 export function TestTheLock({ view }: { view: FundView }) {
   const code = view.record.code!;

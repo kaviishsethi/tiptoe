@@ -60,6 +60,67 @@ button.switcher:hover,
   display: none;
 }
 
+/* The guide */
+.bar-end {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 22px;
+}
+
+.dialog:has(.guide) {
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(640px, 100vw - 24px);
+  height: min(720px, 100dvh - 24px);
+  overflow: hidden;
+}
+
+.guide {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 24px;
+  margin-inline: -24px;
+  padding: 4px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.guide:focus-visible {
+  outline-offset: -2px;
+}
+
+.guide-turn {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  width: 100%;
+}
+
+.guide-question {
+  justify-self: end;
+  max-width: 85%;
+  padding: 10px 16px;
+  border-radius: 20px;
+  background: var(--fill);
+  overflow-wrap: anywhere;
+}
+
+.guide-answer {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.dialog .guide-form {
+  grid-template-columns: 1fr auto;
+  justify-items: stretch;
+  gap: 12px;
+}
+
+.guide-form .note {
+  grid-column: 1 / -1;
+}
+
 /* One column to read, one to act */
 .columns {
   display: grid;
@@ -354,6 +415,16 @@ section.column {
   padding: calc(var(--bar) + clamp(12px, 2vw, 28px)) var(--gutter) 40px;
 }
 
+/* A notice about the figures comes first, so the sand starts below it, not behind it. */
+main > .problem {
+  margin-bottom: 28px;
+}
+
+.problem ~ .shore {
+  --bar: 0px;
+  margin-top: 0;
+}
+
 .shore > :not(.sand) {
   position: relative;
   z-index: 1;
@@ -509,7 +580,7 @@ section.column {
 
 .fund-key dl {
   display: grid;
-  grid-template-columns: 110px 1fr;
+  grid-template-columns: 124px 1fr;
 }
 
 .fund-key dt,
@@ -520,6 +591,19 @@ section.column {
 
 .fund-key dt {
   font-weight: 600;
+}
+
+.fund-key dd .button {
+  margin: 10px 0 4px;
+}
+
+/* In a dialog the words lie flat, a little closer together. */
+.dialog .code-words {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px 12px;
+  padding: 18px;
+  box-shadow: 0 0 0 1px var(--line);
+  font-size: 17px;
 }
 
 /* A demo's two ways to test the contract, side by side */
@@ -744,6 +828,19 @@ section.column {
     justify-content: flex-end;
   }
 
+  .bar-end {
+    gap: 10px;
+  }
+
+  .bar-end .button span {
+    display: none;
+  }
+
+  .bar-end .button {
+    min-height: 42px;
+    padding-inline: 16px;
+  }
+
   .bar-link .icon {
     width: 26px;
     height: 26px;
@@ -849,6 +946,11 @@ section.column {
 }
 
 @media (max-width: 600px) {
+  .dialog:has(.guide) {
+    width: 100vw;
+    height: calc(100dvh - 32px);
+  }
+
   .fund-list a {
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 16px;

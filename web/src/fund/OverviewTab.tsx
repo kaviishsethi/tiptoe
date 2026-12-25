@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { toNumber } from '../lib/money.ts';
 import { possessive } from '../lib/names.ts';
 import { formatCountdown, formatDate, isDemo, yearsSince } from '../lib/time.ts';
 import { useNow } from '../lib/useNow.ts';
@@ -8,7 +7,7 @@ import { Sand, type SandFrame } from '../ui/Sand.tsx';
 import { Activity } from './Activity.tsx';
 import { AddMoney, AddMoneyForm } from './AddMoney.tsx';
 import { Balance } from './Balance.tsx';
-import { ageAt, isOpen, secondsUntilOpen, type FundView } from './fundView.ts';
+import { ageAt, hasMoney, isOpen, secondsUntilOpen, type FundView } from './fundView.ts';
 import { FundKey } from './FundKey.tsx';
 import { Holdings } from './Holdings.tsx';
 import { OpenFund } from './OpenFund.tsx';
@@ -33,7 +32,7 @@ export function OverviewTab({ view }: { view: FundView }) {
   const { fund, record } = view;
   const at = useNow();
   const opened = isOpen(fund, at);
-  const isParent = Boolean(record.code);
+  const isGuardian = Boolean(record.code);
   const age = ageAt(view, fund.unlock);
   const when = isDemo(fund) ? `in ${formatCountdown(secondsUntilOpen(fund, at))}` : `on ${formatDate(fund.unlock)}`;
 
@@ -47,18 +46,18 @@ export function OverviewTab({ view }: { view: FundView }) {
         <Sand scene={({ width, height, pointer }) => shoreAt(lived, width, height, pointer)} />
         <Balance view={view} />
         <aside className="shore-card">
-          {opened && !isParent && toNumber(fund.value) > 0 ? (
+          {opened && !isGuardian && hasMoney(fund) ? (
             <UseRecoveryCode view={view} opened />
           ) : opened ? (
             <OpenFund view={view} />
           ) : (
             <>
-              <section className={isParent ? 'card add-card' : 'card add-card guest'}>
-                <h2>{isParent ? 'Add money' : `Add to ${possessive(record.name).replace('This', 'this')} fund`}</h2>
-                {!isParent && (
+              <section className={isGuardian ? 'card add-card' : 'card add-card guest'}>
+                <h2>{isGuardian ? 'Add money' : `Add to ${possessive(record.name).replace('This', 'this')} fund`}</h2>
+                {!isGuardian && (
                   <p>
-                    Nothing to install and no account to make. What you add is a gift: only the parent can take it out,
-                    once the fund opens.
+                    Nothing to install and no account to make. What you add is a gift: only the fund’s guardians can
+                    take it out, once it opens.
                   </p>
                 )}
                 <AddMoneyForm view={view} />
@@ -68,7 +67,7 @@ export function OverviewTab({ view }: { view: FundView }) {
                 <div>
                   Opens {when}
                   {age !== null && `, when ${record.name || 'the child'} turns ${age}`}
-                  <WhoCan isParent={isParent} />
+                  <WhoCan isGuardian={isGuardian} two={fund.keys.length > 1} />
                 </div>
               </div>
             </>

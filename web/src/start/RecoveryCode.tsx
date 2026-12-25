@@ -5,7 +5,6 @@ import { CopyButton } from '../ui/CopyButton.tsx';
 const CHECKED = [6, 18];
 
 export function RecoveryCode({ code, onSaved }: { code: string; onSaved: () => void }) {
-  const file = `data:text/plain;charset=utf-8,${encodeURIComponent(fileText(code))}`;
   return (
     <div className="key-step">
       <h1>Here’s the only key</h1>
@@ -18,24 +17,41 @@ export function RecoveryCode({ code, onSaved }: { code: string; onSaved: () => v
         <b>If you lose them and this browser, nobody can open the fund, and that includes us.</b> Anyone who has them
         can take the money once it opens.
       </p>
-      <ol className="code-words" translate="no">
-        {code.split(' ').map((word, index) => (
-          <li key={index}>{word}</li>
-        ))}
-      </ol>
+      <CodeWords code={code} />
       <div className="actions">
         <button type="button" className="button" onClick={onSaved}>
           I’ve saved them
         </button>
-        <CopyButton text={code} label="Copy the words" />
-        <a className="text-link" href={file} download="tiptoe-recovery-words.txt">
-          Save as a file
-        </a>
+        <SaveWords code={code} />
       </div>
-      <p className="note">The key was made in this browser and is kept only here. It is never sent anywhere.</p>
+      <p className="note">
+        The key was made in this browser and is kept only here. It is never sent anywhere. Once the fund is open for
+        gifts, you can give a second guardian a key of their own.
+      </p>
     </div>
   );
 }
+
+export const CodeWords = ({ code }: { code: string }) => (
+  <ol className="code-words" translate="no">
+    {code.split(' ').map((word, index) => (
+      <li key={index}>{word}</li>
+    ))}
+  </ol>
+);
+
+export const SaveWords = ({ code }: { code: string }) => (
+  <>
+    <CopyButton text={code} label="Copy the words" />
+    <a
+      className="text-link"
+      href={`data:text/plain;charset=utf-8,${encodeURIComponent(fileText(code))}`}
+      download="tiptoe-recovery-words.txt"
+    >
+      Save as a file
+    </a>
+  </>
+);
 
 const fileText = (code: string) =>
   `Tiptoe recovery words\n\n${code}\n\nAnyone with these words can open the fund after its date. Keep them somewhere safe.\n`;

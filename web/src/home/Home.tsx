@@ -60,8 +60,8 @@ export function Home() {
                 rings up pretending to be either.
               </p>
               <p>
-                <b>The AI can move money between approved funds. It can’t take any out.</b> Even if someone stole its
-                key, the contract would turn them away.
+                <b>The AI’s key can move money between approved funds. It can’t take any out.</b> Even if someone stole
+                it, the contract would turn them away.
               </p>
               <p>
                 <b>Both keys are quantum-safe.</b> This money may sit for up to 18 years, and today’s usual signatures
@@ -89,12 +89,13 @@ export function Home() {
               </div>
               <div>
                 <h3>You approve it</h3>
-                <p>Your signature sets the limits. The contract holds the AI to them on every trade.</p>
+                <p>Your signature sets the limits. The contract holds every trade to them.</p>
               </div>
               <div>
                 <h3>It keeps itself on track</h3>
                 <p>
-                  AI trades inside your plan and moves towards safety as the date gets closer. It can’t take money out.
+                  Fixed rules keep the mix inside your plan and move it towards safety as the date gets closer. They
+                  can’t take money out.
                 </p>
               </div>
             </div>

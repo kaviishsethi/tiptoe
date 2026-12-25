@@ -18,8 +18,8 @@ const LOOK: Record<Tab, { name: string; icon: ReactNode }> = {
 const path = (id: string, tab: Tab = 'overview') =>
   `/fund/${encodeURIComponent(id)}${tab === 'overview' ? '' : `/${tab}`}`;
 
-/** Whose fund this is, its three screens, and the way to bring family in. */
-export function FundBar({ record, tab }: { record: FundRecord; tab: Tab }) {
+/** Whose fund this is, its three screens, someone to ask, and the way to bring family in. */
+export function FundBar({ record, tab, onAsk }: { record: FundRecord; tab: Tab; onAsk?: () => void }) {
   const [inviting, setInviting] = useState(false);
   return (
     <>
@@ -32,16 +32,23 @@ export function FundBar({ record, tab }: { record: FundRecord; tab: Tab }) {
           </Link>
         ))}
       </nav>
-      {record.code ? (
-        <button type="button" className="bar-link" onClick={() => setInviting(true)}>
-          <InviteIcon />
-          <span>Invite family</span>
-        </button>
-      ) : (
-        <Link href="/funds" className="bar-link">
-          Your funds
-        </Link>
-      )}
+      <div className="bar-end">
+        {onAsk && (
+          <button type="button" className="button small quiet" onClick={onAsk}>
+            Ask<span>&nbsp;the guide</span>
+          </button>
+        )}
+        {record.code ? (
+          <button type="button" className="bar-link" onClick={() => setInviting(true)}>
+            <InviteIcon />
+            <span>Invite family</span>
+          </button>
+        ) : (
+          <Link href="/funds" className="bar-link">
+            Your funds
+          </Link>
+        )}
+      </div>
       <Invite record={record} open={inviting} onOpenChange={setInviting} />
     </>
   );

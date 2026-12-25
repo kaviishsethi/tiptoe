@@ -1,7 +1,11 @@
+import { serveStatic } from '@hono/node-server/serve-static';
 import {
   TiptoeError,
+  describeFund,
   idOf,
   locate,
+  readActivity,
+  readFund,
   safely,
   type Activity,
   type Answer,
@@ -16,10 +20,11 @@ import type { ServerAccount } from './account.ts';
 import type { Agent } from './agent.ts';
 import { askEarly, attack } from './attack.ts';
 import { faucet } from './faucet.ts';
+import { GuideBody, askGuide, openGuide } from './guide/index.ts';
 import type { History } from './history.ts';
 import { limiter } from './limit.ts';
 import { PlanRequestBody, draftPlan } from './planner/index.ts';
-import { relay } from './relay.ts';
+import { keysOperation, parentOperation, relay } from './relay.ts';
 
 /** A new fund, with its key and signature, is about 15 kB. */
 const MAX_BODY = 32 * 1024;
@@ -40,9 +45,11 @@ export interface Services {
   /** Null when there is no API key. */
   ai: Pick<OpenAI, 'responses'> | null;
   history: Pick<History, 'read'>;
+  /** The folder of the built web app, or null to serve only the API. */
+  site: string | null;
 }
 
-export function createApp({ agent, relayer, ai, history }: Services) {
+export function createApp({ agent, relayer, ai, history, site }: Services) {
   const app = new Hono();
   const blocked: { id: string; activity: Activity }[] = [];
 
@@ -64,7 +71,13 @@ export function createApp({ agent, relayer, ai, history }: Services) {
 
   app.post('/api/relay', limiter(20), async (c) => {
     const { call, auth } = await body(c, RelayBody);
-    return c.json(await relay(relayer, call, auth));
+    return c.json(await relay(relayer, parentOperation(call, auth)));
+  });
+
+  app.post(`/api/funds/${FUND}/keys`, limiter(10), async (c) => {
+    const { call, auth } = await body(c, RelayBody);
+    const { parent } = await readFund(fundOf(c));
+    return c.json(await relay(relayer, keysOperation(parent, call, auth)));
   });
 
   app.post('/api/faucet', limiter(10), async (c) => {
@@ -99,11 +112,30 @@ export function createApp({ agent, relayer, ai, history }: Services) {
     return c.json(result);
   });
 
-  app.get(`/api/funds/${FUND}/blocked`, (c) =>
-    c.json(blocked.filter(({ id }) => id === idOf(fundOf(c))).map(({ activity }) => activity)),
-  );
+  const blockedOn = (fund: Place) => blocked.filter(({ id }) => id === idOf(fund)).map(({ activity }) => activity);
+  app.get(`/api/funds/${FUND}/blocked`, (c) => c.json(blockedOn(fundOf(c))));
+
+  app.get(`/api/funds/${FUND}/guide`, (c) => c.json(openGuide(ai)));
+
+  app.post(`/api/funds/${FUND}/guide`, limiter(10), async (c) => {
+    const place = fundOf(c);
+    const desk = {
+      agent: agent.address,
+      fund: () => describeFund(place),
+      activity: async () => [...(await readActivity(place)), ...blockedOn(place)].sort((a, b) => b.time - a.time),
+      trade: () => agent.run(place),
+    };
+    return c.json(await askGuide(ai, desk, await body(c, GuideBody)));
+  });
 
   app.get(`/api/funds/${FUND}/history`, (c) => c.json(history.read(fundOf(c))));
+
+  if (site) {
+    app.use(serveStatic({ root: site }));
+    // Every other path without a dot is a screen of the app, which finds its own way from there.
+    const screen = serveStatic({ root: site, path: 'index.html' });
+    app.get('*', (c, next) => (/^\/api\/|\./.test(c.req.path) ? next() : screen(c, next)));
+  }
 
   return app;
 }

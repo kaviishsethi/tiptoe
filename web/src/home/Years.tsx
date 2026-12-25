@@ -11,7 +11,7 @@ import { EXAMPLE_PLAN } from './examplePlan.ts';
 const FROM = 4;
 const TO = FROM + YEARS;
 
-/** An example family: $500 to begin with, then $50 a month and $150 each birthday. */
+/** $500 to begin with, then $50 a month and $150 each birthday. */
 const putInBy = (age: number) => 500 + (age - FROM) * 750;
 
 const WORDS = [
@@ -143,7 +143,7 @@ export function Years() {
               ))}
             </ul>
           </div>
-          <p className="note">An example family and plan. Yours will depend on what you tell us.</p>
+          <p className="note">A plan for $50 a month and $150 each birthday. Yours will depend on what you tell us.</p>
         </div>
       </div>
     </section>

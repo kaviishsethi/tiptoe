@@ -29,8 +29,8 @@ export class ServerAccount {
    * a new price was posted in between. That changes nothing, so it is safe to try again
    * once, and if there is a lasting reason the second simulation says what it is.
    */
-  sendNow = (operation: xdr.Operation) => {
-    const attempt = () => submit(this.address, operation, this.sign);
+  sendNow = (operation: xdr.Operation, options?: Parameters<typeof submit>[3]) => {
+    const attempt = () => submit(this.address, operation, this.sign, options);
     return attempt().catch((error) => {
       if (error instanceof FailedOnLedger) return attempt();
       throw error;

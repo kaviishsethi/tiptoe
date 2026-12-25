@@ -16,9 +16,11 @@ import {
   readFund,
   replayYear,
   txUrl,
+  type QuantumKey,
   type TxResult,
 } from '@tiptoe/sdk/internal';
-import { PORT, start } from '../src/start.ts';
+import { PORT } from '../src/env.ts';
+import { start } from '../src/start.ts';
 
 /** Long enough for every attack to land before the fund opens. */
 const DEMO_YEARS = 4;
@@ -35,8 +37,8 @@ const step = (title: string, detail: string, tx?: TxResult) =>
 
 try {
   const client = createClient({ serverUrl });
-  const key = createQuantumKey(randomBytes(32));
-  const stranger = createQuantumKey(randomBytes(32));
+  const newKey = () => createQuantumKey(randomBytes(32));
+  const [key, second, replacement, stranger] = [newKey(), newKey(), newKey(), newKey()];
   const giver = createBurnerGiver();
 
   const draft = await client.draftPlan({
@@ -61,16 +63,23 @@ try {
   const place = locate(fundId);
   step(
     `Fund ${fundId} opened`,
-    `Its owner is a new account that only the parent’s ML-DSA-65 key controls. Its prices replay ${replayYear(place, now)} onwards.`,
+    `Its owner is a new account that answers only to the parent’s ML-DSA-65 key. Its prices replay ${replayYear(place, now)} onwards.`,
     created,
   );
 
   step('Gift', 'Family added $1,000.', await client.deposit({ fundId, amount: '1000', giver }));
 
   const looked = await client.runAgent(fundId);
-  step('Agent', looked.text, looked.tx);
+  step('Trades, by fixed rules', looked.text, looked.tx);
   const { holdings } = await client.getFund(fundId);
   step('Mix', holdings.map(({ asset, share, priceSource }) => `${asset} ${share}% (${priceSource} price)`).join(', '));
+
+  const question = 'Can we take the money out now?';
+  // No part of the promise rests on the guide, so an off moment at OpenAI does not stop the run.
+  const reply = await client
+    .askGuide({ fundId, messages: [{ from: 'family', text: question }] })
+    .catch(({ message }: TiptoeError) => ({ source: 'no answer', text: message }));
+  step(`Asked the guide: ${question}`, `${reply.source}: ${reply.text}`);
 
   for (const [kind, error] of [
     ['withdraw', 'Unauthorized'],
@@ -83,15 +92,28 @@ try {
     assert.equal(result.error, error);
   }
 
-  // The same two questions a demo fund's page lets a parent ask.
-  for (const [title, signer, error] of [
-    ['The right key, too early', key, 'Locked'],
-    ['Somebody else’s ML-DSA-65 key', stranger, 'Unauthorized'],
-  ] as const) {
+  // The same question a demo fund's page lets a guardian ask.
+  const askEarly = async (title: string, signer: QuantumKey, error: string) => {
     const answer = await client.askEarly({ fundId, to: giver.address, key: signer });
     step(title, `${answer.text} [${answer.error}]`, answer.tx);
     assert.equal(answer.error, error);
-  }
+  };
+  await askEarly('The right key, too early', key, 'Locked');
+  await askEarly('Somebody else’s ML-DSA-65 key', stranger, 'Unauthorized');
+
+  step(
+    'A second guardian',
+    'The parent’s key gave another adult a key of their own.',
+    await client.setKeys({ fundId, keys: [key.publicKey, second.publicKey], key }),
+  );
+  await askEarly('The second guardian’s key alone, too early', second, 'Locked');
+  step(
+    'The parent’s key is lost',
+    'The second guardian’s key put a new one in its place.',
+    await client.setKeys({ fundId, keys: [replacement.publicKey, second.publicKey], key: second }),
+  );
+  await askEarly('The lost key', key, 'Unauthorized');
+  await askEarly('The new key, too early', replacement, 'Locked');
 
   const monthly = await client.startMonthly({ fundId, amount: '25', giver });
   step('Monthly gift', 'Family promised $25 a month.', monthly);
@@ -118,15 +140,21 @@ try {
   assert.equal(late.error, 'Unauthorized');
 
   const to = Keypair.random().publicKey();
-  await assert.rejects(
-    client.withdraw({ fundId, to, key: stranger }),
-    (error) => error instanceof TiptoeError && error.code === 'wrong-key',
-  );
-  step('Unlocked: somebody else’s ML-DSA-65 key', 'Refused before it was sent.');
+  for (const wrong of [stranger, key]) {
+    await assert.rejects(
+      client.withdraw({ fundId, to, key: wrong }),
+      (error) => error instanceof TiptoeError && error.code === 'wrong-key',
+    );
+  }
+  step('Unlocked: somebody else’s ML-DSA-65 key, and the lost one', 'Both refused before they were sent.');
 
   const [before, { units }] = await Promise.all([client.getFund(fundId), readFund(place)]);
-  const withdrawn = await client.withdraw({ fundId, to, key });
-  step('Unlocked: the parent’s key', `Took out $${before.value}. Family had put in $${before.putIn}.`, withdrawn);
+  const withdrawn = await client.withdraw({ fundId, to, key: second });
+  step(
+    'Unlocked: the second guardian’s key alone',
+    `Took out $${before.value}. Family had put in $${before.putIn}.`,
+    withdrawn,
+  );
   const arrived = await Promise.all(
     Object.values(place.world.tokens).map(async (token): Promise<bigint> =>
       scValToNative(await read(token, 'balance', new Address(to).toScVal())),

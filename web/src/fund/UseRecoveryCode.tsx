@@ -1,10 +1,10 @@
-import { ownsFund } from '@tiptoe/sdk';
+import { placeOf } from '@tiptoe/sdk';
 import { useState, type FormEvent } from 'react';
 import { keyFromCode, parseRecoveryCode } from '../lib/recovery.ts';
 import { Dialog } from '../ui/Dialog.tsx';
 import type { FundView } from './fundView.ts';
 
-/** For a parent on a new browser: the 24 words bring the key back. */
+/** For a guardian on a new browser: the 24 words bring their key to it. */
 export function UseRecoveryCode({ view, opened = false }: { view: FundView; opened?: boolean }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
@@ -14,15 +14,16 @@ export function UseRecoveryCode({ view, opened = false }: { view: FundView; open
     event.preventDefault();
     const code = parseRecoveryCode(typed);
     if (!code) setWrong('Those aren’t 24 words that belong together. Check the spelling and the order.');
-    else if (!ownsFund(keyFromCode(code), view.fund)) setWrong('Those words are a key, but not the one for this fund.');
+    else if (placeOf(keyFromCode(code), view.fund) < 0)
+      setWrong('Those words are a key, but not one that opens this fund.');
     else view.remember({ code });
   }
 
   return (
     <section className="card">
-      <h2>Are you the parent?</h2>
+      <h2>Do you have a key to this fund?</h2>
       <p>
-        Your 24 words bring the key to this browser.{' '}
+        Your 24 words bring it to this browser.{' '}
         {opened
           ? 'Then you can take the money out.'
           : 'Then you can change the plan here, and open the fund on its day.'}

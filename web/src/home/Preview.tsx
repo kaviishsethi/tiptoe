@@ -1,3 +1,5 @@
+// Not from the SDK's front door: that would bring the Stellar code onto the homepage.
+import { returnsIn } from '@tiptoe/sdk/history';
 import { useRef, useState } from 'react';
 import { growthLine, type GrowthPoint } from '../lib/growth.ts';
 import { formatDollars, formatWhole } from '../lib/money.ts';
@@ -6,18 +8,30 @@ import { GrowthChart } from '../ui/GrowthChart.tsx';
 import { Bars, Down, Invite, Lock, Pie, Wallet } from '../ui/Icons.tsx';
 import { Sand, type SandFrame } from '../ui/Sand.tsx';
 import { groundAfter, nextDay } from './beach.ts';
+import { EXAMPLE_PLAN } from './examplePlan.ts';
 
-const WEEKS = 208;
+const FIRST_YEAR = 2022;
+const YEARS = 4;
+const WEEKS = 52;
+const { stocks, bills, gold } = EXAMPLE_PLAN.stages[0]!;
+/** The middle of each range in the plan's first stage, which is what the trading rules aim for. */
+const MIX = { stocks, bills, gold } as const;
+const ASSETS = ['stocks', 'bills', 'gold'] as const;
 
-/** Four made-up years of $15 a week and a few birthdays, with markets that wander. */
-const EXAMPLE = Array.from({ length: WEEKS + 1 }).reduce<GrowthPoint[]>((points, _, week) => {
+/** $500 to begin with, $15 a week and $150 each birthday, through what 2022 to 2025 really
+ * returned. A year's return is spread evenly over its weeks, as in a demo fund. */
+const PAST = Array.from({ length: YEARS * WEEKS + 1 }).reduce<GrowthPoint[]>((points, _, week) => {
   const before = points.at(-1);
-  const gift = week === 0 ? 500 : 15 + (week % 52 === 0 ? 150 : 0);
-  const swing = [0.19, 0.53, 1.31, 2.17].reduce((sum, pace) => sum + Math.sin(week * pace + pace * 9), 0);
+  const gift = week === 0 ? 500 : 15 + (week % WEEKS === 0 ? 150 : 0);
+  const year = returnsIn(FIRST_YEAR + Math.max(0, Math.floor((week - 1) / WEEKS)));
+  const growth = ASSETS.reduce(
+    (sum, asset) => sum + ((MIX[asset].min + MIX[asset].max) / 200) * ((1 + year[asset] / 100) ** (1 / WEEKS) - 1),
+    0,
+  );
   points.push({
-    time: week * (YEAR / 52),
+    time: week * (YEAR / WEEKS),
     putIn: (before?.putIn ?? 0) + gift,
-    value: (before?.value ?? 0) * (1.0014 + 0.0055 * swing) + gift,
+    value: (before?.value ?? 0) * (1 + growth) + gift,
   });
   return points;
 }, []);
@@ -38,11 +52,11 @@ const hollow = {
   },
 };
 
-/** The app's first screen with made-up figures, on a phone half sunk in the sand. The line works, as it does in the app. */
+/** The app's first screen on a phone half sunk in the sand, with four real years on it. The line works, as it does in the app. */
 export function Preview() {
   const [chosen, setChosen] = useState<number | null>(null);
   const phone = useRef<HTMLDivElement>(null);
-  const point = EXAMPLE[chosen ?? WEEKS]!;
+  const point = PAST[chosen ?? PAST.length - 1]!;
   const age = 4 + Math.floor(point.time / YEAR);
 
   function scene(frame: SandFrame) {
@@ -86,7 +100,7 @@ export function Preview() {
               <span className={point.value >= point.putIn ? 'change up' : 'change'}>{growthLine(point)}</span>
             </p>
             <GrowthChart
-              points={EXAMPLE}
+              points={PAST}
               chosen={chosen}
               onChoose={setChosen}
               describe={({ value, putIn }) => `Worth ${formatWhole(value)}, ${formatWhole(putIn)} put in`}
@@ -110,7 +124,7 @@ export function Preview() {
             </div>
           </div>
         </div>
-        <figcaption>Example figures</figcaption>
+        <figcaption>$15 a week from {FIRST_YEAR} to {FIRST_YEAR + YEARS - 1}, as those years really went</figcaption>
       </figure>
     </>
   );

@@ -1,23 +1,12 @@
 /** Makes and funds the server's testnet accounts, gives the AI its quantum-safe key, and writes it all to .env. */
 import { randomBytes } from 'node:crypto';
-import { appendFileSync, chmodSync, existsSync } from 'node:fs';
-import { Address, Contract, Keypair, Operation, SorobanDataBuilder, hash, xdr } from '@stellar/stellar-sdk';
+import { chmodSync } from 'node:fs';
+import { Address, Contract, Keypair, Operation, SorobanDataBuilder, xdr } from '@stellar/stellar-sdk';
 import { createQuantumKey } from '@tiptoe/sdk';
-import { MAX_LEDGERS, deployments, read, server, submit } from '@tiptoe/sdk/internal';
+import { MAX_LEDGERS, deployments, readKeys, server, submit } from '@tiptoe/sdk/internal';
 import { ServerAccount } from '../src/account.ts';
 import { Agent } from '../src/agent.ts';
-import { ACCOUNTS, AGENT_SEED, ENV_FILE, loadEnv } from '../src/env.ts';
-
-if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
-
-/** What .env already has, or something new that is then kept there. */
-function kept(name: string, make: () => string) {
-  if (!process.env[name]) {
-    process.env[name] = make();
-    appendFileSync(ENV_FILE, `${name}=${process.env[name]}\n`, { mode: 0o600 });
-  }
-  return process.env[name]!;
-}
+import { ACCOUNTS, AGENT_SEED, ENV_FILE, kept, loadEnv } from '../src/env.ts';
 
 for (const name of ACCOUNTS) {
   const address = Keypair.fromSecret(kept(name, () => Keypair.random().secret())).publicKey();
@@ -32,12 +21,13 @@ for (const name of ACCOUNTS) {
 kept(AGENT_SEED, () => randomBytes(32).toString('hex'));
 chmodSync(ENV_FILE, 0o600);
 
-// The AI's account runs the same code as a parent's: it answers to one ML-DSA-65 key.
+// The AI's account runs the same code as a parent's, with one ML-DSA-65 key. After a deployment
+// with new account code this makes a new account for the key .env already has.
 const { agentFees, agentSeed } = loadEnv();
 const key = createQuantumKey(Buffer.from(agentSeed, 'hex'));
 const payer = new ServerAccount(agentFees);
 const agent = new Agent(payer, key);
-const exists = await read(agent.address, 'public_key').then(
+const exists = await readKeys(agent.address).then(
   () => true,
   () => false,
 );
@@ -46,7 +36,7 @@ if (!exists) {
     Operation.createCustomContract({
       address: Address.fromString(payer.address),
       wasmHash: Buffer.from(deployments.code.parent, 'hex'),
-      salt: hash(key.publicKey),
+      salt: agent.salt,
       constructorArgs: [xdr.ScVal.scvBytes(key.publicKey)],
     }),
   );
@@ -58,6 +48,6 @@ await submit(payer.address, Operation.extendFootprintTtl({ extendTo: MAX_LEDGERS
 console.log(`${AGENT_SEED.padEnd(17)} ${agent.address} ${exists ? 'ready' : 'created'}, the AI's quantum-safe account`);
 
 if (!process.env.OPENAI_API_KEY) {
-  console.log('\nNo OPENAI_API_KEY in .env: plans will come from the starter plan, not the AI.');
+  console.log('\nNo OPENAI_API_KEY in .env: plans will come from the starter plan and the guide’s answers will be fixed ones.');
 }
 console.log('\nNext: npm run dev');

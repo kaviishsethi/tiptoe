@@ -56,7 +56,7 @@ export function PlanChart({ plan, start, ageAt, fundId }: PlanChartProps) {
             </li>
           ))}
         </ul>
-        <p className="note">For now these are test tokens on Stellar’s test network, standing in for the real thing.</p>
+        <p className="note">These are Tiptoe’s own tokens on Stellar’s test network.</p>
       </figcaption>
     </figure>
   );

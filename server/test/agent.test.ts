@@ -1,4 +1,4 @@
-import { UNIT, type ChainFund, type Quote } from '@tiptoe/sdk/internal';
+import { UNIT, toTiptoeError, type ChainFund, type Quote } from '@tiptoe/sdk/internal';
 import { expect, test } from 'vitest';
 import { decide } from '../src/agent.ts';
 
@@ -62,4 +62,13 @@ test.each([
   ['a finished plan', { ...fund(100), plan: { loss_cap: 0, stages: [] } } as unknown as ChainFund, NOW, 'ended'],
 ])('does nothing with %s', (_, state, time, reason) => {
   expect(decide(state, quotes(time), NOW)).toContain(reason);
+});
+
+test.each([
+  ['some gold', [10n * UNIT, 0n, 0n, UNIT]],
+  ['only cash', [100n * UNIT, 0n, 0n, 0n]],
+])('trades nothing in a fund with %s while gold has no trusted price, and says why', (_, units) => {
+  const refused = toTiptoeError('HostError: Error(Contract, #103)');
+  const [cash, stocks, bills] = quotes() as [Quote, Quote, Quote];
+  expect(decide({ ...fund(0), units }, [cash, stocks, bills, refused], NOW)).toBe(refused.message);
 });

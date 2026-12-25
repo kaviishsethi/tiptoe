@@ -72,15 +72,15 @@ export async function read(contractId: string, method: string, ...args: xdr.ScVa
   return result!.retval;
 }
 
-function withRoom(simulated: rpc.Api.SimulateTransactionSuccessResponse) {
+function withRoom(simulated: rpc.Api.SimulateTransactionSuccessResponse, spare: typeof SPARE) {
   const { resources, resourceFee } = simulated.transactionData.build();
   simulated.transactionData
     .setResources(
-      resources.instructions + SPARE.instructions,
+      resources.instructions + spare.instructions,
       resources.diskReadBytes,
-      resources.writeBytes + SPARE.writeBytes,
+      resources.writeBytes + spare.writeBytes,
     )
-    .setResourceFee(resourceFee + BigInt(SPARE.fee));
+    .setResourceFee(resourceFee + BigInt(spare.fee));
   return simulated;
 }
 
@@ -89,10 +89,19 @@ export async function submit(
   source: string,
   operation: xdr.Operation,
   sign: (tx: Transaction) => Promise<Transaction | void>,
-  { resources, maxFee = MAX_FEE }: { resources?: xdr.SorobanTransactionData; maxFee?: number } = {},
+  {
+    resources,
+    maxFee = MAX_FEE,
+    spare,
+  }: {
+    resources?: xdr.SorobanTransactionData;
+    maxFee?: number;
+    /** More room than usual, for a call that may do more work when it runs than when it was simulated. */
+    spare?: Partial<typeof SPARE>;
+  } = {},
 ): Promise<TxResult & { returned?: xdr.ScVal }> {
   const tx = build(await server.getAccount(source), operation, resources);
-  const prepared = rpc.assembleTransaction(tx, withRoom(await simulate(tx))).build();
+  const prepared = rpc.assembleTransaction(tx, withRoom(await simulate(tx), { ...SPARE, ...spare })).build();
   if (Number(prepared.fee) > maxFee) {
     throw new TiptoeError('network', 'Network fees are unusually high. Try again later.');
   }

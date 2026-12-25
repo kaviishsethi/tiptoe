@@ -1,7 +1,7 @@
 import { appendFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { UNIT, WORLDS, type ChainFund, type Quote } from '@tiptoe/sdk/internal';
+import { UNIT, WORLDS, toTiptoeError, type ChainFund, type Quote } from '@tiptoe/sdk/internal';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { History } from '../src/history.ts';
 
@@ -56,4 +56,21 @@ test('keeps each world’s fund 1 apart', () => {
   const history = new History(folder);
   history.record(one, fund([100n], 50n), prices, 1_000);
   expect(history.read({ world: demo!, fund: 1n })).toEqual([]);
+});
+
+test('writes nothing while gold in the fund has no price, and carries on when it has one again', () => {
+  const history = new History(folder);
+  const refused = [...prices.slice(0, 3), toTiptoeError('HostError: Error(Contract, #102)')];
+  const holding = { ...fund([100n], 50n), units: [0n, 50n * UNIT, 0n, UNIT] } as ChainFund;
+  history.record(one, holding, prices, 1_000);
+  history.record(one, holding, refused, 2_000);
+  history.record(one, holding, prices, 3_000);
+  expect(history.read(one).map(({ time, value }) => [time, value])).toEqual([
+    [1_000, '104.00'],
+    [3_000, '104.00'],
+  ]);
+  // A fund with no gold in it is still worth exactly what its other prices say.
+  const two = { ...one, fund: 2n };
+  history.record(two, fund([100n], 50n), refused, 2_000);
+  expect(history.read(two)).toHaveLength(1);
 });

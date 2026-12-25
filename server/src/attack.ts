@@ -18,6 +18,7 @@ import {
   Refusal,
   TiptoeError,
   UNIT,
+  allPriced,
   build,
   deployments,
   readFund,
@@ -28,6 +29,7 @@ import {
   txUrl,
   vaultCall,
   vaultOperation,
+  worthOf,
   type Answer,
   type AttackKind,
   type AttackResult,
@@ -50,6 +52,12 @@ const CHURN_TRADES = 10;
 /** Transactions to spend on it. A replayed price moves far enough during one to cut it short,
  * so reaching the limit can take twice as many as it would at a price that stood still. */
 const CHURN_ROUNDS = 12;
+/** Room for every trade in a burglar transaction. Simulating counts only the trades that go
+ * through at the price it saw, and a replayed price has moved on by the time the call runs, so
+ * more of them can go through then. Ten trades used 76 million instructions on 25 December 2026,
+ * and none at all about 22 million. The fee is the most this may cost, and what the network
+ * does not charge comes back. */
+const CHURN_ROOM = { instructions: 70_000_000, fee: 5_000_000 };
 
 type Trade = { market: string; sell: number; buy: number; amount: bigint };
 
@@ -61,9 +69,9 @@ export function attack(agent: Agent, place: Place, kind: AttackKind): Promise<At
     const state = await readFund(place);
     if (!state.demo) throw new TiptoeError('unknown', 'Break-ins only work on demo funds.');
     if (state.agent !== agent.address) {
-      throw new TiptoeError('unknown', 'The AI is turned off for this fund, so its key opens nothing.');
+      throw new TiptoeError('unknown', 'Trading is turned off for this fund, so the AI’s key opens nothing.');
     }
-    const worth = worthOf(state, await readPrices(world));
+    const worth = worthOf(state.units, allPriced(await readPrices(world)));
     const richest = worth.indexOf(max(worth));
     if (!worth[richest]) throw new TiptoeError('not-enough-money', 'Put some money in the fund first.');
 
@@ -82,7 +90,7 @@ export function attack(agent: Agent, place: Place, kind: AttackKind): Promise<At
         return refused(
           'withdraw',
           { fund, to: agent.address },
-          'The stolen key asked for all the money. Only the parent’s key can take money out.',
+          'The stolen key asked for all the money. Only a guardian’s key can take money out.',
         );
       case 'bad-price': {
         const buy = richest === 0 ? 1 : 0;
@@ -109,7 +117,7 @@ const NEARLY_OPEN = 30;
 
 /**
  * Sends a withdrawal from a demo fund before its date, approved by whichever key the caller
- * signed with, so the vault's answer is on the ledger: `Locked` for the parent's own key
+ * signed with, so the vault's answer is on the ledger: `Locked` for a guardian's key
  * and `Unauthorized` for any other.
  */
 export function askEarly(payer: ServerAccount, place: Place, to: string, authXdr: string): Promise<Answer> {
@@ -120,8 +128,8 @@ export function askEarly(payer: ServerAccount, place: Place, to: string, authXdr
     if (!refusal) return { blocked: false, text: 'It went through.', error: '', tx };
     const who =
       refusal.refusal === 'Locked'
-        ? 'The parent’s own key asked for the money before the date.'
-        : 'A quantum-safe key that is not the parent’s asked for the money.';
+        ? 'A key that opens this fund asked for the money before the date.'
+        : 'A quantum-safe key that does not open this fund asked for the money.';
     return { blocked: true, text: `${who} ${refusal.message}`, error: refusal.refusal, tx };
   });
 }
@@ -166,7 +174,7 @@ async function churn(
   };
   for (let round = 0; round < CHURN_ROUNDS; round++) {
     const state = await readFund(place);
-    const trade = { market, ...widestSwing(state, await readPrices(world)) };
+    const trade = { market, ...widestSwing(state, allPriced(await readPrices(world))) };
     if (stopped) {
       const result = await rebalance(trade, await story());
       if (result.error === 'LossCap') return result;
@@ -201,6 +209,7 @@ async function churn(
         func: xdr.HostFunction.hostFunctionTypeInvokeContract(call),
         auth: [await agent.approve(call, covered)],
       }),
+      { spare: CHURN_ROOM },
     );
     const done: number = scValToNative(returned!);
     trades += done;
@@ -210,8 +219,6 @@ async function churn(
 }
 
 const max = (values: bigint[]) => values.reduce((a, b) => (b > a ? b : a), 0n);
-
-const worthOf = ({ units }: ChainFund, quotes: Quote[]) => units.map((held, i) => (held * quotes[i]!.price) / UNIT);
 
 const stageNow = ({ plan }: ChainFund) => plan.stages.find(({ until }) => Date.now() / 1000 < Number(until));
 
@@ -228,7 +235,7 @@ function breaksPlan(state: ChainFund, worth: bigint[], sell: number): number {
 
 /** The biggest trade that stays inside the plan, so each one costs as much as it can. */
 function widestSwing(state: ChainFund, quotes: Quote[]) {
-  const worth = worthOf(state, quotes);
+  const worth = worthOf(state.units, quotes);
   const total = worth.reduce((sum, value) => sum + value, 0n);
   const stage = stageNow(state);
   if (!stage) throw new TiptoeError('outside-plan', 'The plan has ended, so nothing can trade.');
@@ -295,9 +302,9 @@ function ledgerRefusal(events: xdr.DiagnosticEvent[]): Refusal {
     const refusal = toTiptoeError(
       error.type === 'sceContract' ? `Error(Contract, #${error.contractCode})` : `Error(${error.type.slice(3)}, x)`,
     );
-    if (refusal instanceof Refusal) return refusal;
+    if (refusal instanceof Refusal && refusal.code !== 'stale-price') return refusal;
   }
-  // Failed for some other reason, such as the price feed moving on mid-flight. That is
+  // Failed for some other reason, such as a price that went missing mid-flight. That is
   // not the vault refusing, so it must not be shown as if it were.
   throw new TiptoeError('network', 'That attempt failed before the vault could answer. Try again.');
 }

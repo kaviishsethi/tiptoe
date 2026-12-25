@@ -53,13 +53,15 @@ function Sign({ draft, code }: Pick<StepProps, 'draft'> & { code: string }) {
       <p className="lead">Your signature does three things, and only your key can do them.</p>
       <ul className="ticks">
         <li>
-          <b>Approves the plan.</b> The AI can move money between approved funds. It can’t take any out.
+          <b>Approves the plan.</b> Fixed rules can then move money between approved funds with the AI’s key. That key
+          can’t take any out.
         </li>
         <li>
           <b>Locks the money until {formatDate(unlock)}.</b> That date can never change.
         </li>
         <li>
-          <b>Makes you the only one who can open it.</b> Not family, not the AI, not us.
+          <b>Makes you the only one who can open it.</b> Not family, not the AI, not us. You can give a second guardian
+          a key later.
         </li>
       </ul>
       <BadYear stage={plan.stages[0]!} />

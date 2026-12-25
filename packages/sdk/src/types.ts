@@ -51,12 +51,13 @@ export interface PlanDraft {
 
 export interface Holding {
   asset: Asset;
-  value: Dollars;
-  /** Share of the fund, 0-100. */
-  share: number;
-  price: Dollars;
-  priceSource: 'live' | 'simulated';
-  priceTime: Timestamp;
+  /** Null while the fund holds some and it has no price. */
+  value: Dollars | null;
+  /** Share of the fund, 0-100. Null while the fund's value is. */
+  share: number | null;
+  /** A real-time fund's prices are `live` and a demo fund's are `replayed` from history. A test
+   * dollar is `fixed` at $1. `none` when the price contract will not quote it, which also stops all trading. */
+  priceSource: 'live' | 'replayed' | 'fixed' | 'none';
 }
 
 /** What a fund was worth at one moment, and the total paid in by then. */
@@ -76,12 +77,17 @@ export interface Monthly {
 export interface Fund {
   id: string;
   parentAccount: string;
+  /** The ML-DSA-65 public keys that account answers to, one or two. Each can act alone. */
+  keys: Uint8Array[];
   agent: string | null;
   createdAt: Timestamp;
   unlock: Timestamp;
   /** Seconds per "year": 31557600, or 60 for a sped-up demo fund. */
   yearLength: number;
-  value: Dollars;
+  /** Null while something it holds has no price. */
+  value: Dollars | null;
+  /** The ledger's clock when `value` was worked out. */
+  pricedAt: Timestamp;
   putIn: Dollars;
   holdings: Holding[];
   plan: Plan;
@@ -110,6 +116,9 @@ export interface QuantumKey {
   sign(message: Uint8Array): Promise<Uint8Array>;
 }
 
+/** The public keys a fund's owner answers to: never none, never more than two. */
+export type GuardianKeys = [first: Uint8Array, second?: Uint8Array];
+
 /** An ordinary Stellar account that puts money in. */
 export interface Giver {
   address: string;
@@ -132,6 +141,22 @@ export interface AttackResult {
 
 /** What the contract answered to one request for the money. */
 export type Answer = Omit<AttackResult, 'kind'>;
+
+/** One turn of a conversation with the guide. Must not contain names. */
+export interface GuideMessage {
+  from: 'family' | 'guide';
+  text: string;
+}
+
+export interface GuideReply {
+  text: string;
+  /** `fixed` answers are put together by code. AI did not write them. */
+  source: 'ai' | 'fixed';
+  /** A plan they asked for. Nothing changes until the parent signs it. */
+  draft?: PlanDraft;
+  /** The last trade, if they had the mix checked and money moved. */
+  tx?: TxResult;
+}
 
 export type TiptoeErrorCode =
   | 'locked'
@@ -178,17 +203,26 @@ export interface TiptoeClient {
   startMonthly(input: { fundId: string; amount: Dollars; giver: Giver }): Promise<TxResult & { monthlyId: string }>;
   stopMonthly(input: { monthlyId: string; giver: Giver }): Promise<TxResult>;
 
-  /** Parent-only calls: each needs the quantum-safe key. */
+  /** Guardians only: each needs one of the fund's quantum-safe keys. */
   setPlan(input: { fundId: string; plan: Plan; key: QuantumKey }): Promise<TxResult>;
   setAgent(input: { fundId: string; enabled: boolean; key: QuantumKey }): Promise<TxResult>;
   withdraw(input: { fundId: string; to: string; key: QuantumKey }): Promise<TxResult>;
+  /** Makes `keys` the only ones that open the fund: adds a second, replaces a lost one or removes one. */
+  setKeys(input: { fundId: string; keys: GuardianKeys; key: QuantumKey }): Promise<TxResult>;
 
-  /** Asks the agent to look at the fund now. Resolves with what it did and why. */
+  /** Checks the fund's mix now and trades if the rules say so. Resolves with what happened and why. */
   runAgent(fundId: string): Promise<{ text: string; tx?: TxResult }>;
+  /** Questions to start from, and whether AI will answer or only these have answers. */
+  openGuide(fundId: string): Promise<{ source: GuideReply['source']; questions: string[] }>;
+  /**
+   * `messages` is the conversation so far, ending with their question. `startAge` is the child's age
+   * when the fund was made, sent only from the parent's browser: it lets the guide draft a new plan.
+   */
+  askGuide(input: { fundId: string; messages: GuideMessage[]; startAge?: number }): Promise<GuideReply>;
   /** Demo funds only. */
   attack(fundId: string, kind: AttackKind): Promise<AttackResult>;
   /**
-   * Demo funds only, before they open. Asks for the money with this key, the parent's or any
+   * Demo funds only, before they open. Asks for the money with this key, a guardian's or any
    * other, and puts the contract's refusal on the ledger.
    */
   askEarly(input: { fundId: string; to: string; key: QuantumKey }): Promise<Answer>;

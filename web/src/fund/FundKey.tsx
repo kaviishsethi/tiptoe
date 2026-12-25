@@ -2,26 +2,28 @@ import { vaultOf, type Activity } from '@tiptoe/sdk';
 import { contractUrl, explorerUrl } from '../lib/explorer.ts';
 import { isDemo } from '../lib/time.ts';
 import { hasOldKey, type FundView } from './fundView.ts';
+import { SecondKey } from './SecondKey.tsx';
 
-/** What only the parent's key can sign, and what only the AI's can, as the activity names them. */
-const PARENT = ['created', 'plan', 'agent'];
+/** What only a guardian's key can sign, and what only the AI's can, as the activity names them. */
+const GUARDIAN = ['created', 'plan', 'agent'];
 const AI = ['rebalance'];
 
-/** The vault, the two keys it obeys, and where to check each. */
+/** The vault, the keys it obeys, and where to check each. */
 export function FundKey({ view }: { view: FundView }) {
-  const { fund, activity, record } = view;
-  const isParent = Boolean(record.code);
+  const { fund, activity, mine } = view;
   const years = Math.round((fund.unlock - fund.createdAt) / fund.yearLength);
   const last = (kinds: string[]) =>
     activity.reduce<Activity | null>(
       (latest, one) => (kinds.includes(one.kind) && (!latest || one.time > latest.time) ? one : latest),
       null,
     );
-  const kept = isDemo(fund)
-    ? ''
-    : isParent
-      ? ' and in the 24 words you wrote down'
-      : ' and in 24 words they wrote down';
+  const two = fund.keys.length > 1;
+  /** Where a key is kept. A demo makes the parent's without showing its words. */
+  const kept = (place: number) => {
+    const yours = place === mine;
+    const browser = yours ? 'this browser' : place ? 'their browser' : 'the parent’s browser';
+    return place || !isDemo(fund) ? `${browser} and in ${yours ? 'your' : 'their'} 24 words` : browser;
+  };
   const oldAi = hasOldKey(fund);
   return (
     <section className="fund-key">
@@ -41,12 +43,30 @@ export function FundKey({ view }: { view: FundView }) {
           Holds the money, on Stellar. It has no key of its own, and nobody can change its rules.{' '}
           <Check href={contractUrl(vaultOf(fund.id))}>See the vault</Check>
         </dd>
-        <dt>{isParent ? 'Your key' : 'Parent’s key'}</dt>
+        <dt>{mine === 0 ? 'Your key' : 'Parent’s key'}</dt>
         <dd>
-          Approves the plan, and takes the money out once it opens. It’s kept in{' '}
-          {isParent ? 'this browser' : 'the parent’s browser'}
-          {kept}, never with us. <Signed by={fund.parentAccount} last={last(PARENT)} />
+          <p>
+            Approves the plan, and takes the money out once it opens. It’s kept in {kept(0)}, never with us.{' '}
+            <Signed by={fund.parentAccount} last={two ? null : last(GUARDIAN)} />
+          </p>
+          {mine === 1 && <SecondKey view={view} />}
         </dd>
+        {(two || mine === 0) && (
+          <>
+            <dt>{mine === 1 ? 'Your key' : two ? 'Second guardian’s key' : 'Second guardian'}</dt>
+            <dd>
+              {two ? (
+                <p>
+                  Can do all of that too, alone. It’s kept in {kept(1)}, never with us.{' '}
+                  <Signed by={fund.parentAccount} last={null} />
+                </p>
+              ) : (
+                <p>Nobody yet. If your key is lost for good, the money stays locked for good.</p>
+              )}
+              {mine === 0 && <SecondKey view={view} />}
+            </dd>
+          </>
+        )}
         <dt>AI’s key</dt>
         <dd>
           {fund.agent === null ? (

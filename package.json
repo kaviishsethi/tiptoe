@@ -13,6 +13,8 @@
   "scripts": {
     "setup": "tsx server/scripts/setup.ts",
     "dev": "concurrently --kill-others --names server,web \"npm run start -w server\" \"npm run dev -w web\"",
+    "build": "npm run build -w web",
+    "start": "npm run start -w server",
     "test": "cargo test --locked && vitest run",
     "typecheck": "tsc -p packages/sdk && tsc -p server && tsc -p web",
     "e2e": "tsx server/scripts/e2e.ts",
@@ -24,5 +26,8 @@
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "axios": "1.22.0"
   }
 }

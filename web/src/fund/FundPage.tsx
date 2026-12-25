@@ -1,17 +1,20 @@
-import type { TxResult } from '@tiptoe/sdk';
-import { useEffect, useState } from 'react';
+import { placeOf, type Fund, type PlanDraft, type TxResult } from '@tiptoe/sdk';
+import { useEffect, useMemo, useState } from 'react';
 import { Redirect } from 'wouter';
 import { possessive } from '../lib/names.ts';
+import { keyFromCode } from '../lib/recovery.ts';
 import { loadFund, saveFund, type FundRecord } from '../lib/storage.ts';
-import { isDemo } from '../lib/time.ts';
+import { isDemo, now } from '../lib/time.ts';
 import { useFund } from '../lib/useFund.ts';
 import { Frame } from '../ui/Frame.tsx';
 import { Tick } from '../ui/Icons.tsx';
 import { Waiting } from '../ui/Waiting.tsx';
 import { Walk } from '../ui/Walk.tsx';
+import { ChangePlan } from './ChangePlan.tsx';
 import { FundBar, TABS, type Tab } from './FundBar.tsx';
-import type { FundView } from './fundView.ts';
+import { hasMoney, isOpen, type FundView } from './fundView.ts';
 import { FutureTab } from './FutureTab.tsx';
+import { Guide } from './Guide.tsx';
 import { OverviewTab } from './OverviewTab.tsx';
 import { PlanTab } from './PlanTab.tsx';
 
@@ -19,8 +22,15 @@ const SCREENS = { overview: OverviewTab, future: FutureTab, plan: PlanTab };
 
 export function FundPage({ id, tab: asked = 'overview' }: { id: string; tab?: string }) {
   const tab = TABS.find((name) => name === asked) as Tab | undefined;
-  const [record, setRecord] = useState<FundRecord>(() => loadFund(id) ?? { id, name: '' });
+  const [saved, setRecord] = useState<FundRecord>(() => loadFund(id) ?? { id, name: '' });
   const { fund, error, activity, activityError, history, refresh } = useFund(id);
+  const key = useMemo(() => (saved.code ? keyFromCode(saved.code) : null), [saved.code]);
+  const mine = key && fund ? placeOf(key, fund) : -1;
+  // The other guardian can remove this browser's key. From then on it is a visitor's.
+  const record = !fund || mine >= 0 ? saved : { ...saved, code: undefined };
+  const [asking, setAsking] = useState(false);
+  const [draft, setDraft] = useState<PlanDraft | null>(null);
+  const [changing, setChanging] = useState(false);
   const [done, setDone] = useState<{ text: string; tx?: TxResult } | null>(null);
 
   useEffect(() => {
@@ -69,6 +79,7 @@ export function FundPage({ id, tab: asked = 'overview' }: { id: string; tab?: st
     activityError,
     history,
     record,
+    mine,
     remember: (changes) => setRecord(saveFund({ ...changes, id })),
     refresh,
     confirm: async (text, tx) => {
@@ -81,7 +92,7 @@ export function FundPage({ id, tab: asked = 'overview' }: { id: string; tab?: st
 
   const Screen = SCREENS[tab];
   return (
-    <Frame bar={bar} demo={isDemo(fund)}>
+    <Frame bar={<FundBar record={record} tab={tab} onAsk={() => setAsking(true)} />} demo={isDemo(fund)}>
       <div className="confirmed" role="status">
         {done && (
           <p>
@@ -99,7 +110,33 @@ export function FundPage({ id, tab: asked = 'overview' }: { id: string; tab?: st
           <b>These figures may be out of date.</b> {error}
         </p>
       )}
+      <NoPrice fund={fund} />
       <Screen view={view} />
+      <Guide
+        view={view}
+        open={asking}
+        onOpenChange={setAsking}
+        onDraft={(next) => {
+          setAsking(false);
+          setDraft(next);
+          setChanging(true);
+        }}
+      />
+      <ChangePlan key={draft?.explanation} view={view} first={draft} open={changing} onOpenChange={setChanging} />
     </Frame>
+  );
+}
+
+/** The contract only quotes gold when its two sources agree. Without a quote nothing trades, but gifts and the unlock date go on. */
+function NoPrice({ fund }: { fund: Fund }) {
+  const opened = isOpen(fund, now());
+  if (!fund.holdings.some(({ priceSource }) => priceSource === 'none') || (opened && !hasMoney(fund))) return null;
+  return (
+    <p className="problem" role="status">
+      <b>Gold has no trusted price right now.</b>{' '}
+      {opened
+        ? 'The money is still here, and a guardian’s key can still take it out.'
+        : 'Nothing is being traded until it has one. The money stays in the fund, and family can still add more.'}
+    </p>
   );
 }

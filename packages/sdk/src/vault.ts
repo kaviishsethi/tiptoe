@@ -1,10 +1,20 @@
 /** Reads the vault, builds calls to it, and signs them with a quantum-safe key. */
-import { Address, Operation, authorizeInvocation, contract, hash, scValToNative, xdr } from '@stellar/stellar-sdk';
+import {
+  Address,
+  Operation,
+  authorizeInvocation,
+  contract,
+  hash,
+  nativeToScVal,
+  scValToNative,
+  xdr,
+} from '@stellar/stellar-sdk';
 import { PASSPHRASE, contractAddress, read, server } from './chain.ts';
 import { deployments } from './deployments.ts';
 import { FIRST_YEAR, RETURNS } from './history.ts';
+import { UNIT } from './money.ts';
 import type { ChainPlan } from './plan.ts';
-import { TiptoeError, type Asset, type Fund, type QuantumKey } from './types.ts';
+import { TiptoeError, type Asset, type Fund, type GuardianKeys, type QuantumKey } from './types.ts';
 import { vaultSpec } from './vault-spec.ts';
 
 const spec = new contract.Spec(vaultSpec);
@@ -145,20 +155,62 @@ export async function readVault<T>(world: World, method: string, args: object = 
 
 export const readFund = ({ world, fund }: Place) => readVault<ChainFund>(world, 'fund', { fund });
 
-/** Every asset's price, in `ASSETS` order. */
-export const readPrices = (world: World) =>
-  Promise.all(
-    ASSETS.map(async (_, asset): Promise<Quote> =>
-      scValToNative(await read(world.prices, 'quote', xdr.ScVal.scvU32(asset))),
+/** In `ASSETS` order. An asset the price contract will not quote has its refusal here instead.
+ * A test dollar always has a quote, dated by the ledger's own clock. */
+export type Prices = [cash: Quote, ...invested: (Quote | TiptoeError)[]];
+
+const readQuote = async (world: World, asset: number): Promise<Quote> =>
+  scValToNative(await read(world.prices, 'quote', xdr.ScVal.scvU32(asset)));
+
+/** Only the contract's own refusal stands in for a quote. Not reaching the network still throws. */
+export const readPrices = (world: World): Promise<Prices> =>
+  Promise.all([
+    readQuote(world, 0),
+    ...[1, 2, 3].map((asset) =>
+      readQuote(world, asset).catch((error) => {
+        if (error instanceof TiptoeError) return error;
+        throw error;
+      }),
     ),
-  );
+  ]);
 
-/** Where the account a quantum-safe key controls (contracts/parent) lives, given who created it. */
-export const accountAddress = (creator: string, publicKey: Uint8Array) =>
-  contractAddress(Address.fromString(creator), hash(publicKey));
+/** For work that needs every price, as each trade does. Throws the first refusal. */
+export const allPriced = (prices: (Quote | TiptoeError)[]): Quote[] =>
+  prices.map((quote) => {
+    if (quote instanceof TiptoeError) throw quote;
+    return quote;
+  });
 
-/** A vault creates each parent's account itself. */
-export const parentAddress = (world: World, publicKey: Uint8Array) => accountAddress(world.vault, publicKey);
+/** What each holding is worth. Null when the fund holds some of an asset that has no price. */
+export function worthOf(units: bigint[], prices: Quote[]): bigint[];
+export function worthOf(units: bigint[], prices: (Quote | TiptoeError)[]): (bigint | null)[];
+export function worthOf(units: bigint[], prices: (Quote | TiptoeError)[]) {
+  return units.map((held, i) => {
+    const quote = prices[i]!;
+    if (!held) return 0n;
+    return quote instanceof TiptoeError ? null : (held * quote.price) / UNIT;
+  });
+}
+
+/** Null unless every part is known: a sum with one missing would look like a fall. */
+export const totalOf = (worth: (bigint | null)[]) =>
+  worth.reduce<bigint | null>((sum, value) => (sum === null || value === null ? null : sum + value), 0n);
+
+/** A vault creates each parent's account itself, from the key a fund is opened with. The account
+ * keeps that address when its keys change. */
+export const parentAddress = (world: World, publicKey: Uint8Array) =>
+  contractAddress(Address.fromString(world.vault), hash(publicKey));
+
+/** The one or two keys an account answers to. */
+export const readKeys = async (account: string): Promise<Uint8Array[]> => scValToNative(await read(account, 'keys'));
+
+/** Asks an account to answer to these keys and no others. */
+export const keysCall = (account: string, [first, second]: GuardianKeys) =>
+  new xdr.InvokeContractArgs({
+    contractAddress: Address.fromString(account).toScAddress(),
+    functionName: 'set_keys',
+    args: [xdr.ScVal.scvBytes(first), second ? xdr.ScVal.scvBytes(second) : xdr.ScVal.scvVoid()],
+  });
 
 const invocation = (
   call: xdr.InvokeContractArgs,
@@ -186,11 +238,15 @@ export async function approve(
     validUntilLedgerSeq: sequence + SIGNATURE_LEDGERS,
     invocation: invocation(call, within),
     signer: async (_preimage, payload) => ({
-      signatureScVal: xdr.ScVal.scvBytes(await key.sign(payload)),
+      // `Signature` in contracts/parent: the key that signed, then what it signed.
+      signatureScVal: nativeToScVal(
+        { public_key: key.publicKey, signature: await key.sign(payload) },
+        { type: { public_key: ['symbol'], signature: ['symbol'] } },
+      ),
     }),
   });
 }
 
-/** Whether this key opens this fund, so mistyped recovery words are caught straight away. */
-export const ownsFund = (key: QuantumKey, fund: Fund) =>
-  parentAddress(locate(fund.id).world, key.publicKey) === fund.parentAccount;
+/** Where this key stands among the ones that open this fund, or -1 when it is not one of them. */
+export const placeOf = ({ publicKey }: QuantumKey, { keys }: Pick<Fund, 'keys'>) =>
+  keys.findIndex((key) => key.length === publicKey.length && key.every((byte, i) => byte === publicKey[i]));

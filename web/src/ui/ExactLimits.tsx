@@ -9,7 +9,7 @@ interface ExactLimitsProps {
 
 const range = ({ min, max }: Range) => (min === max ? `${min}%` : `${min} to ${max}%`);
 
-/** The ranges the contract holds the AI to, for anyone who wants every number. */
+/** The ranges the contract holds every trade to, for anyone who wants every number. */
 export function ExactLimits({ plan, ageAt }: ExactLimitsProps) {
   const [open, setOpen] = useState(false);
   return (
@@ -19,8 +19,8 @@ export function ExactLimits({ plan, ageAt }: ExactLimitsProps) {
       </button>
       <Dialog open={open} onOpenChange={setOpen} title="The limits the contract enforces">
         <p>
-          The AI can move the mix inside these limits and nowhere else. If its trades ever cost more than {plan.lossCap}
-          % of the fund in a year, trading stops. That cap covers trading costs, not market falls.
+          Trades can move the mix inside these limits and nowhere else. If they ever cost more than {plan.lossCap}% of
+          the fund in a year, trading stops. That cap covers trading costs, not market falls.
         </p>
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Limits by age">
           <table>

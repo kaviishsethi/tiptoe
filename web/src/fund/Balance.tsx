@@ -17,7 +17,7 @@ import { useNow } from '../lib/useNow.ts';
 import { useRolling } from '../lib/useRolling.ts';
 import { GrowthChart, type Moment } from '../ui/GrowthChart.tsx';
 import { Segments } from '../ui/Segments.tsx';
-import { ageAt, isOpen, type FundView } from './fundView.ts';
+import { ageAt, hasMoney, isOpen, type FundView } from './fundView.ts';
 
 function moment(view: FundView, time: number, points: GrowthPoint[]): string {
   if (!isDemo(view.fund)) return formatMoment(time, points);
@@ -29,7 +29,7 @@ function moment(view: FundView, time: number, points: GrowthPoint[]): string {
 /** What to name along the bottom of the chart: birthdays in a demo, where the clock means nothing, and times in a real one. */
 function moments(view: FundView, points: GrowthPoint[], grown: boolean): Moment[] {
   const { fund } = view;
-  if (!isDemo(fund)) return evenMoments(points);
+  if (!isDemo(fund)) return evenMoments(points, fund.value === null ? 'Last known' : 'Now');
   const [first, last] = [points[0]!.time, points.at(-1)!.time];
   const years = Math.round((fund.unlock - fund.createdAt) / fund.yearLength);
   const birthdays = Array.from({ length: years + 1 }, (_, year) => {
@@ -59,16 +59,23 @@ export function Balance({ view }: { view: FundView }) {
   const range = ranges.includes(picked) ? picked : 'all';
   const points = within(past, range);
   const pointed = chosen === null ? undefined : points[chosen];
-  const today = { time: at, value: toNumber(fund.value), putIn: toNumber(fund.putIn) };
-  const rolling = useRolling(today.value);
+  // While something in it has no price, what was put in is the one figure that is certain.
+  const today = fund.value !== null && { time: at, value: toNumber(fund.value), putIn: toNumber(fund.putIn) };
+  const rolling = useRolling(toNumber(fund.value ?? fund.putIn));
 
   return (
     <section className="balance" aria-label="What it’s worth">
       <p className="worth">
-        <span className="when">{pointed ? `Worth ${moment(view, pointed.time, points)}` : 'Worth today'}</span>
+        <span className="when">
+          {pointed ? `Worth ${moment(view, pointed.time, points)}` : today ? 'Worth today' : 'Put in so far'}
+        </span>
         <strong>{formatDollars((pointed?.value ?? rolling).toFixed(2))}</strong>
-        {pointed || today.value > 0 ? (
-          <Change point={pointed ?? today} />
+        {pointed ? (
+          <Change point={pointed} />
+        ) : !today ? (
+          <span>What it’s worth will be back when gold has a price.</span>
+        ) : today.value > 0 ? (
+          <Change point={today} />
         ) : (
           <span>
             {formatDollars(fund.putIn)} {isOpen(fund, at) ? 'put in, and since taken out.' : 'put in so far.'}
@@ -109,9 +116,13 @@ export function Balance({ view }: { view: FundView }) {
       ) : (
         <div className="chart-empty">
           <p>
-            {toNumber(fund.putIn) ? 'The line starts in a moment.' : 'The line starts when the first money goes in.'}
+            {fund.value === null
+              ? 'The line starts when gold has a price.'
+              : toNumber(fund.putIn)
+                ? 'The line starts in a moment.'
+                : 'The line starts when the first money goes in.'}
           </p>
-          {!isOpen(fund, at) && (
+          {today && !isOpen(fund, at) && (
             <Link href={`/fund/${encodeURIComponent(fund.id)}/future`} className="text-link">
               See what it could grow to
             </Link>
@@ -131,17 +142,13 @@ function Prices({ view: { fund } }: { view: FundView }) {
   const at = useNow();
   const first = replayYearOf(fund.id, fund.createdAt);
   if (first === null) {
-    return (
-      <p className="note">
-        Test stock prices are made up. They swing 5% either way every half hour and go nowhere over time.
-      </p>
-    );
+    return <p className="note">Prices are live, so this moves when the markets do.</p>;
   }
   if (isOpen(fund, at)) {
     return (
       <p className="note">
         This demo lived through <b>{first}</b> to <b>{replayYearOf(fund.id, fund.unlock - 1)}</b>, a year a minute.
-        {toNumber(fund.value) > 0 && ' The money is still in it, so what it’s worth has kept moving since.'}
+        {hasMoney(fund) && ' The money is still in it, so what it’s worth has kept moving since.'}
       </p>
     );
   }

@@ -8,9 +8,9 @@ const trade = (txHash: string, sell: number, buy: number, lost: bigint) => ({
   txHash,
 });
 
-test('a trade on its own is the AI at work', () => {
+test('a trade on its own is put down to the fixed rules, not to AI', () => {
   const [only, ...rest] = tell([trade('a', 0, 1, 2_400_000n)]);
-  expect(only!.text).toMatch(/^The AI moved some .* The trade cost \$0\.24\.$/);
+  expect(only!.text).toMatch(/^Fixed rules moved some .* The trade cost \$0\.24\.$/);
   expect(rest).toEqual([]);
 });
 

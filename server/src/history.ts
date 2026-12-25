@@ -1,6 +1,16 @@
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { UNIT, idOf, toDollars, type ChainFund, type HistoryPoint, type Place, type Quote } from '@tiptoe/sdk/internal';
+import {
+  TiptoeError,
+  idOf,
+  toDollars,
+  totalOf,
+  worthOf,
+  type ChainFund,
+  type HistoryPoint,
+  type Place,
+  type Quote,
+} from '@tiptoe/sdk/internal';
 
 /**
  * Seconds between points when nothing was paid in. The test stock price swings up and back every
@@ -26,8 +36,9 @@ export class History {
     this.#folder = folder;
   }
 
-  /** Adds a point if money was paid in or enough time has passed. `now` is the time the prices are for. */
-  record(place: Place, fund: ChainFund, prices: Quote[], now: number) {
+  /** Adds a point if money was paid in or enough time has passed. `now` is the time the prices are for.
+   * While something the fund holds has no price there is nothing true to write, so the line has a gap. */
+  record(place: Place, fund: ChainFund, prices: (Quote | TiptoeError)[], now: number) {
     const id = idOf(place);
     const paid = fund.put_in.at(-1);
     if (!paid) return;
@@ -41,7 +52,8 @@ export class History {
       return;
     }
 
-    const worth = fund.units.reduce((sum, units, i) => sum + (units * prices[i]!.price) / UNIT, 0n);
+    const worth = totalOf(worthOf(fund.units, prices));
+    if (worth === null) return;
     const point = { time: now, value: toDollars(worth), putIn };
     mkdirSync(join(this.#folder, place.world.vault), { recursive: true });
     appendFileSync(this.#file(place), `${point.time},${point.value},${point.putIn}\n`);

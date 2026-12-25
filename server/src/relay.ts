@@ -9,10 +9,30 @@ const refuse = () => new TiptoeError('unknown', 'This server only passes on sign
 
 /**
  * Checks that this is one parent call to one of our vaults, with exactly one approval, for exactly
- * that call. The vault does the real checking; this only stops people spending our fees
+ * that call. The contracts do the real checking; this only stops people spending our fees
  * on something else.
  */
-export function parentOperation(callXdr: string, authXdr: string): xdr.Operation {
+export const parentOperation = (callXdr: string, authXdr: string) =>
+  operation(
+    callXdr,
+    authXdr,
+    (contract, method) => WORLDS.some(({ vault }) => vault === contract) && PARENT_CALLS.has(method),
+  );
+
+/** The same for a change of keys, which a fund's owner makes to itself. `owner` must come from one
+ * of our vaults: that is what makes it a Tiptoe account and not any contract with this function. */
+export const keysOperation = (owner: string, callXdr: string, authXdr: string) =>
+  operation(
+    callXdr,
+    authXdr,
+    (contract, method, signer) => contract === owner && method === 'set_keys' && signer === owner,
+  );
+
+function operation(
+  callXdr: string,
+  authXdr: string,
+  allowed: (contract: string, method: string, signer: string) => boolean,
+): xdr.Operation {
   let call: xdr.InvokeContractArgs;
   let auth: xdr.SorobanAuthorizationEntry;
   try {
@@ -24,10 +44,9 @@ export function parentOperation(callXdr: string, authXdr: string): xdr.Operation
   const { address, invocation, credentialType } = inspectAuthEntry(auth);
   const approved = xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call);
   if (
-    !WORLDS.some(({ vault }) => vault === Address.fromScAddress(call.contractAddress).toString()) ||
-    !PARENT_CALLS.has(String(call.functionName)) ||
     credentialType !== 'addressV2' ||
     !address?.startsWith('C') ||
+    !allowed(Address.fromScAddress(call.contractAddress).toString(), String(call.functionName), address) ||
     invocation.subInvocations.length > 0 ||
     invocation.function.toXdr('base64') !== approved.toXdr('base64')
   ) {
@@ -39,7 +58,7 @@ export function parentOperation(callXdr: string, authXdr: string): xdr.Operation
   });
 }
 
-export async function relay(account: ServerAccount, callXdr: string, authXdr: string) {
-  const { txHash } = await account.send(parentOperation(callXdr, authXdr));
+export async function relay(account: ServerAccount, operation: xdr.Operation) {
+  const { txHash } = await account.send(operation);
   return { txHash };
 }

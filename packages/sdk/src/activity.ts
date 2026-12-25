@@ -28,13 +28,13 @@ const SENTENCES: Record<string, (data: any) => [Activity['kind'], string]> = {
   MonthlyStopped: () => ['monthly', 'A monthly gift was stopped.'],
   Rebalanced: ({ sell, buy, lost }) => [
     'rebalance',
-    `The AI moved some ${ASSETS[sell]} into ${ASSETS[buy]}. The trade cost ${
+    `Fixed rules moved some ${ASSETS[sell]} into ${ASSETS[buy]}. The trade cost ${
       lost < UNIT / 100n ? 'less than a cent' : money(lost)
     }.`,
   ],
-  PlanSet: () => ['plan', 'The parent approved a new plan.'],
-  AgentSet: ({ agent }) => ['agent', `The parent turned the AI ${agent ? 'on' : 'off'}.`],
-  Withdrawn: () => ['withdraw', 'The parent opened the fund and took everything out.'],
+  PlanSet: () => ['plan', 'A new plan was approved.'],
+  AgentSet: ({ agent }) => ['agent', `Trading was turned ${agent ? 'on' : 'off'}.`],
+  Withdrawn: () => ['withdraw', 'The fund was opened and everything was taken out.'],
 };
 
 /** The network's servers keep events for about a week, so this is a recent history, not

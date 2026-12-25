@@ -2,21 +2,25 @@ import {
   ASSETS,
   INVESTED,
   Refusal,
+  TiptoeError,
   UNIT,
-  accountAddress,
+  allPriced,
   approve,
+  contractAddress,
+  deployments,
   readFund,
   readPrices,
   toDollars,
   vaultCall,
   vaultOperation,
+  worthOf,
   type ChainFund,
   type Place,
   type QuantumKey,
   type Quote,
   type TxResult,
 } from '@tiptoe/sdk/internal';
-import type { xdr } from '@stellar/stellar-sdk';
+import { Address, hash, type xdr } from '@stellar/stellar-sdk';
 import type { ServerAccount } from './account.ts';
 
 /** Shares are in millionths, as on chain. */
@@ -45,16 +49,18 @@ export interface Trade {
  * for the middle of each range, and swap what is furthest over for what is furthest under.
  * Returns a reason instead when there is nothing to do.
  */
-export function decide(fund: ChainFund, quotes: Quote[], now: number): Trade | string {
-  const prices = quotes.map(({ price }) => price);
-  if (quotes.some(({ time }) => Number(time) + MAX_PRICE_AGE < now)) {
-    return 'One of the prices is too old to trade on, so I am waiting for a fresh one.';
+export function decide(fund: ChainFund, quotes: (Quote | TiptoeError)[], now: number): Trade | string {
+  const refused = quotes.find((quote) => quote instanceof TiptoeError);
+  if (refused) return refused.message;
+  const priced = allPriced(quotes);
+  if (priced.some(({ time }) => Number(time) + MAX_PRICE_AGE < now)) {
+    return 'One of the prices is too old to trade on, so nothing moves until there is a fresh one.';
   }
-  const worth = fund.units.map((units, i) => (units * prices[i]!) / UNIT);
+  const worth = worthOf(fund.units, priced);
   const total = worth.reduce((sum, value) => sum + value, 0n);
   if (total < SMALLEST_TRADE) return 'There is no money in the fund yet.';
   const stage = fund.plan.stages.find(({ until }) => now < Number(until));
-  if (!stage) return 'The plan has ended, so I have stopped trading.';
+  if (!stage) return 'The plan has ended, so trading has stopped.';
 
   const ranges = INVESTED.map((asset) => stage[asset]);
   const least = ranges.reduce((sum, { min }) => sum + min, 0);
@@ -75,18 +81,21 @@ export function decide(fund: ChainFund, quotes: Quote[], now: number): Trade | s
   });
   const drift = Number((size * BigInt(WHOLE)) / total);
   if (size < SMALLEST_TRADE || (!outside && drift < WORTH_FIXING)) {
-    return 'The mix is inside the plan, so I left it alone.';
+    return 'The mix is inside the plan, so nothing was moved.';
   }
-  return { sell, buy, amount: (size * UNIT) / prices[sell]!, worth: size };
+  return { sell, buy, amount: (size * UNIT) / priced[sell]!.price, worth: size };
 }
 
 /**
- * The AI's side of a fund. It signs with an ML-DSA-65 key of its own, checked by the same
+ * Carries out what `decide` says, with the AI's key. No model picks a trade. It signs with an ML-DSA-65 key of its own, checked by the same
  * contract that checks a parent's. An ordinary account pays the fees and can do nothing else.
  */
 export class Agent {
   /** The account that funds let trade. `npm run setup` creates it. */
   readonly address: string;
+  /** Part of that address, with the contract's code in it: new code means a new account for the
+   * same key, so an address always runs the code this deployment expects. */
+  readonly salt: Uint8Array;
   readonly #key: QuantumKey;
 
   constructor(
@@ -94,7 +103,8 @@ export class Agent {
     key: QuantumKey,
   ) {
     this.#key = key;
-    this.address = accountAddress(payer.address, key.publicKey);
+    this.salt = hash(Buffer.concat([Buffer.from(deployments.code.parent, 'hex'), key.publicKey]));
+    this.address = contractAddress(Address.fromString(payer.address), this.salt);
   }
 
   approve = (call: xdr.InvokeContractArgs, within?: xdr.InvokeContractArgs[]) =>
@@ -111,7 +121,7 @@ export class Agent {
       while (moves.length < MAX_TRADES) {
         const state = await readFund(place);
         if (state.agent !== this.address) {
-          return answer('This fund has not given me permission to trade.');
+          return answer('This fund has not given the AI’s key permission to trade.');
         }
         const trade = decide(state, await readPrices(place.world), Math.floor(Date.now() / 1000));
         if (typeof trade === 'string') return answer(moves.length ? 'The mix now matches the plan.' : trade);
@@ -126,10 +136,12 @@ export class Agent {
           const { txHash, url } = await this.payer.sendNow(vaultOperation(world, 'rebalance', args, [approval]));
           tx = { txHash, url };
         } catch (error) {
-          if (error instanceof Refusal) return answer(`The vault stopped me: ${error.message}`);
+          // A price can go missing after the look that chose this trade. That is not the vault's rule at work.
+          if (error instanceof TiptoeError && error.code === 'stale-price') return answer(error.message);
+          if (error instanceof Refusal) return answer(`The vault refused the trade: ${error.message}`);
           throw error;
         }
-        moves.push(`I moved $${toDollars(worth)} from ${ASSETS[sell]} into ${ASSETS[buy]}.`);
+        moves.push(`Moved $${toDollars(worth)} from ${ASSETS[sell]} into ${ASSETS[buy]}.`);
       }
       return answer('');
     });

@@ -9,7 +9,7 @@ import {
   type ChainFund,
   type ChainMonthly,
   type Place,
-  type Quote,
+  type Prices,
   type World,
 } from '@tiptoe/sdk/internal';
 import type { ServerAccount } from './account.ts';
@@ -100,7 +100,7 @@ export class Keeper {
     const prices = await readPrices(world);
     // Dated by the ledger's own clock, which is what the prices were worked out from. It moves
     // every five seconds or so, and two looks inside one ledger see the same prices.
-    const priced = Number(prices[0]!.time);
+    const priced = Number(prices[0].time);
     for (const { place, state } of open) this.#history.record(place, state, prices, priced);
 
     // Not waited for: a trade takes seconds to settle, and values and gifts carry on meanwhile.
@@ -112,7 +112,7 @@ export class Keeper {
   }
 
   /** Trades where the mix has drifted, one fund at a time. */
-  async #trade(open: Open[], prices: Quote[], now: number) {
+  async #trade(open: Open[], prices: Prices, now: number) {
     for (const { place, state } of open) {
       if (state.agent !== this.#agent.address || typeof decide(state, prices, now) === 'string') continue;
       await this.#agent.run(place).catch(report);

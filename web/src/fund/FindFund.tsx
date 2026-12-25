@@ -39,7 +39,7 @@ export function FindFund() {
           <button type="submit" className="button">
             Find it
           </button>
-          <p className="note">If you’re the parent, open Plan next and use your 24 words.</p>
+          <p className="note">If you have a key to it, open Plan next and use your 24 words.</p>
         </form>
       </Dialog>
     </>

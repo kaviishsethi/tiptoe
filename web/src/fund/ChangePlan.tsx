@@ -1,11 +1,11 @@
-import { worstYear, type PlanDraft } from '@tiptoe/sdk';
+import { planChange, worstYear, type PlanDraft } from '@tiptoe/sdk';
 import { useState } from 'react';
 import { client } from '../client.ts';
 import { withoutName } from '../lib/names.ts';
-import { ASSETS, fitPlan, stageAt, stageMix, stagesByAge, type Mix } from '../lib/plan.ts';
+import { ASSETS, fitPlan, stageAt, stageMix, type Mix } from '../lib/plan.ts';
 import { keyFromCode } from '../lib/recovery.ts';
 import { approvedPlan } from '../lib/storage.ts';
-import { now, yearsSince } from '../lib/time.ts';
+import { now } from '../lib/time.ts';
 import { useAction } from '../lib/useAction.ts';
 import { Action } from '../ui/Action.tsx';
 import { Dialog } from '../ui/Dialog.tsx';
@@ -19,24 +19,17 @@ interface ChangePlanProps {
   view: FundView;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** A new plan that is already written, to go straight to approving it. */
+  first?: PlanDraft | null;
 }
 
-export function ChangePlan({ view, open, onOpenChange }: ChangePlanProps) {
+export function ChangePlan({ view, open, onOpenChange, first = null }: ChangePlanProps) {
   const { fund, record, remember, confirm } = view;
   const [words, setWords] = useState('');
-  const [draft, setDraft] = useState<PlanDraft | null>(null);
+  const [draft, setDraft] = useState(first);
 
   const ask = useAction(async () => {
-    const age = record.age! + yearsSince(fund, now());
-    const unlockAge = record.age! + Math.round((fund.unlock - fund.createdAt) / fund.yearLength);
-    setDraft(
-      await client.draftPlan({
-        words: withoutName(words.trim(), record.name),
-        childAge: Math.min(age, unlockAge - 1),
-        unlockAge,
-        current: stagesByAge(fund.plan, (time) => record.age! + (time - fund.createdAt) / fund.yearLength, now()),
-      }),
-    );
+    setDraft(await client.draftPlan(planChange(fund, record.age!, withoutName(words.trim(), record.name), now())));
   });
 
   const approve = useAction(async () => {

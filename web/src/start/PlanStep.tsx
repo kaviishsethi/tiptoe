@@ -1,7 +1,7 @@
+import { stagesByAge } from '@tiptoe/sdk';
 import { client } from '../client.ts';
 import { formatDollars, toNumber } from '../lib/money.ts';
 import { withoutName } from '../lib/names.ts';
-import { stagesByAge } from '../lib/plan.ts';
 import { newRecoveryCode } from '../lib/recovery.ts';
 import { now, YEAR } from '../lib/time.ts';
 import { useAction } from '../lib/useAction.ts';

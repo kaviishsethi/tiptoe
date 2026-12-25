@@ -2,6 +2,8 @@
  * Puts a fresh set of contracts on testnet and records their addresses in the SDK: one
  * world for real funds and two for demo funds, all running the same vault code.
  * The deployer gets no powers over them, so its key is made here and thrown away.
+ * One account does get a say: the poster, which writes the stock and bill prices no testnet
+ * oracle carries. Its key is kept in .env for the server that will keep those prices going.
  */
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -28,9 +30,15 @@ import {
   server,
   submit,
 } from '@tiptoe/sdk/internal';
+import { ServerAccount } from '../src/account.ts';
+import { POSTER, kept } from '../src/env.ts';
+import { Poster } from '../src/poster.ts';
 
 /** Reflector's testnet exchange rate feed, from developers.stellar.org/docs/data/oracles. */
 const REFLECTOR_FX = 'CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W';
+
+/** Chainlink's testnet proxy for all its data feeds, from the same page. */
+const CHAINLINK_FEEDS = 'CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4';
 
 /** Millionths taken from each trade. See contracts/market. */
 const SPREADS = { fair: 1_000, costly: 9_000, unfair: 50_000 };
@@ -44,7 +52,7 @@ const INVESTED = [
   ['Gold', SYMBOLS.gold],
 ];
 
-/** The real world's prices are live or follow the clock. Each demo world replays history,
+/** The real world's prices are live. Each demo world replays history,
  * and the two are half a replay apart so that one is always far from starting over. */
 const WORLDS = [
   { id: '', label: '' },
@@ -80,6 +88,8 @@ const list = (values: string[]) => xdr.ScVal.scvVec(values.map(address));
 
 execFileSync('stellar', ['contract', 'build', '--locked'], { cwd: root, stdio: 'inherit' });
 await server.fundAddress(deployer.publicKey());
+const poster = new ServerAccount(kept(POSTER, () => Keypair.random().secret()));
+await server.getAccount(poster.address).catch(() => server.fundAddress(poster.address));
 
 const names = ['parent', 'token', 'prices', 'replay', 'market', 'vault', 'burglar'] as const;
 const code = {} as Record<(typeof names)[number], Uint8Array>;
@@ -111,12 +121,15 @@ for (const [index, { id, label, phase }] of WORLDS.entries()) {
   const tokens = [cash, ...invested];
   const prices =
     phase === undefined
-      ? await create(code.prices, [address(REFLECTOR_FX)])
+      ? await create(code.prices, [address(REFLECTOR_FX), address(CHAINLINK_FEEDS), address(poster.address)])
       : await create(
           code.replay,
           replaySpec.funcArgsToScVals('__constructor', { first_year: FIRST_YEAR, phase, returns }),
         );
-  if (phase !== undefined) {
+  if (phase === undefined) {
+    // The first round, so the new contract has every price from the start.
+    await new Poster(poster, prices).tick();
+  } else {
     // The feed must hold exactly the rows the estimates use.
     const stored: typeof returns = replaySpec.funcResToNative('returns', await read(prices, 'returns'));
     const rows = stored.map(({ stocks, bills, gold }) => [stocks, bills, gold]);
@@ -184,3 +197,4 @@ export const vaultSpec = ${JSON.stringify(
 `,
 );
 console.log('\nDeployed on Stellar testnet', deployments);
+console.log('\nNext: npm run setup');

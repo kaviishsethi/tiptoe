@@ -21,9 +21,10 @@ export type LookBack = (typeof LOOK_BACK)[number]['id'] | 'all';
 /** What the server noted, up to the value on screen. */
 export function pastPoints(fund: Fund, history: HistoryPoint[]): GrowthPoint[] {
   const points = history.map(({ time, value, putIn }) => ({ time, value: toNumber(value), putIn: toNumber(putIn) }));
-  const latest = { time: fund.holdings[0]!.priceTime, value: toNumber(fund.value), putIn: toNumber(fund.putIn) };
-  // An emptied fund is worth nothing, which is not a fall in the market.
-  if (latest.value === 0) return points;
+  // Without a price for all it holds, there is no value to end on. An emptied fund is worth nothing,
+  // which is not a fall in the market.
+  if (fund.value === null || toNumber(fund.value) === 0) return points;
+  const latest = { time: fund.pricedAt, value: toNumber(fund.value), putIn: toNumber(fund.putIn) };
   return [...points.filter(({ time }) => time < latest.time), latest];
 }
 

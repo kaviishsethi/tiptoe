@@ -1,16 +1,20 @@
-import { Keypair } from '@stellar/stellar-sdk';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Keypair, xdr } from '@stellar/stellar-sdk';
 import { createQuantumKey } from '@tiptoe/sdk';
-import { WORLDS, approve, parentAddress, server, vaultCall } from '@tiptoe/sdk/internal';
+import { WORLDS, approve, keysCall, parentAddress, server, vaultCall } from '@tiptoe/sdk/internal';
 import { beforeAll, expect, test, vi } from 'vitest';
 import { ServerAccount } from '../src/account.ts';
 import { Agent } from '../src/agent.ts';
 import { createApp } from '../src/app.ts';
 import { earlyApproval } from '../src/attack.ts';
-import { parentOperation } from '../src/relay.ts';
+import { keysOperation, parentOperation } from '../src/relay.ts';
 
 const account = () => new ServerAccount(Keypair.random().secret());
 const agent = () => new Agent(account(), createQuantumKey(new Uint8Array(32).fill(5)));
-const app = () => createApp({ agent: agent(), relayer: account(), ai: null, history: { read: () => [] } });
+const app = (site: string | null = null) =>
+  createApp({ agent: agent(), relayer: account(), ai: null, history: { read: () => [] }, site });
 const post = (to: ReturnType<typeof app>, path: string, body: string, type = 'application/json') =>
   to.request(path, { method: 'POST', headers: { 'content-type': type }, body });
 
@@ -47,6 +51,27 @@ test('no other site may read answers', async () => {
   expect(headers.get('access-control-allow-origin')).toBeNull();
 });
 
+test('refuses a question for the guide without repeating it', async () => {
+  const messages = [{ from: 'family', text: 'SECRETWORD'.repeat(50) }];
+  const response = await post(app(), '/api/funds/a1/guide', JSON.stringify({ messages }));
+  expect(response.status).toBe(400);
+  expect(await response.text()).not.toContain('SECRETWORD');
+});
+
+test('serves the built web app on every screen’s address, and never in place of an API answer', async () => {
+  const site = mkdtempSync(join(tmpdir(), 'tiptoe-'));
+  writeFileSync(join(site, 'index.html'), 'THE APP');
+  writeFileSync(join(site, 'icon.svg'), 'ICON');
+  const text = async (path: string) => (await app(site).request(path)).text();
+  for (const path of ['/', '/demo', '/fund/a12/plan']) expect(await text(path)).toBe('THE APP');
+  expect(await text('/icon.svg')).toBe('ICON');
+  expect(await text('/api/agent')).toContain('agent');
+  for (const path of ['/api/nothing', '/assets/old.js', '/../package.json', '/%2e%2e/package.json']) {
+    expect((await app(site).request(path)).status).toBe(404);
+  }
+  expect((await app().request('/demo')).status).toBe(404);
+});
+
 const key = createQuantumKey(new Uint8Array(32));
 const [real, demo] = WORLDS;
 const to = Keypair.random().publicKey();
@@ -76,6 +101,56 @@ test('the relay passes on a parent’s signed call and nothing else', async () =
   const signedTrade = await signed('rebalance', trade);
   expect(() => parentOperation(call('rebalance', trade), signedTrade)).toThrow(refused);
   expect(() => parentOperation('AAAA', 'AAAA')).toThrow(refused);
+});
+
+test('the relay pays to change the keys of a fund’s own account and of no other', async () => {
+  const owner = parentAddress(real!, key.publicKey);
+  const elsewhere = parentAddress(demo!, key.publicKey);
+  const change = keysCall(owner, [key.publicKey]);
+  const [changeXdr, approval] = [change.toXdr('base64'), (await approve(key, owner, change)).toXdr('base64')];
+  expect(() => keysOperation(owner, changeXdr, approval)).not.toThrow();
+
+  const refused = 'only passes on signed Tiptoe calls';
+  // An account that does not own the fund they named, even though it did sign.
+  expect(() => keysOperation(elsewhere, changeXdr, approval)).toThrow(refused);
+  // The owner’s account, approved by some other contract.
+  const other = (await approve(key, elsewhere, change)).toXdr('base64');
+  expect(() => keysOperation(owner, changeXdr, other)).toThrow(refused);
+  // Signed for one set of keys, sent with another.
+  const swapped = keysCall(owner, [new Uint8Array(1952)]).toXdr('base64');
+  expect(() => keysOperation(owner, swapped, approval)).toThrow(refused);
+  // Any other call, on the account or on the vault.
+  const read = new xdr.InvokeContractArgs({ contractAddress: change.contractAddress, functionName: 'keys', args: [] });
+  const signedRead = (await approve(key, owner, read)).toXdr('base64');
+  expect(() => keysOperation(owner, read.toXdr('base64'), signedRead)).toThrow(refused);
+  const withdraw = { fund: 1n, to };
+  const signedWithdraw = await signed('withdraw', withdraw);
+  expect(() => keysOperation(owner, call('withdraw', withdraw), signedWithdraw)).toThrow(refused);
+  // The ordinary relay knows only the vaults.
+  expect(() => parentOperation(changeXdr, approval)).toThrow(refused);
+});
+
+test('a change of keys is checked against the owner the vault names for that fund', async () => {
+  const owner = parentAddress(demo!, key.publicKey);
+  const change = keysCall(owner, [key.publicKey]);
+  const auth = (await approve(key, owner, change)).toXdr('base64');
+  const simulate = vi.spyOn(server, 'simulateTransaction');
+  simulate.mockResolvedValue({ error: 'HostError: Error(Contract, #1)' } as never);
+  // No such fund, so nothing says whose account this is.
+  const response = await post(app(), '/api/funds/a9/keys', JSON.stringify({ call: change.toXdr('base64'), auth }));
+  expect(response.status).toBe(404);
+  expect(simulate).toHaveBeenCalledTimes(1);
+  simulate.mockRestore();
+});
+
+test('the AI’s account is a new one whenever the account code is', () => {
+  const { address, payer } = agent();
+  expect(address).toMatch(/^C/);
+  expect(new Agent(payer, createQuantumKey(new Uint8Array(32).fill(5))).address).toBe(address);
+  // Not where the same payer and key alone would put it, which is where the older code runs.
+  expect(address).not.toBe(
+    parentAddress({ ...real!, vault: payer.address }, createQuantumKey(new Uint8Array(32).fill(5)).publicKey),
+  );
 });
 
 test('an early ask is sent only for a demo fund that is still locked, approved in its parent’s name', async () => {

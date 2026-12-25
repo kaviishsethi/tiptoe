@@ -37,7 +37,7 @@ export function DemoPage() {
         <h1>
           Meet {DEMO.name}, {DEMO.age}
         </h1>
-        <p className="lead">A made-up child with a real fund on Stellar’s test network. Her family told us:</p>
+        <p className="lead">Her fund will be a real one on Stellar’s test network. Say her family told us:</p>
         <blockquote className="family-words">{DEMO.words}</blockquote>
         <p>
           <b>One minute here is a year.</b> {DEMO.name} turns {DEMO.opensAt} in {years} minutes, so you can watch what
