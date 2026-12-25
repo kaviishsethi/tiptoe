@@ -538,3 +538,63 @@ fn only_the_parent_changes_the_plan() {
     assert_eq!(w.set_plan(&key(2), fund, &plan), Err(REFUSED));
     assert_eq!(code(w.vault.try_set_plan(&fund, &plan)), Err(REFUSED));
 }
+
+// A second guardian
+
+#[test]
+fn either_guardian_alone_can_do_everything_the_parent_can() {
+    let w = World::new();
+    let (parent, second, home) = (key(1), key(2), Address::generate(&w.env));
+    let fund = w.open(&parent, 1, false);
+    let account = w.owner(fund).address;
+    w.deposit(fund, 100);
+    assert_eq!(w.set_keys(&second, fund, &second, None), Err(REFUSED), "not a guardian yet");
+    assert_eq!(w.set_keys(&parent, fund, &parent, Some(&second)), Ok(()));
+
+    for guardian in [&parent, &second] {
+        assert_eq!(w.set_plan(guardian, fund, &w.plan(w.vault.fund(&fund).unlock)), Ok(()));
+        let args = (fund, Option::<Address>::None).into_val(&w.env);
+        let pause = || code(w.vault.try_set_agent(&fund, &None));
+        assert_eq!(w.as_parent(guardian, &account, "set_agent", args, pause), Ok(()));
+        assert_eq!(w.withdraw(guardian, fund, &home), no(E::Locked));
+    }
+    w.wait(YEAR);
+    assert_eq!(w.withdraw(&second, fund, &home), Ok(()));
+    assert_eq!(w.tokens[0].balance(&home), 100 * DOLLAR);
+}
+
+#[test]
+fn a_guardian_can_replace_a_lost_key_and_the_lost_one_opens_nothing() {
+    let w = World::new();
+    let (lost, second, new) = (key(1), key(2), key(3));
+    let (fund, home) = (w.open(&lost, 1, false), Address::generate(&w.env));
+    w.set_keys(&lost, fund, &lost, Some(&second)).unwrap();
+    w.set_keys(&second, fund, &new, Some(&second)).unwrap();
+    w.wait(YEAR);
+
+    assert_eq!(w.withdraw(&lost, fund, &home), Err(REFUSED));
+    assert_eq!(w.set_keys(&lost, fund, &lost, None), Err(REFUSED), "cannot let itself back in");
+    assert_eq!(w.withdraw(&new, fund, &home), Ok(()));
+}
+
+#[test]
+fn an_account_keeps_its_address_and_answers_to_the_keys_it_has_now() {
+    let w = World::new();
+    let (first, second) = (key(1), key(2));
+    let fund = w.open(&first, 1, false);
+    let owner = w.owner(fund);
+    w.set_keys(&first, fund, &second, None).unwrap();
+
+    // The address still comes from the first key, which no longer has a say there.
+    assert_eq!(owner.address, w.account(&first));
+    let (unlock, first_public) = (w.now() + YEAR, public(&w.env, &first));
+    let plan = w.plan(unlock);
+    let args = (&first_public, &w.agent, unlock, false, &plan).into_val(&w.env);
+    let open = |by| {
+        w.as_parent(by, &owner.address, "create_fund", Vec::clone(&args), || {
+            code(w.vault.try_create_fund(&first_public, &w.agent, &unlock, &false, &plan))
+        })
+    };
+    assert_eq!(open(&first), Err(REFUSED));
+    assert_eq!(open(&second), Ok(()));
+}

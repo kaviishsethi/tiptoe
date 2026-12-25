@@ -1,6 +1,6 @@
 use soroban_sdk::{testutils::Address as _, vec, Address, Env, String, Vec};
 use tiptoe_interfaces::{Asset, ExchangeClient, UNIT};
-use tiptoe_prices::{Prices, PricesArgs};
+use tiptoe_prices::{Prices, PricesArgs, PricesClient};
 use tiptoe_token::{Token, TokenArgs, TokenClient};
 
 use crate::{Market, MarketArgs, MarketClient, FAUCET_AMOUNT};
@@ -17,7 +17,9 @@ fn fills_at_the_oracle_price_less_the_spread() {
         let args = TokenArgs::__constructor(&name, &name, &minters);
         tokens.push_back(env.register(Token, args));
     }
-    let prices = env.register(Prices, PricesArgs::__constructor(&Address::generate(&env)));
+    let feed = Address::generate(&env);
+    let prices = env.register(Prices, PricesArgs::__constructor(&feed, &feed, &feed));
+    PricesClient::new(&env, &prices).post(&(95 * UNIT), &0);
     env.register_at(&market, Market, MarketArgs::__constructor(&prices, &tokens, &1_000));
 
     let user = Address::generate(&env);
@@ -25,7 +27,7 @@ fn fills_at_the_oracle_price_less_the_spread() {
     MarketClient::new(&env, &market).faucet(&user);
     assert_eq!(TokenClient::new(&env, &cash).balance(&user), FAUCET_AMOUNT);
 
-    // At time zero simulated stocks cost $95, so $950 buys 10 less 0.1%.
+    // Stocks were posted at $95, so $950 buys 10 less 0.1%.
     ExchangeClient::new(&env, &market).swap(&user, &cash, &stocks, &(950 * UNIT));
     assert_eq!(TokenClient::new(&env, &cash).balance(&user), FAUCET_AMOUNT - 950 * UNIT);
     assert_eq!(TokenClient::new(&env, &stocks).balance(&user), 10 * UNIT * 999 / 1_000);

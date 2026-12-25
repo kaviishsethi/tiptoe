@@ -16,6 +16,7 @@ use soroban_sdk::{
 };
 use tiptoe_interfaces::{Asset, Exchange, PriceFeed, Quote, UNIT};
 use tiptoe_market::{Market, MarketArgs, MarketClient};
+use tiptoe_parent::{ParentClient, Signature};
 use tiptoe_token::{Token, TokenArgs, TokenClient};
 use tiptoe_vault::{Plan, Range, Setup, Stage, Vault, VaultArgs, VaultClient, DEMO_YEAR, YEAR};
 
@@ -190,13 +191,28 @@ impl World {
         args: Vec<Val>,
         call: impl FnOnce() -> T,
     ) -> T {
+        self.signed(key, key, account, &self.vault.address, method, args, call)
+    }
+
+    /// `named` is the key the signature claims to be from.
+    #[allow(clippy::too_many_arguments)]
+    fn signed<T>(
+        &self,
+        key: &Key,
+        named: &Key,
+        account: &Address,
+        contract: &Address,
+        method: &str,
+        args: Vec<Val>,
+        call: impl FnOnce() -> T,
+    ) -> T {
         let env = &self.env;
         self.nonce.set(self.nonce.get() + 1);
         let args: std::vec::Vec<xdr::ScVal> =
             args.iter().map(|arg| arg.try_into_val(env).unwrap()).collect();
         let invocation = SorobanAuthorizedInvocation {
             function: SorobanAuthorizedFunction::ContractFn(InvokeContractArgs {
-                contract_address: (&self.vault.address).into(),
+                contract_address: contract.into(),
                 function_name: method.try_into().unwrap(),
                 args: args.try_into().unwrap(),
             }),
@@ -215,13 +231,17 @@ impl World {
         let payload =
             env.crypto().sha256(&Bytes::from_slice(env, &preimage.to_xdr(Limits::none()).unwrap()));
         let signature = key.sign_deterministic(&payload.to_array(), b"tiptoe-v1").unwrap();
-        let signature = BytesN::<3309>::from_array(env, &signature.encode().into());
+        let signature = Signature {
+            public_key: public(env, named),
+            signature: BytesN::from_array(env, &signature.encode().into()),
+        };
+        let signature: Val = signature.into_val(env);
         env.set_auths(&[SorobanAuthorizationEntry {
             credentials: SorobanCredentials::AddressV2(SorobanAddressCredentials {
                 address: account.into(),
                 nonce: self.nonce.get(),
                 signature_expiration_ledger: expires,
-                signature: signature.to_val().try_into_val(env).unwrap(),
+                signature: signature.try_into_val(env).unwrap(),
             }),
             root_invocation: invocation,
         }]);
@@ -300,9 +320,22 @@ impl World {
     }
 
     pub fn withdraw(&self, key: &Key, fund: u64, to: &Address) -> Result<(), u32> {
-        let parent = self.vault.fund(&fund).parent;
+        self.withdraw_naming(key, key, fund, to)
+    }
+
+    /// Asks for the money with `key`'s signature, passed off as `named`'s.
+    pub fn withdraw_naming(
+        &self,
+        key: &Key,
+        named: &Key,
+        fund: u64,
+        to: &Address,
+    ) -> Result<(), u32> {
+        let (parent, vault) = (self.vault.fund(&fund).parent, &self.vault.address);
         let args = (fund, to).into_val(&self.env);
-        self.as_parent(key, &parent, "withdraw", args, || code(self.vault.try_withdraw(&fund, to)))
+        self.signed(key, named, &parent, vault, "withdraw", args, || {
+            code(self.vault.try_withdraw(&fund, to))
+        })
     }
 
     pub fn set_plan(&self, key: &Key, fund: u64, plan: &Plan) -> Result<(), u32> {
@@ -310,6 +343,28 @@ impl World {
         let args = (fund, plan).into_val(&self.env);
         self.as_parent(key, &parent, "set_plan", args, || {
             code(self.vault.try_set_plan(&fund, plan))
+        })
+    }
+
+    /// The account that owns a fund.
+    pub fn owner(&self, fund: u64) -> ParentClient<'static> {
+        ParentClient::new(&self.env, &self.vault.fund(&fund).parent)
+    }
+
+    /// Asks a fund's owner to answer to these keys only, approved by `key`.
+    pub fn set_keys(
+        &self,
+        key: &Key,
+        fund: u64,
+        first: &Key,
+        second: Option<&Key>,
+    ) -> Result<(), u32> {
+        let owner = self.owner(fund);
+        let (first, second) =
+            (public(&self.env, first), second.map(|second| public(&self.env, second)));
+        let args = (&first, &second).into_val(&self.env);
+        self.signed(key, key, &owner.address, &owner.address, "set_keys", args, || {
+            code(owner.try_set_keys(&first, &second))
         })
     }
 

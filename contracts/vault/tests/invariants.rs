@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{code, key, World, START};
+use common::{code, key, public, World, REFUSED, START};
 use soroban_sdk::{testutils::Address as _, vec, Address};
 use tiptoe_interfaces::{Asset, UNIT};
 use tiptoe_vault::{Plan, Stage, VaultError as E, DEMO_YEAR};
@@ -13,6 +13,39 @@ const WHOLE: i128 = 1_000_000;
 
 /// How often each error number came up.
 type Refusals = std::collections::BTreeMap<u32, u64>;
+
+/// How often each kind of key signed something only a guardian can approve.
+#[derive(Debug, Default)]
+struct Asked {
+    /// Listed, and the one the fund was opened with.
+    opener: u64,
+    /// Listed since.
+    other: u64,
+    /// Listed once, and not now.
+    former: u64,
+    stranger: u64,
+}
+
+/// Who may act for each fund, kept here and separately from the contract.
+struct Guardians {
+    /// Positions in the test's list of keys. The first is the one the fund was opened with.
+    now: std::vec::Vec<usize>,
+    ever: std::vec::Vec<usize>,
+}
+
+impl Guardians {
+    /// Notes who is signing, and returns whether they may.
+    fn may(&self, who: usize, asked: &mut Asked) -> bool {
+        let listed = self.now.contains(&who);
+        *match (listed, self.ever.contains(&who)) {
+            (true, _) if who == self.ever[0] => &mut asked.opener,
+            (true, _) => &mut asked.other,
+            (_, true) => &mut asked.former,
+            _ => &mut asked.stranger,
+        } += 1;
+        listed
+    }
+}
 
 /// xorshift64*, seeded per sequence so that a failure names the one to replay.
 struct Random(u64);
@@ -71,23 +104,32 @@ fn nothing_anyone_does_breaks_the_promise() {
             .collect();
         running.into_iter().flat_map(|w| w.join().unwrap()).collect::<std::vec::Vec<_>>()
     });
-    let trades: u64 = totals.iter().map(|(done, _)| done).sum();
+    let trades: u64 = totals.iter().map(|(done, ..)| done).sum();
     let mut refused = Refusals::new();
-    for (error, count) in totals.iter().flat_map(|(_, seen)| seen) {
-        *refused.entry(*error).or_default() += count;
+    let mut asked = Asked::default();
+    for (_, seen, keys) in &totals {
+        for (error, count) in seen {
+            *refused.entry(*error).or_default() += count;
+        }
+        asked.opener += keys.opener;
+        asked.other += keys.other;
+        asked.former += keys.former;
+        asked.stranger += keys.stranger;
     }
     println!("{SEQUENCES} sequences of {STEPS} steps: {trades} trades made, refused {refused:?}");
+    println!("keys used: {asked:?}");
     // Guards against a test that passes because nothing ever happens.
     assert!(trades > 4 * SEQUENCES);
+    assert!([asked.opener, asked.other, asked.former, asked.stranger].iter().all(|n| *n > 500));
     for rule in [E::BadPrice, E::OutsidePlan, E::LossCap] {
         assert!(refused.get(&(rule as u32)).is_some_and(|n| *n > 100), "{rule:?} hardly tested");
     }
 }
 
-fn run(seed: u64) -> (u64, Refusals) {
+fn run(seed: u64) -> (u64, Refusals, Asked) {
     let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
     let w = World::new();
-    let keys = [key(1), key(2)];
+    let keys = [1, 2, 3, 4].map(key);
     let unlock = START + 20 * DEMO_YEAR;
     let funds = [0, 1].map(|i| {
         let plan = random.plan(&w, unlock);
@@ -102,14 +144,21 @@ fn run(seed: u64) -> (u64, Refusals) {
     let mut losses: [std::vec::Vec<(u64, f64)>; 2] = Default::default();
     let mut done = 0;
     let mut seen = Refusals::new();
+    let mut asked = Asked::default();
+    let mut guardians = [0, 1].map(|i| Guardians { now: std::vec![i], ever: std::vec![i] });
 
     for step in 0..STEPS {
         let at = format!("sequence {seed}, step {step}");
         let i = random.below(2) as usize;
         let (fund, other) = (funds[i], funds[1 - i]);
         let open = w.now() < unlock;
+        // Whoever signs next as a guardian: half the time a key that is or was one.
+        let who = match random.below(2) {
+            0 => random.below(4) as usize,
+            _ => random.pick(&guardians[i].ever),
+        };
 
-        match random.below(16) {
+        match random.below(17) {
             0..=1 if open => w.deposit(fund, 1 + random.below(300) as i128),
             2 => w.wait(random.below(DEMO_YEAR)),
             3 => {
@@ -119,13 +168,41 @@ fn run(seed: u64) -> (u64, Refusals) {
             }
             4 => {
                 let plan = random.plan(&w, unlock);
-                w.set_plan(&keys[i], fund, &plan).unwrap();
+                let before = w.vault.fund(&fund).plan;
+                let expected = guardians[i].may(who, &mut asked).then_some(()).ok_or(REFUSED);
+                assert_eq!(w.set_plan(&keys[who], fund, &plan), expected, "{at}");
+                let now = if expected.is_ok() { plan } else { before };
+                assert_eq!(w.vault.fund(&fund).plan, now, "{at}");
             }
             5 => {
-                // Locked until the date, and always refused for the other key.
-                assert!(w.withdraw(&keys[1 - i], fund, &home).is_err(), "{at}");
-                if random.below(4) == 0 {
-                    assert_eq!(w.withdraw(&keys[i], fund, &home).is_ok(), !open, "{at}");
+                // Refused for every key not listed now, and locked until the date for the rest.
+                // After it, seldom enough to leave something to trade.
+                if open || random.below(4) == 0 {
+                    let expected = match (guardians[i].may(who, &mut asked), open) {
+                        (false, _) => Err(REFUSED),
+                        (true, true) => Err(E::Locked as u32),
+                        (true, false) => Ok(()),
+                    };
+                    assert_eq!(w.withdraw(&keys[who], fund, &home), expected, "{at}");
+                }
+                // Another key passing its signature off as a guardian's, to pay itself.
+                let guardian = random.pick(&guardians[i].now);
+                let (forger, named) = (&keys[(guardian + 1) % 4], &keys[guardian]);
+                let forged = w.withdraw_naming(forger, named, fund, &w.agent);
+                assert_eq!(forged, Err(REFUSED), "{at}");
+            }
+            16 => {
+                // Adds, replaces or removes a key, or swaps both.
+                let [first, second] = [(); 2].map(|_| random.below(4) as usize);
+                let second = (random.below(3) > 0 && second != first).then_some(second);
+                let expected = guardians[i].may(who, &mut asked).then_some(()).ok_or(REFUSED);
+                let result =
+                    w.set_keys(&keys[who], fund, &keys[first], second.map(|second| &keys[second]));
+                assert_eq!(result, expected, "{at}");
+                if result.is_ok() {
+                    guardians[i].now = [Some(first), second].into_iter().flatten().collect();
+                    let now = guardians[i].now.clone();
+                    guardians[i].ever.extend(now);
                 }
             }
             6 => {
@@ -193,6 +270,10 @@ fn run(seed: u64) -> (u64, Refusals) {
         }
         w.quote(prices);
 
+        for (fund, guardians) in funds.iter().zip(&guardians) {
+            let expected = guardians.now.iter().map(|who| public(&w.env, &keys[*who]));
+            assert!(w.owner(*fund).keys().iter().eq(expected), "{at}: the wrong keys");
+        }
         if w.now() < unlock {
             assert!(w.tokens.iter().all(|t| t.balance(&home) == 0), "{at}: money left early");
         }
@@ -203,5 +284,5 @@ fn run(seed: u64) -> (u64, Refusals) {
             assert!(owed <= token.balance(&w.vault.address), "{at}: the vault is short");
         }
     }
-    (done, seen)
+    (done, seen, asked)
 }
