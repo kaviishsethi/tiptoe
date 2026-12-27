@@ -1,45 +1,154 @@
 # Tiptoe
 
-**Savings that grow up with your child.** Family adds a little each month to treasury bills, stocks and gold. AI writes the plan, a parent approves it, and only the parent's quantum-safe key, or a second guardian's if they add one, can ever take the money out.
+**Savings that grow up with your child.** Family adds a little each month to US stocks, treasury bills and gold. AI writes the plan, a parent approves it, fixed rules trade inside on-chain limits, and only a guardian's post-quantum key can ever take the money out.
 
-It is for parents and grandparents who want to put something aside for a child and have never invested.
+**Why post-quantum matters here:** [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) (final, October 2026) disallows today's ECDSA, EdDSA and RSA signatures after **2035**. A newborn's fund started in 2026 opens in **2044**. Tiptoe secures every fund and its trading agent with **ML-DSA-65 (FIPS 204)** smart accounts verified natively on-chain by **Stellar Protocol 30 ([CAP-0087](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md))**.
 
-[Live app](https://tiptoe-production-770f3923.up.railway.app) · [How to run](#how-to-run) · [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · Built for Stellar Hacks: Full Orbit, 14 to 29 December 2026
+[Live app](https://tiptoe-production-770f3923.up.railway.app) · [Inspect live fund #5](https://tiptoe-production-770f3923.up.railway.app/fund/5) · [Live status JSON](https://tiptoe-production-770f3923.up.railway.app/api/status) · [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · [How to run](#how-to-run) · Built for **Stellar Hacks: Full Orbit** (14 to 29 December 2026)
 
 | | |
 |---|---|
-| **What it does** | Holds a child's savings in a Soroban contract until a date that can never change. Fixed rules keep the money inside a plan the parent approved. After the date, only a guardian's ML-DSA-65 key can take it out |
-| **Who it's for** | Parents and grandparents who have never invested. No wallet, no extension, no sign-up |
-| **Try it** | [tiptoe-production-770f3923.up.railway.app](https://tiptoe-production-770f3923.up.railway.app), then **Try a demo fund**. Nothing to install |
-| **Run it** | `npm install`, `npm run setup`, `npm run dev`. Node 22 and about a minute. [Steps below](#how-to-run) |
-| **Check it** | `npm run e2e` runs the whole promise on testnet in about 5 minutes and prints a link to every transaction. `npm test` runs 57 Rust and 123 TypeScript tests |
-| **Status** | Works on Stellar testnet with test money. Not audited. [What it doesn't do](#what-it-doesnt-do) is part of this page |
+| **What it does** | Locks a child's savings in an immutable Soroban vault until a chosen birthday. On-chain rules bound every rebalance by approved asset ranges, oracle price fairness (1% max slippage) and a rolling 2% yearly trading loss cap. After unlock, only a guardian's ML-DSA-65 key (1 or 2 guardians) can withdraw |
+| **Who it's for** | Parents and grandparents who have never invested. No wallet, no browser extension, no sign-up, no lumens needed |
+| **Try it in 2 seconds** | Open [live real-time fund #5](https://tiptoe-production-770f3923.up.railway.app/fund/5) (live Kraken SPYx, US Treasury bills, Reflector + Chainlink gold, AI guide), or choose **Try a demo fund** on the [live app](https://tiptoe-production-770f3923.up.railway.app) to create, attack and unlock your own 6-minute fund |
+| **Verify on-chain in 5 seconds** | `npm run verify` (zero keys or `.env` needed) checks all 29 live testnet contract instances against deterministic SHA-256 wasm hashes, verifies ML-DSA-65 keys, replay oracles, live prices, and 22 proof transactions on Stellar RPC |
+| **Run full E2E & tests** | `npm run e2e` executes the entire promise live on Stellar testnet (~5 min) and prints Stellar Expert links. `npm test` runs 57 Rust tests (including a 40,000-step mutation-tested invariant fuzzer) and 125 TypeScript tests |
+| **Status** | Live on Stellar testnet with test money and real prices. Not externally audited. See the [Security and threat model](#security-and-threat-model) |
 
 ![Mia's demo fund between her 15th and 16th birthdays: worth $681.76 on the $500 put in, with a line showing how it got there and a note that the demo is replaying 1989. Below it, the vault, the parent's key and a button to add a second guardian](docs/images/fund.jpg)
 
-**Stellar testnet only.** The tokens are Tiptoe's own and no real money is involved. The prices are real. A fund on real time uses live ones: gold from two oracles, a tokenized S&P 500 fund as it trades, and the US Treasury's bill rate. A demo fund lives a year a minute, on what stocks, bills and gold really did from 1928 to 2025. The app says where each price comes from.
+**Stellar testnet only.** The tokens are Tiptoe's own SEP-41 test assets and no real money is involved. They are named `USDC`, `SPXA`, `USTBL` and `XAUM` after the assets on Stellar's main network that they stand in for ([which ones](#from-test-tokens-to-the-real-thing)), and none of those issuers made them. The prices are real: real-time funds use live gold from two testnet oracles (Reflector SEP-40 and Chainlink XAUM), live SPYx (tokenized S&P 500) from Kraken, and the US Treasury's 13-week bill yield. Demo funds run one year per minute on an immutable on-chain oracle replaying real calendar-year returns from 1928 to 2025. Every screen labels where each price comes from.
 
 ## The promise
 
 > Even if the AI's key is stolen, it cannot take money out, cannot leave the approved plan, and cannot lose more than 2% in any year through trading costs.
 
-Don't take our word for it. The app lets you use the AI's real key to try four ways to rob a demo fund. Each refusal is a failed transaction on the public ledger.
-
-Every claim here has something you can open. These links are from one run of `npm run e2e` on 25 December 2026, and [the proof](docs/PROOF.md) has the rest.
-
-| Claim | Check |
-|---|---|
-| A stolen AI key cannot take money out | [`Unauthorized`](https://stellar.expert/explorer/testnet/tx/d79a1ba89df3ed5df185dd2498b05b6b830c8f46591f83bf2626d473ece8196b), a failed transaction signed with the AI's real key |
-| It cannot leave the approved plan | [`OutsidePlan`](https://stellar.expert/explorer/testnet/tx/5ffaf461e80575d6c7f02e7c66105a616ae0f95c8fe54b6e7d5608f09bb2e21c) |
-| It cannot trade at a bad price | [`BadPrice`](https://stellar.expert/explorer/testnet/tx/2090384fd87f9dd6ffce4ec90b8c8ab87448f3373ba4a0acaae5bab2dc896d11) |
-| It cannot burn more than 2% a year in trading costs | [`LossCap`](https://stellar.expert/explorer/testnet/tx/b8c69afa213df531fa37a7dca63177f5000f36bbe0a44d6b5e2a5b7e4fbb4086), after 22 trades got through |
-| The parent's own key cannot open it early | [`Locked`](https://stellar.expert/explorer/testnet/tx/8d76348aeab7572de628cd1f6dd3e4023f82b18f6943caede54bdd3e7eb1f840) |
-| A second guardian can replace a lost key | [`replaced`](https://stellar.expert/explorer/testnet/tx/d7aee3fad98d3bc90fd6c96d4b53485e9b910aacafe6712598798d4438515bc1), then the lost key gets [`Unauthorized`](https://stellar.expert/explorer/testnet/tx/f21c2ca7d2c2661e35788c9f18d96fdbdf179f2fd2fc1cc722b836d8e42d3ea9) |
-| After the date a guardian's key takes everything | [`withdrawn`](https://stellar.expert/explorer/testnet/tx/46c834bc107ca1cb42205e696b60f834b1de89d6ceb077e47d9a1e3251145aa3) |
-| Nobody can change the rules | The [vault](contracts/vault/src/lib.rs) has no admin and no upgrade. `stellar contract build --locked` gives the code hashes in [`deployments.ts`](packages/sdk/src/deployments.ts), and all 27 deployed contracts match them |
-| No sequence of moves breaks the promise | One [test](contracts/vault/tests/invariants.rs) plays 500 random runs of 80 steps and checks it after each. It fails when the contracts are broken on purpose |
+Don't take our word for it. The app uses the **real ML-DSA-65 trading key** to run four live break-in attempts against any demo fund, submitting doomed transactions directly to Stellar testnet so every contract refusal is recorded on the public ledger.
 
 ![Four break-in attempts on Mia's demo fund, each marked Blocked with the contract's answer: Unauthorized, OutsidePlan, BadPrice and LossCap](docs/images/steal.jpg)
+
+## Live Stellar testnet transactions and contract receipts
+
+Every link below is a real transaction or contract on Stellar testnet (`stellar.expert`) verified programmatically by `npm run verify`. Full walkthroughs are in [docs/PROOF.md](docs/PROOF.md).
+
+### 1. Real-time fund on live prices (Fund #5, live on the hosted app)
+
+[Open live Fund #5 in the app](https://tiptoe-production-770f3923.up.railway.app/fund/5) — opened with an AI-drafted plan, locked until December 2040, controlled by ML-DSA-65 parent account [`CBH4FK37…M3UA`](https://stellar.expert/explorer/testnet/contract/CBH4FK373T7X2V4RYUWUFLUPL354KYN6VOPJOALFJR25FPOOM6PPM3UA) and rebalanced by hosted ML-DSA-65 agent [`CAZHFXWB…NACU`](https://stellar.expert/explorer/testnet/contract/CAZHFXWBMJZO3G23YZ6ADAPKOTTGNCWKGWCZDJOV43IQIIRQAZKINACU):
+
+| Action | On-chain outcome | Stellar Expert receipt |
+|---|---|---|
+| Live oracle post (`prices.post`) | Hosted poster writes live Kraken SPYx price + US Treasury 13-week bill yield every 5 min | [`c0fd44d2…`](https://stellar.expert/explorer/testnet/tx/c0fd44d28ced8c4217c0ef7f68b67f064537521e391c9b76aac59274038bf1fa) · [`dc1d4513…`](https://stellar.expert/explorer/testnet/tx/dc1d4513fc0658ee7d1d2737be172d31378c3ddfe8c19bf91df8a5d21e775401) |
+| Parent opens Fund #5 (`create_fund`) | Vault deterministically deploys ML-DSA-65 `parent` contract account and verifies 3,309-byte signature | [`6784c257…`](https://stellar.expert/explorer/testnet/tx/6784c25726bd4f25f32e313b790bcb65750f4fdcdc2c202dab16fc5528b1824d) |
+| Family deposits $500 (`deposit`) | $500 test dollars transferred into immutable vault | [`37e739e1…`](https://stellar.expert/explorer/testnet/tx/37e739e129fea1d64f21daae16f5fdf649228bb654021b332ade17f7245a49df) |
+| Agent buys stocks (`rebalance`) | Buys test `SPXA` at live Kraken SPYx price ($0.22 execution cost) | [`abfbdd75…`](https://stellar.expert/explorer/testnet/tx/abfbdd75b32d102a49b658bd40ce944ce40de9a11074271e073fa35f98a4b004) |
+| Agent buys treasury bills (`rebalance`) | Buys test `USTBL` priced at live US Treasury 13-week yield ($0.19 cost) | [`37a6452a…`](https://stellar.expert/explorer/testnet/tx/37a6452a0d327ed3c216a89f7072f356019b190dcaf5fe8d10e47636a91aaa66) |
+| Agent buys gold (`rebalance`) | Reads **both Reflector SEP-40 and Chainlink XAUM** live on-chain, verifies <=5% gap, buys test `XAUM` ($0.07 cost) | [`bd30981e…`](https://stellar.expert/explorer/testnet/tx/bd30981ed6a29fcdaaf2a771a444113ca145ca7714ffc286709f1f435cbff08b) |
+
+### 2. Adversarial refusals recorded on the ledger (stolen real AI key & unauthorized withdrawals)
+
+Each transaction below was signed with a real ML-DSA-65 key and submitted although doomed, so the contract's exact refusal is verifiable in its on-chain diagnostic events:
+
+| Attack / Test | Contract refusal | Stellar Expert receipt (FAILED as expected) |
+|---|---|---|
+| Stolen AI key attempts `withdraw` before unlock | `Unauthorized` | [`ef8abc7d…`](https://stellar.expert/explorer/testnet/tx/ef8abc7d6639943c4572433b584a3430c1983173aa4ed01a0f45b5088a192851) |
+| Stolen AI key attempts `withdraw` **after** unlock | `Unauthorized` | [`0e3d7a13…`](https://stellar.expert/explorer/testnet/tx/0e3d7a1360a2e0d78b00835efbb13f8193b1f530a78f7ce2f5d60b2ecc3280d6) |
+| Stolen AI key tries to leave approved plan ranges | `OutsidePlan` (error #13) | [`7539c8d2…`](https://stellar.expert/explorer/testnet/tx/7539c8d27bb80dbf153b673a252af987b1ceabaf249008c304c601425473f9c7) |
+| Stolen AI key trades on 5%-spread unfair market | `BadPrice` (error #12) | [`ef04e446…`](https://stellar.expert/explorer/testnet/tx/ef04e446aa96ede4bc41a094707f79d04c6b9b8b07bde078eed122ba32f5c229) |
+| Stolen AI key runs `burglar.churn()` back-and-forth | `LossCap` (error #14) at 2.00% after 44 trades | [`6f676bf9…`](https://stellar.expert/explorer/testnet/tx/6f676bf9685110160f534049222bb32c02b44f6d6f2912ec5e9f34cef322f112) |
+| Parent's own ML-DSA-65 key asks early | `Locked` (error #5) | [`ad86a816…`](https://stellar.expert/explorer/testnet/tx/ad86a816c906543f3d090bc490cca118da8ad94a5ca49a9f522679a25147f002) |
+| Second guardian's ML-DSA-65 key asks early | `Locked` (error #5) | [`2a28d5f8…`](https://stellar.expert/explorer/testnet/tx/2a28d5f8031677e451fceb747f4678e04c4f66a48164550c6f068b276f6e5e1e) |
+| Stranger's ML-DSA-65 key asks for withdrawal | `Unauthorized` (`UnknownKey`) | [`e6133b30…`](https://stellar.expert/explorer/testnet/tx/e6133b30070a276e31d260a2150c0e820533a427d375486034cad9b8417ad1b6) |
+| Revoked/lost parent key asks after replacement | `Unauthorized` (`UnknownKey`) | [`e1b202da…`](https://stellar.expert/explorer/testnet/tx/e1b202da5821f92adcb07602c1000870fe8934eb7c5c708645b96772101a91bd) |
+
+### 3. Multi-guardian ML-DSA-65 governance, AI plan update, SEP-41 recurring gifts and payout
+
+| Lifecycle event | On-chain outcome | Stellar Expert receipt |
+|---|---|---|
+| AI-drafted plan update approved (`set_plan`) | Guardian signs guide's safer plan with ML-DSA-65 key (demo fund `a7`) | [`beab5c47…`](https://stellar.expert/explorer/testnet/tx/beab5c47055f8521c2053c951d88283afe30c759cdbb4d04fdc0bb16bca01d20) |
+| Parent adds second guardian (`set_keys`) | Contract account updates to two ML-DSA-65 keys | [`a8875269…`](https://stellar.expert/explorer/testnet/tx/a8875269a3544025b62a68e4b9724e3e86047d1fa7fc9d14521235b5aa239f42) |
+| Second guardian replaces lost key (`set_keys`) | Second guardian rotates out lost key alone; old key immediately refused | [`862f6dc3…`](https://stellar.expert/explorer/testnet/tx/862f6dc35535694370a865961a24d15116dc365b232d0f4ecf761e331f5acf36) |
+| Family starts $25/mo gift (`start_monthly`) | Sets SEP-41 token allowance so money stays with giver until due | [`9bc15e98…`](https://stellar.expert/explorer/testnet/tx/9bc15e980ee072af4bf72caf86ec3474ebd99f7d198fa9762c2f5b4a21d70d71) |
+| Keeper collects due monthly gift (`collect`) | Permissionless collection moves $25 without debt on missed months | [`884e21df…`](https://stellar.expert/explorer/testnet/tx/884e21df987c28866ab3719ba304af09a8afebc312c89aa4b1c5a4917e6e68a5) |
+| Post-unlock full payout (`withdraw`) | Second guardian alone withdraws all 4 tokens ($1,171.71 on $1,025 put in) in one tx | [`770c4b5e…`](https://stellar.expert/explorer/testnet/tx/770c4b5e66a835c8cde70568179a05cc3bc8c77ba40c3c69f52312a37f045dbc) |
+
+### 4. Deployed contracts & external oracles on Stellar testnet
+
+All 26 deployed protocol contracts plus 3 ML-DSA-65 smart-account instances (hosted AI, `e2e` AI, and live Fund #5 parent — 29 live contracts verified by `npm run verify`) have **no admin and no upgrade path**. Running `stellar contract build --locked` (Stellar CLI 30.0.1) reproduces all 7 SHA-256 wasm hashes recorded in [`packages/sdk/src/deployments.ts`](packages/sdk/src/deployments.ts).
+
+| Contract / Account | Role | Stellar Testnet Address |
+|---|---|---|
+| **Vault (real-time)** | Immutable rulebook & custody for live funds | [`CCDYNVSP…UL6J`](https://stellar.expert/explorer/testnet/contract/CCDYNVSPG5BV2TDICSRQBQQZNR55YKYZ6DLAD5STORED4G5CSWVPUL6J) |
+| **Prices (live)** | Dual-oracle gold guard + posted SPYx & Treasury bills | [`CCJ4JCK7…RTHG`](https://stellar.expert/explorer/testnet/contract/CCJ4JCK7FBL7ENEHCF3U2NLQO4XNUUPSXLZAUPJVL6VT6DLOUE43RTHG) |
+| **Demo vault a / b** | Identical vault wasm, 1 min = 1 yr, phased 49 min apart | [`CALFVJSN…XP2L`](https://stellar.expert/explorer/testnet/contract/CALFVJSN4OPZGJ6CGMQ4EDRCHR3B7CJDC7ZW6YXKPVMRMGSI7IBLXP2L) · [`CCP7UKXD…YPOM`](https://stellar.expert/explorer/testnet/contract/CCP7UKXDFTJBG22UGN3JB2OWCBONQWLRQHGHR5AP33HXOXTDXOZMYPOM) |
+| **Replay oracle a / b** | Immutable 1928–2025 Damodaran returns on-chain | [`CAMQ46GN…MEPR`](https://stellar.expert/explorer/testnet/contract/CAMQ46GNY4ZMSAE5MGRCCTPT4RHCO2Q27ELVOE7CXIE72WAESN4OMEPR) · [`CBLI7GC3…BJLS`](https://stellar.expert/explorer/testnet/contract/CBLI7GC3RFMEHERFM5XX2U2RX2KIOWHM2SM6MHTPHMYDCJ7PWEZ7BJLS) |
+| **AI agent account (hosted)** | ML-DSA-65 `parent` contract signing live Railway trades | [`CAZHFXWB…NACU`](https://stellar.expert/explorer/testnet/contract/CAZHFXWBMJZO3G23YZ6ADAPKOTTGNCWKGWCZDJOV43IQIIRQAZKINACU) |
+| **AI agent account (`e2e`)** | ML-DSA-65 `parent` contract from the `e2e` proof run | [`CCU3AQRW…I2WV`](https://stellar.expert/explorer/testnet/contract/CCU3AQRW3OXIWSMPSK32E2KI3CXD7FPFG466VE7HZ6ZLADNZSATPI2WV) |
+| **Burglar** | Multi-trade-per-tx churn attacker used on `/steal` | [`CBLVR76G…TCZ6`](https://stellar.expert/explorer/testnet/contract/CBLVR76G4QTXCCYCPCV7NMFFRDCLHD7I7LFZRWHHU3ZP4JH3FHCUTCZ6) |
+| **Test dollar (`USDC`)** | Shared SEP-41 test dollar across all three worlds | [`CA4X7YVD…SWJM`](https://stellar.expert/explorer/testnet/contract/CA4X7YVDSUS2QNNLXS6QXBNKLPOQ4HE2HXXWXQDYTZ27EYKWSJDQSWJM) |
+| **Reflector SEP-40 (external)** | Live testnet `XAU` gold oracle (5-min rounds) | [`CCSSOHTB…NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) |
+| **Chainlink proxy (external)** | Live testnet `XAUM Reference Rate` gold feed | [`CBUF6IAD…K6O4`](https://stellar.expert/explorer/testnet/contract/CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4) |
+
+## Architecture and 2026 Stellar Protocol 30 stack
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser (Zero-Wallet UX)"]
+    Key["ML-DSA-65 Keygen + BIP-39 24 Words"]
+    UI["React + WebGL2 Sand App"]
+    Key --> UI
+  end
+
+  subgraph Server["Hono Server (server/)"]
+    AI["GPT-6 Luna Planner & Guide (Propose Only)"]
+    Rules["Deterministic Rebalancer (ML-DSA-65 Agent Key)"]
+    Relay["Allowlisted Fee Relay + Keeper + Price Poster"]
+  end
+
+  subgraph Stellar["Stellar Testnet (Protocol 30 / Soroban)"]
+    Parent["parent Contract (CustomAccountInterface + ml_dsa_65_verify)"]
+    Vault["Immutable vault Contract (Plan, 1% Price Check, 2% Loss Cap, Unlock)"]
+    Prices["prices / replay Oracles (Reflector SEP-40 + Chainlink XAUM + SPYx/Bills)"]
+    Market["market + SEP-41 tokens + burglar"]
+  end
+
+  UI -- "Signed Auth Entries (No Child Name/DOB)" --> Relay
+  UI -- "Hopes / Questions" --> AI
+  Relay --> Vault
+  Relay --> Parent
+  Rules -- "ML-DSA-65 Signed rebalance()" --> Vault
+  Vault -- "require_auth()" --> Parent
+  Vault -- "quote()" --> Prices
+  Vault -- "Scoped swap()" --> Market
+```
+
+| 2026 Stellar / Soroban Primitive | Source File | Role in Tiptoe |
+|---|---|---|
+| **Protocol 30 Post-Quantum Host Fn (`CAP-0087`)** | [`contracts/parent/src/lib.rs:84-90`](contracts/parent/src/lib.rs#L84-L90) | Calls `env.crypto().ml_dsa_65_verify` (1,952-byte pubkey, 3,309-byte signature, domain context `b"tiptoe-v1"`) for both guardian and AI agent accounts |
+| **Smart Account (`CustomAccountInterface`)** | [`contracts/parent/src/lib.rs:53-94`](contracts/parent/src/lib.rs#L53-L94) | Holds 1 or 2 ML-DSA-65 keys (`set_keys` requires account's own auth; impossible to set 0 or 3 keys), enabling solo action and lost-key recovery |
+| **Deterministic Factory Deployment** | [`contracts/vault/src/lib.rs:95-103`](contracts/vault/src/lib.rs#L95-L103) | `create_fund` deploys each fund's `parent` account from a pinned `parent_wasm` hash via `env.deployer().with_current_contract(salt)` so every owner is quantum-safe |
+| **Scoped Sub-Contract Authorization** | [`contracts/vault/src/lib.rs:321-334`](contracts/vault/src/lib.rs#L321-L334) | `env.authorize_as_current_contract` grants a market permission to transfer only the exact sell amount for one swap, verified against actual balance delta |
+| **Dual-Oracle Guard (Reflector SEP-40 + Chainlink)** | [`contracts/prices/src/lib.rs:193-231`](contracts/prices/src/lib.rs#L193-L231) | Reads `Reflector.lastprice(XAU)` (15 min max age) and `Chainlink.latest_round(XAUM)` (25 h max age), refuses if >5% apart (`PriceError` 101–103), quotes midpoint |
+| **SEP-41 Token Allowance Recurring Gifts** | [`contracts/vault/src/lib.rs:145-210`](contracts/vault/src/lib.rs#L145-L210) | `start_monthly` approves a bounded allowance; permissionless `collect` pulls due gifts and skips short months with zero debt or catch-up |
+| **On-Chain Historical Replay Oracle** | [`contracts/replay/src/lib.rs`](contracts/replay/src/lib.rs) | Stores 98 calendar years (1928–2025) of Damodaran returns once at deployment; two phased vaults 49 min apart prevent wrap-around mid-demo |
+| **Fee Relaying & Storage TTL Management** | [`server/src/relay.ts`](server/src/relay.ts) · [`contracts/vault/src/lib.rs:369-378`](contracts/vault/src/lib.rs#L369-L378) | Allowlisted relayer pays fees for guardian calls (parents need zero XLM); contracts extend persistent and instance TTLs to max network term |
+| **Stateful Invariant Fuzzing + Mutation Testing** | [`contracts/vault/tests/invariants.rs`](contracts/vault/tests/invariants.rs) | 500 random sequences × 80 steps (40,000 steps, 3,398 trades, 6,857 auth checks), verified to fail against 7 injected account/vault mutations |
+
+## Security and threat model
+
+Every claim is backed by contract enforcement and tests, alongside its explicit residual boundary:
+
+| Threat | Enforced by | Proof / Verification | Explicit residual boundary |
+|---|---|---|---|
+| **Stolen AI key withdraws funds** | `vault::withdraw` requires `state.parent.require_auth()` ([`vault/src/lib.rs:279`](contracts/vault/src/lib.rs#L279)) | Live refused tx [`ef8abc7d…`](https://stellar.expert/explorer/testnet/tx/ef8abc7d6639943c4572433b584a3430c1983173aa4ed01a0f45b5088a192851) & [`0e3d7a13…`](https://stellar.expert/explorer/testnet/tx/0e3d7a1360a2e0d78b00835efbb13f8193b1f530a78f7ce2f5d60b2ecc3280d6) | None on vault custody |
+| **Stolen AI key bets outside plan** | `plan::check_mix` exact cross-multiplied range check ([`vault/src/plan.rs:84-108`](contracts/vault/src/plan.rs#L84-L108)) | Live refused tx [`7539c8d2…`](https://stellar.expert/explorer/testnet/tx/7539c8d27bb80dbf153b673a252af987b1ceabaf249008c304c601425473f9c7) + fuzzer | Cannot stop bad market timing inside approved ranges |
+| **Stolen AI key drains via bad spreads or churn** | 1% max per-trade slippage (`FAIR = 990_000`) + rolling 1-year share-based loss cap (`MAX_LOSS_CAP = 5%`, default `2%`) ([`vault/src/fund.rs:95-138`](contracts/vault/src/fund.rs#L95-L138)) | Live refused tx [`ef04e446…`](https://stellar.expert/explorer/testnet/tx/ef04e446aa96ede4bc41a094707f79d04c6b9b8b07bde078eed122ba32f5c229) & [`6f676bf9…`](https://stellar.expert/explorer/testnet/tx/6f676bf9685110160f534049222bb32c02b44f6d6f2912ec5e9f34cef322f112) + fuzzer | Up to the approved cap (2%/yr) can be burned before trading stops or parent pauses agent |
+| **Early withdrawal (even by parent)** | Immutable `unlock` timestamp checked in `withdraw` ([`vault/src/lib.rs:280-282`](contracts/vault/src/lib.rs#L280-L282)) | Live refused tx [`ad86a816…`](https://stellar.expert/explorer/testnet/tx/ad86a816c906543f3d090bc490cca118da8ad94a5ca49a9f522679a25147f002) & [`2a28d5f8…`](https://stellar.expert/explorer/testnet/tx/2a28d5f8031677e451fceb747f4678e04c4f66a48164550c6f068b276f6e5e1e) | Unlock date cannot be changed even in an emergency |
+| **Future quantum signature forgery** | Protocol 30 `ml_dsa_65_verify` on `parent` & agent accounts ([`parent/src/lib.rs:84-90`](contracts/parent/src/lib.rs#L84-L90)) | 1,952-byte keys & 3,309-byte sigs live on testnet | Family giver accounts, fee relayers and Stellar consensus itself still use standard signatures |
+| **Lost parent key** | Optional 2nd ML-DSA-65 guardian can rotate keys via `set_keys` ([`parent/src/lib.rs:56-65`](contracts/parent/src/lib.rs#L56-L65)) | Live rotation [`862f6dc3…`](https://stellar.expert/explorer/testnet/tx/862f6dc35535694370a865961a24d15116dc365b232d0f4ecf761e331f5acf36) & revoked refusal [`e1b202da…`](https://stellar.expert/explorer/testnet/tx/e1b202da5821f92adcb07602c1000870fe8934eb7c5c708645b96772101a91bd) | Either guardian can act alone; losing all keys and 24-word backups locks the fund permanently |
+| **Stale or manipulated oracle** | Dual gold feed (Reflector + Chainlink <=5% gap) + 15-min age cap; `withdraw` needs zero oracles | Unit tests + missing-feed `PriceError::NoPrice` (101) + oracle-free payout [`7e399353…`](https://stellar.expert/explorer/testnet/tx/7e399353df1ac7be5ca69d17c3f0dfa65c6f5330684bfefbea35660c2f0ae30d) | Gold guard misses <5% error or dual-feed collusion; SPYx & Treasury bills are posted by our server key until mainnet oracles (e.g. RedStone) carry them |
+| **AI hallucination or prompt injection** | AI has zero signing/withdrawal tools; `<family>` sandboxing; code validates every plan (`checkAnswer`) and rejects any AI-invented dollar figure (`fault`) ([`server/src/guide/ai.ts:251-258`](server/src/guide/ai.ts#L251-L258)) | Server unit tests (`planner.test.ts`, `guide.test.ts`) | Guide prose can still be mistaken and is not financial advice |
+| **Admin rug-pull / rule changes** | Zero admin key, zero upgrade hook in all 7 contracts | Deterministic SHA-256 wasm match across all 29 instances (`npm run verify`) | Unaudited contracts cannot be patched after deployment |
+| **Child PII leakage** | Child name & birth date never leave browser or URL `#fragment`; stripped before AI calls (`withoutName`) | Verified in `web/src/lib/names.ts` and `server/test/app.test.ts` | Anyone holding a shared invite link can see the `#fragment` |
 
 ## How to run
 
@@ -47,107 +156,86 @@ You need Node 22 or newer. No wallet, no extension, no sign-up.
 
 ```sh
 npm install
-npm run setup   # makes and funds new testnet accounts, writes .env
+npm run verify  # ~5s, no keys or .env needed: verifies all 29 testnet contracts, oracles & 22 proof txs
+npm run setup   # makes and funds new testnet accounts + ML-DSA-65 agent key, writes .env
 npm run dev     # starts everything, then open http://localhost:5173
 ```
 
-The same steps work on the [live app](https://tiptoe-production-770f3923.up.railway.app) with nothing installed.
+The same walkthrough works on the [live app](https://tiptoe-production-770f3923.up.railway.app) with nothing installed (or inspect [live Fund #5](https://tiptoe-production-770f3923.up.railway.app/fund/5) immediately with zero wait):
 
 | Do this | See this |
 |---|---|
-| 1. Choose **Try a demo fund**, then **Make Mia's fund** | A fund opens on testnet, approved by a quantum-safe key made in your browser. She turns 18 in six minutes |
-| 2. Wait a few seconds | The first $500 moves from cash into the plan's mix, with a link to each trade under **Activity**. Then the value follows the real years being replayed, up or down |
-| 3. Choose **Ask the guide** and ask "Could we make it a bit safer?" | It looks at the fund and drafts a new plan. Nothing changes unless you choose **See the new plan** and then **Approve change**, which signs with the parent's key. This step needs an OpenAI key |
-| 4. Choose **Add a second guardian** | Another adult gets 24 words of their own. The parent's key signs to add them, and from then on either key works alone |
-| 5. Choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap` |
-| 6. Go back. Under **Can you open it early?**, ask with your key, then with someone else's | `Locked` for yours and `Unauthorized` for the other, each a failed transaction you can open |
-| 7. When Mia turns 18, choose **Open the fund** | The parent's key takes everything out |
-| 8. For a fund on real time, go home and choose **Start a fund** | AI writes a plan from what you tell it, your key approves it, and it trades at live prices. It stays locked for years, as it should |
+| 1. Choose **Try a demo fund**, then **Make Mia's fund** | A fund opens on testnet, approved by an ML-DSA-65 key made in your browser. She turns 18 in six minutes |
+| 2. Wait a few seconds | The first $500 moves from cash into the plan's mix, with a Stellar Expert link to each trade under **Activity**. Then the value follows the real historical years being replayed |
+| 3. Choose **Ask the guide** and ask "Could we make it a bit safer?" | GPT-6 Luna inspects the fund via read-only tools and drafts a new plan. Nothing changes unless you choose **See the new plan** and **Approve change** with your ML-DSA-65 key |
+| 4. Choose **Add a second guardian** | Another adult gets 24 words of their own. Your key signs `set_keys` to add them, and from then on either key works alone |
+| 5. Choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap`, each linked to a real failed testnet transaction |
+| 6. Go back. Under **Can you open it early?**, ask with your key, then someone else's | `Locked` for yours and `Unauthorized` for the other, each a failed transaction on the ledger |
+| 7. When Mia turns 18, choose **Open the fund** | Your ML-DSA-65 key withdraws all 4 tokens in one transaction |
+| 8. Go home and choose **Start a fund** (or open [Fund #5](https://tiptoe-production-770f3923.up.railway.app/fund/5)) | A real-time fund trading at live Reflector+Chainlink gold, Kraken SPYx and US Treasury bill prices, locked until the chosen birthday |
 
-To run the whole promise without the screens, attacks and second guardian included:
+To run the full test and end-to-end verification suites:
 
 ```sh
-npm run e2e     # on testnet, about 5 minutes, checks every step and prints its own links
-npm test        # contract and TypeScript tests, needs Rust
+npm run verify  # 5s on-chain check of contracts, wasm hashes, oracles & proof txs (no .env needed)
+npm run e2e     # full lifecycle on testnet (~5 min): plan, deposit, trade, 4 attacks, 2nd guardian, monthly gift, unlock & withdraw
+npm test        # 57 Rust tests (incl. 40,000-step invariant fuzzer) + 125 TypeScript tests
 ```
 
-**With and without AI.** Put an `OPENAI_API_KEY` in `.env` and restart to have AI write the plans and answer as the guide. Without one you get a starter plan made from fixed rules, and the guide answers five set questions from the fund's own figures. The app says neither is AI. Everything else works the same.
+**With and without AI.** Set `OPENAI_API_KEY` in `.env` and restart to have GPT-6 Luna draft plans and power the guide. Without one you get a deterministic starter plan and five fixed guide answers computed from on-chain state, plainly labelled as non-AI. Everything else works identically.
 
-**Hosting it.** `npm run build` and then `npm start` serve the whole app from one process, at http://localhost:8787. The `Dockerfile` does the same for a host. Whoever can reach it spends from its test accounts and your OpenAI key, held back only by rate limits.
+**Hosting it.** `npm run build` and `npm start` serve both the API and built web app from one process at `http://localhost:8787` (as used by `Dockerfile`). `GET /api/status` returns live contract IDs, wasm hashes, fund counts, and live oracle quotes.
 
 | In `.env` | |
 |---|---|
-| `AGENT_FEES_SECRET`, `RELAY_SECRET`, `KEEPER_SECRET`, `AGENT_SEED` | Written by `npm run setup`. The first three pay network fees. The last is the AI's key |
+| `AGENT_FEES_SECRET`, `RELAY_SECRET`, `KEEPER_SECRET`, `AGENT_SEED` | Written by `npm run setup`. The first three pay network fees. The last is the AI's ML-DSA-65 key |
 | `OPENAI_API_KEY` | Optional |
-| `PRICE_POSTER_SECRET` | Optional. Only the server that keeps a deployment's stock and bill prices going has it. Yours reads what ours posts |
-| `HOST`, `PORT`, `DATA_FOLDER` | Optional, for `npm start`. `HOST=0.0.0.0` lets other machines in. Leave `PORT` empty for `npm run dev`. `DATA_FOLDER` is where past fund values are kept |
-
-## What is new here
-
-- **A stolen key you can try yourself.** The server signs [each attack](server/src/attack.ts) with the key that makes the real trades, and sends it even though it is bound to fail, so the refusal is on the ledger.
-- **Quantum-safe control, shared by two people.** A fund's owner is a [contract account](contracts/parent/src/lib.rs) that checks ML-DSA-65 signatures with the network's own function, added in protocol 30 ([CAP-0087](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md)). It lists one or two keys. Either can act alone, replace a lost one or remove the other. The AI's key is the same kind. This money may sit for 18 years, longer than today's usual signatures can be counted on.
-- **A gold price that needs two sources.** [Reflector and Chainlink](contracts/prices/src/lib.rs) must both be current and within 5% of each other, and the vault gets the midpoint. Otherwise trading stops, while gifts and withdrawals carry on.
-- **Real stock and bill prices where no oracle has them.** No testnet oracle carries either, so [our server](server/src/poster.ts) posts two every five minutes: SPYx, a tokenized S&P 500 fund, as it trades on Kraken, and the US Treasury's own rate for 13-week bills. The vault stops trading when a post is over 15 minutes old.
-- **An oracle that replays history.** Demo funds are priced by a [contract](contracts/replay/src/lib.rs) holding 98 years of real yearly returns, 1928 to 2025. A six-minute demo is six real years and not an invented curve.
-- **A guide that can only propose.** [It](server/src/guide/ai.ts) reads the fund's real state, drafts plan changes and can have the fixed trading rules check the mix now. It has no tool that signs a plan or takes money out.
+| `PRICE_POSTER_SECRET` | Optional. Only the hosted server keeping real-time stock and bill prices fresh needs it; local runs read what ours posts |
+| `HOST`, `PORT`, `DATA_FOLDER` | Optional, for `npm start`. `HOST=0.0.0.0` exposes the server. Leave `PORT` empty for `npm run dev`. `DATA_FOLDER` stores past fund value CSVs |
 
 ## Who it's for
 
-A family says what they hope for in a sentence, reads a plan, picks a birthday and sends the grandparents a link. There is no wallet to install and no ticker to choose.
+A family says what they hope for in a sentence, reads a plan with its worst historical year since 1928, picks a birthday, and sends grandparents a link. No wallet to install, no ticker to pick.
 
-The nearest thing in the US is a Trump Account. Others can add to it, and the money generally can't come out before the year the child turns 18 ([IRS](https://www.irs.gov/newsroom/treasury-irs-issue-guidance-on-trump-accounts-established-under-the-working-families-tax-cuts-notice-announces-upcoming-regulations)). It is for children with a US Social Security number, and until then it holds only funds that track indexes of mainly US companies ([IRS](https://www.irs.gov/newsroom/treasury-irs-issue-proposed-regulations-on-eligible-investments-for-trump-accounts-under-the-working-families-tax-cuts)). Tiptoe is that shape for any family, with treasury bills and gold beside stocks.
-
-Why a contract and not a company? A company can change its terms, and you trust its staff and its systems to keep to them. Here the date and the limits are checked by the network, nobody can change the rules, including us, and anyone can look. The price is that nobody can help if every key is lost.
+The nearest thing in the US is a Trump Account: others can add to it and money generally stays locked until the year the child turns 18 ([IRS guidance](https://www.irs.gov/newsroom/treasury-irs-issue-guidance-on-trump-accounts-established-under-the-working-families-tax-cuts-notice-announces-upcoming-regulations)), restricted to US Social Security number holders and US equity index funds ([IRS proposed regulations](https://www.irs.gov/newsroom/treasury-irs-issue-proposed-regulations-on-eligible-investments-for-trump-accounts-under-the-working-families-tax-cuts)). Tiptoe brings that structure globally on Stellar, adding treasury bills and gold alongside stocks.
 
 ## From test tokens to the real thing
 
-The three things a fund holds already exist as tokens on Stellar, though not for everyone:
+Each test token has the symbol of the asset on Stellar's main network that it stands in for, so a fund here holds what a real one would:
 
-- **Treasury bills.** Franklin Templeton's BENJI, a US-registered government money fund, has kept its record of who owns what on Stellar since 2021 ([Stellar's case study](https://stellar.org/case-studies/franklin-templeton)).
-- **Stocks.** In October 2026 Janus Henderson and Centrifuge launched JQQQ, a fund that tracks the Nasdaq-100, only on Stellar. It takes eligible investors and no US persons ([announcement](https://stellar.org/press/janus-henderson-and-centrifuge-launch-blockchain-native-fund-tracking-the-nasdaq-100-index-r-jqqq)). DTCC, whose depository looks after securities worth $114 trillion, expects tokens of them on Stellar in the first half of 2027 ([announcement](https://www.dtcc.com/press-releases/2026/tokenization-service-to-connect-with-stellar-public-blockchain-as-dtc-advances-multi-chain-strategy)).
-- **Gold.** Matrixdock's XAUm, backed one for one by physical gold, came to Stellar in June 2026 ([announcement](https://www.aap.com.au/aapreleases/cision20260624ae89919/)).
+| Test token | Stands in for | On Stellar's main network |
+|---|---|---|
+| `SPXA` | Janus Henderson Anemoy S&P 500 Fund, the first tokenized index fund licensed by S&P Dow Jones Indices ([launch](https://centrifuge.io/blog/centrifuge-launches-spxa)) | Centrifuge says it brought all its funds to Stellar in early 2026 ([Q1 2026 recap](https://centrifuge.io/blog/centrifuge-q1-2026-recap)). We found no published Stellar address for it |
+| `USTBL` | Spiko US T-Bills Money Market Fund. Its price climbs as interest builds up, which is how the test token behaves | [`CARUUX2F…F4TO`](https://stellar.expert/explorer/public/contract/CARUUX2FZNPH6DGJOEUFSIUQWYHNL5AVDV7PMVSHWL7OBYIBFC76F4TO), from [Spiko's address list](https://docs.spiko.io/documentation/tokenization/addresses) |
+| `XAUM` | Matrixdock Gold (XAUm), one token for a troy ounce of vaulted gold, on Stellar since June 2026 ([announcement](https://www.matrixdock.com/blog/announcements/stellar-development-foundation-allocates-to-xaum-as-matrixdocks-tokenized)) | [`CC2RBGYN…VAGO`](https://stellar.expert/explorer/public/contract/CC2RBGYNCFBCVENIDL5BFBWPH4OUZM2UA3OD2K2N54GLMWCC4KWPVAGO), from [Matrixdock's address list](https://docs.matrixdock.com/english/gold-token-xaum/smart-contract/contract-address.md) |
+| `USDC` | Circle's dollar | Issuer [`GA5ZSEJY…KZVN`](https://stellar.expert/explorer/public/asset/USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN) |
 
-RedStone lists prices for BENJI and XAUm on Stellar mainnet ([oracle providers](https://developers.stellar.org/docs/data/oracles/oracle-providers)), which would take the place of the two prices our server posts today. The vault reaches its exchange and its prices through [two small interfaces](contracts/interfaces/src/lib.rs), so real ones can go behind them.
+On 26 December 2026 we read `symbol` and `name` from the USTBL and XAUM contracts on the main network. They answered `USTBL`, "Spiko US T-Bills Money Market Fund", and `XAUM`, "Matrixdock Gold".
 
-**Real dollars.** Today givers use a throwaway test account the browser makes, filled with test dollars. A real fund would need a way in from a bank or cash. MoneyGram Ramps already lets people pay in and take out USDC on Stellar through other companies' apps ([Stellar docs](https://developers.stellar.org/docs/tools/ramps/moneygram)), but Tiptoe has no connection to it.
+**Only the names are borrowed.** The test tokens are Tiptoe's own contracts, each with a name on chain that starts "Tiptoe Test". No issuer above made or backs them, and they are worth nothing. A test SPXA is priced at what a share of SPYx costs on Kraken, since testnet has no feed for the fund's own price, so it does not cost what a share of the real fund does. The real SPXA and USTBL can only be held by investors their issuers have approved, so a real Tiptoe would need each issuer to approve its vault.
 
-**What the promise would not cover.** A regulated token's issuer can usually freeze it or take it back. Franklin Templeton can do both with BENJI if a court orders it, and only wallets it has approved can hold it (same case study). Our contract could not stop that. A real Tiptoe also needs a licensed partner, identity checks and an audit. None of that has been done.
+Stellar also carries Franklin Templeton's BENJI, a government money fund, since 2021 ([Stellar case study](https://stellar.org/case-studies/franklin-templeton)), and Janus Henderson's Nasdaq-100 fund JQQQ since October 2026 ([announcement](https://stellar.org/press/janus-henderson-and-centrifuge-launch-blockchain-native-fund-tracking-the-nasdaq-100-index-r-jqqq)). DTCC expects tokenized securities on Stellar in the first half of 2027 ([announcement](https://www.dtcc.com/press-releases/2026/tokenization-service-to-connect-with-stellar-public-blockchain-as-dtc-advances-multi-chain-strategy)).
 
-## How Stellar is used
-
-- **The rulebook is a contract.** The [vault](contracts/vault/src/lib.rs) has no admin, no upgrade and no key of its own. It checks every trade against the plan, a price and a yearly loss limit.
-- **Monthly gifts are token allowances.** The money stays with the giver until each month's gift is due.
-- **Parents need no lumens.** The server pays the network fees for what their key signs.
-
-The vault is [`CBOQY5DE…3QSC`](https://stellar.expert/explorer/testnet/contract/CBOQY5DEAMIX6SNDKLUGQD5PMM3SK4F2ROYVVFHTPI6GQUISFVOZ3QSC) on testnet. Demo funds use two more copies of the same code. They and the rest are listed in [the proof](docs/PROOF.md).
+RedStone lists mainnet Stellar prices for BENJI and XAUm ([Stellar oracle providers](https://developers.stellar.org/docs/data/oracles/oracle-providers)), which can replace our testnet price poster cleanly behind the two small traits in [`contracts/interfaces/src/lib.rs`](contracts/interfaces/src/lib.rs). Real-dollar funding would connect via [MoneyGram Ramps](https://developers.stellar.org/docs/tools/ramps/moneygram) (not integrated here) alongside a licensed partner, KYC and an external audit. Note that regulated RWA issuers retain legal freeze/clawback powers that no vault contract can override.
 
 ## How AI is used
 
-OpenAI's GPT-6 Luna does two jobs. As the [planner](server/src/planner) it reads what a family hopes for and how they feel about losses, picks the mix for each stage of childhood and explains it. As the guide it answers questions. Code works out every figure it quotes about money, sends back an answer containing a dollar amount nobody gave it, and rejects any plan that breaks the rules.
+OpenAI's GPT-6 Luna (`gpt-6-luna`, `store: false`) plays two strictly bounded roles:
 
-AI does not pick trades. [Fixed rules](server/src/agent.ts) aim for the middle of each approved range, and sign with what the app calls the AI's key. The app takes the child's name out of what is sent and asks people to leave other names out. OpenAI is told not to store it.
+- **Planner ([`server/src/planner/ai.ts`](server/src/planner/ai.ts)):** Reads the family's hopes and loss tolerance, picks age-based allocation ranges, and writes a plain-English explanation. Deterministic code computes monthly target amounts from 1928–2025 history and rejects any plan that violates contract or risk bounds (`checkAnswer`).
+- **Guide ([`server/src/guide/ai.ts`](server/src/guide/ai.ts)):** Answers questions using five read/draft tools (`look_at_fund`, `estimate_future`, `recent_activity`, `check_mix_now`, `draft_new_plan`). It has no signing or withdrawal tool, and `fault()` automatically rejects and retries any reply containing a dollar figure not returned by a tool or stated by the user.
 
-## What it doesn't do
-
-- It can't protect against falling markets, or against badly timed trades inside the plan.
-- The gold guard can't catch a price that is wrong by less than 5%, or two sources that are wrong together.
-- The stock and bill prices in a real-time fund are posted by our server with one key. Whoever holds that key decides them, and if the server stops, those funds stop trading until it is back. Gifts, withdrawals and demo funds carry on.
-- The guide can be mistaken in its words, and it is not a financial adviser.
-- A demo fund shows one stretch of the past, smoothed inside each year. It is not a forecast. New ones start between 1946 and 1995, so none lives through 1929 and only a long one can reach 2008. The **Future** estimate and the worst year shown with a plan do count those.
-- Family transactions and network fees still use Stellar's usual signatures. So do the test tokens and the network itself. The quantum-safe part is control of the fund: its plan, its trades and its withdrawals. Once paid out, the money is in whatever account the parent chose.
-- A second guardian can replace a lost key, but can also take everything after the date without asking, so it has to be someone trusted. If every key is lost along with its 24 words, nobody can open the fund.
-- The chain keeps what was put in but not past values, so the server records those while it runs. The line has gaps for any time it was off.
-- Stellar allowances last about 180 days, so monthly givers must renew.
-- The contracts have not been audited.
+AI never chooses individual trades. Fixed rules ([`server/src/agent.ts`](server/src/agent.ts)) rebalance toward the midpoint of each parent-approved range and sign with the ML-DSA-65 agent key.
 
 ## What's where
 
-| | |
+| Path | Contents |
 |---|---|
-| `contracts/` | Rust contracts: vault, parent account, and the test market, tokens, prices, replayed prices and burglar |
-| `packages/sdk/` | What the app and server use to talk to the contracts |
-| `server/` | Planner, guide, monthly collections, trades, price posts, past values, network fees for parents |
-| `web/` | The app |
-| `brand/` | Brand guide and logo files |
+| `contracts/` | 7 Soroban Rust contracts (`vault`, `parent`, `prices`, `replay`, `market`, `token`, `burglar`) + `interfaces`, unit tests, and 40,000-step invariant fuzzer |
+| `packages/sdk/` | Shared TypeScript SDK (`createClient`), ML-DSA-65 signing, historical 1928–2025 growth engine, deterministic deployment manifest (`deployments.ts`) |
+| `server/` | Hono API, GPT-6 Luna planner & guide, deterministic agent, allowlisted fee relay, keeper, live price poster, attack harness, `e2e` & `verify` scripts |
+| `web/` | Zero-wallet React app, BIP-39 24-word ML-DSA-65 recovery, custom WebGL2 sand/footprints shader |
+| `docs/` | [`SPEC.md`](docs/SPEC.md) (rules & design) and [`PROOF.md`](docs/PROOF.md) (full on-chain transaction log & mutation-test receipts) |
+| `brand/` | Brand guide, fonts and logo assets |
 
 MIT licensed. Fonts are under the SIL Open Font License, see `brand/fonts/`.

@@ -25,16 +25,18 @@ export function FundKey({ view }: { view: FundView }) {
     return place || !isDemo(fund) ? `${browser} and in ${yours ? 'your' : 'their'} 24 words` : browser;
   };
   const oldAi = hasOldKey(fund);
+  const unlockYear = new Date(fund.unlock * 1000).getUTCFullYear();
   return (
     <section className="fund-key">
       <div>
         <h2>{oldAi ? 'Locked with a quantum-safe key' : 'A vault with quantum-safe keys'}</h2>
         <p>
-          This money waits {years === 1 ? 'a year' : `${years} years`}. By then, quantum computers may be able to forge
-          the signatures most accounts use today.{' '}
+          {!isDemo(fund) && unlockYear > 2035
+            ? `This fund opens in ${unlockYear}. NIST will disallow today’s usual signatures after 2035. `
+            : `This money waits ${years === 1 ? 'a year' : `${years} years`}. NIST will disallow today’s usual signatures after 2035. `}
           {oldAi
-            ? 'The key that takes this money out is a kind built to hold up against them.'
-            : 'Every key that can move what’s in this vault is a kind built to hold up against them.'}
+            ? 'The key that takes this money out is built to hold up past then.'
+            : 'Every key that can move what’s in this vault is built to hold up past then.'}
         </p>
       </div>
       <dl>
@@ -80,7 +82,10 @@ export function FundKey({ view }: { view: FundView }) {
           )}
         </dd>
         <dt>Kind of key</dt>
-        <dd>ML-DSA-65, a US government standard for signatures meant to outlast quantum computers.</dd>
+        <dd>
+          ML-DSA-65, a NIST post-quantum standard checked directly by Stellar Protocol 30. Each public key is 1,952
+          bytes and each signature is 3,309 bytes.
+        </dd>
       </dl>
     </section>
   );

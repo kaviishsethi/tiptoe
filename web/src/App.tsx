@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from 'react';
-import { Link, Route, Switch } from 'wouter';
+import { Link, Route, Switch, useLocation } from 'wouter';
 import { Home } from './home/Home.tsx';
 import { later } from './lib/later.tsx';
 import { ErrorBoundary } from './ui/ErrorBoundary.tsx';
@@ -21,6 +21,10 @@ const SCREENS = [StartFlow, DemoPage, FundsPage, FundPage, JoinPage, StealPage];
 const GET_AHEAD = 1_500;
 
 export function App() {
+  const [pathname] = useLocation();
+  useEffect(() => {
+    if (!location.hash) window.scrollTo(0, 0);
+  }, [pathname]);
   useEffect(() => {
     const timer = setTimeout(() => {
       // One that fails is fetched again, and reported, when it is opened.

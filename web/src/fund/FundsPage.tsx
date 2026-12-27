@@ -24,6 +24,9 @@ export function FundsPage() {
             <Link href="/demo" className="button quiet">
               Try a demo first
             </Link>
+            <Link href="/fund/1" className="text-link">
+              Look inside a live fund
+            </Link>
           </div>
           <div className="aside-line">
             <p>Already have one on another phone or computer?</p>

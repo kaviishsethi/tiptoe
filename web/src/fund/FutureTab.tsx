@@ -9,7 +9,7 @@ import { Segments } from '../ui/Segments.tsx';
 import { YearBars } from '../ui/YearBars.tsx';
 import { AddMoney } from './AddMoney.tsx';
 import { Balance } from './Balance.tsx';
-import { ageAt, isOpen, type FundView } from './fundView.ts';
+import { ageAt, isOpen, unpricedAssets, type FundView } from './fundView.ts';
 import { MonthlyGifts } from './MonthlyGifts.tsx';
 import { OpenFund } from './OpenFund.tsx';
 
@@ -39,11 +39,14 @@ export function FutureTab({ view }: { view: FundView }) {
     );
   }
   if (fund.value === null) {
+    const missing = unpricedAssets(fund) ?? 'every asset';
     return (
       <div className="columns">
         <section className="column">
           <h1>No estimate right now</h1>
-          <p className="lead">An estimate starts from what the fund is worth today, and gold has no price to go by.</p>
+          <p className="lead">
+            An estimate starts from what the fund is worth today, and there is no trusted price for {missing} right now.
+          </p>
           <Balance view={view} />
         </section>
         <aside className="aside">

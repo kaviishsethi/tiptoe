@@ -63,7 +63,14 @@ type Trade = { market: string; sell: number; buy: number; amount: bigint };
 
 /** Uses the agent's real key, as a thief would, on a demo fund. Every refusal reported is
  * the vault's own, from a failed transaction anyone can look up. */
-export function attack(agent: Agent, place: Place, kind: AttackKind): Promise<AttackResult> {
+export async function attack(agent: Agent, place: Place, kind: AttackKind): Promise<AttackResult> {
+  if (kind === 'churn') {
+    // If the demo fund was just created and still holds uninvested cash, invest it into its
+    // approved mix first so back-and-forth churn tests the loss cap instead of tripping
+    // OutsidePlan on an empty asset's lower bound.
+    const state = await readFund(place);
+    if (state.demo && state.agent === agent.address) await agent.run(place).catch(() => undefined);
+  }
   const { world, fund } = place;
   return agent.payer.exclusive(async () => {
     const state = await readFund(place);
@@ -240,17 +247,27 @@ function widestSwing(state: ChainFund, quotes: Quote[]) {
   const stage = stageNow(state);
   if (!stage) throw new TiptoeError('outside-plan', 'The plan has ended, so nothing can trade.');
   const ranges = [{ min: 0, max: 1_000_000 }, stage.stocks, stage.bills, stage.gold];
+  const minWorth = (i: number) => (total * BigInt(ranges[i]!.min)) / WHOLE;
+  const maxWorth = (i: number) => (total * BigInt(ranges[i]!.max)) / WHOLE;
 
-  let widest = { sell: 0, buy: 1, size: 0n };
-  for (const sell of ranges.keys()) {
-    for (const buy of ranges.keys()) {
-      const spare = worth[sell]! - (total * BigInt(ranges[sell]!.min)) / WHOLE;
-      const room = (total * BigInt(ranges[buy]!.max)) / WHOLE - worth[buy]!;
-      const size = spare < room ? spare : room;
-      if (sell !== buy && size > widest.size) widest = { sell, buy, size };
+  // Prefer pairs where both assets are already inside their approved range so both the
+  // outbound trade and the return trade stay inside the plan.
+  const pick = (inRangeOnly: boolean) => {
+    let best = { sell: 0, buy: 1, size: 0n };
+    for (const sell of ranges.keys()) {
+      for (const buy of ranges.keys()) {
+        if (sell === buy) continue;
+        if (inRangeOnly && (worth[sell]! > maxWorth(sell) || worth[buy]! < minWorth(buy))) continue;
+        const spare = worth[sell]! - minWorth(sell);
+        const room = maxWorth(buy) - worth[buy]!;
+        const size = spare < room ? spare : room;
+        if (size > best.size) best = { sell, buy, size };
+      }
     }
-  }
-  const { sell, buy, size } = widest;
+    return best;
+  };
+  const chosen = pick(true);
+  const { sell, buy, size } = chosen.size > 0n ? chosen : pick(false);
   // Less than the limit, and a little less on the way back than the first trade brings in,
   // so that neither costs nor a price that moves meanwhile end it early.
   const amount = (((size * UNIT) / quotes[sell]!.price) * 900n) / 1_000n;

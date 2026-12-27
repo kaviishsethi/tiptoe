@@ -25,6 +25,7 @@ import type { History } from './history.ts';
 import { limiter } from './limit.ts';
 import { PlanRequestBody, draftPlan } from './planner/index.ts';
 import { keysOperation, parentOperation, relay } from './relay.ts';
+import { createStatusReader } from './status.ts';
 
 /** A new fund, with its key and signature, is about 15 kB. */
 const MAX_BODY = 32 * 1024;
@@ -52,6 +53,7 @@ export interface Services {
 export function createApp({ agent, relayer, ai, history, site }: Services) {
   const app = new Hono();
   const blocked: { id: string; activity: Activity }[] = [];
+  const readStatus = createStatusReader(agent.address, Boolean(ai));
 
   app.use(bodyLimit({ maxSize: MAX_BODY, onError: () => fail(new TiptoeError('unknown', 'That is too large.')) }));
   // The network's client can throw plain objects, which Hono would not pass to onError.
@@ -64,29 +66,30 @@ export function createApp({ agent, relayer, ai, history, site }: Services) {
   app.notFound(() => fail(new TiptoeError('not-found', 'There is nothing here.')));
 
   app.get('/api/agent', (c) => c.json({ agent: agent.address }));
+  app.get('/api/status', async (c) => c.json(await readStatus()));
 
-  app.post('/api/plan', limiter(10), async (c) =>
+  app.post('/api/plan', limiter(10, 60), async (c) =>
     c.json(await draftPlan(ai, await body(c, PlanRequestBody), Math.floor(Date.now() / 1000))),
   );
 
-  app.post('/api/relay', limiter(20), async (c) => {
+  app.post('/api/relay', limiter(20, 120), async (c) => {
     const { call, auth } = await body(c, RelayBody);
     return c.json(await relay(relayer, parentOperation(call, auth)));
   });
 
-  app.post(`/api/funds/${FUND}/keys`, limiter(10), async (c) => {
+  app.post(`/api/funds/${FUND}/keys`, limiter(10, 60), async (c) => {
     const { call, auth } = await body(c, RelayBody);
     const { parent } = await readFund(fundOf(c));
     return c.json(await relay(relayer, keysOperation(parent, call, auth)));
   });
 
-  app.post('/api/faucet', limiter(10), async (c) => {
+  app.post('/api/faucet', limiter(10, 60), async (c) => {
     const { address } = await body(c, FaucetBody);
     await faucet(relayer, address);
     return c.json({});
   });
 
-  app.post(`/api/funds/${FUND}/agent`, limiter(20), async (c) => c.json(await agent.run(fundOf(c))));
+  app.post(`/api/funds/${FUND}/agent`, limiter(20, 120), async (c) => c.json(await agent.run(fundOf(c))));
 
   /** Keeps a refusal that reached the ledger, to show in the fund's activity. */
   const remember = (fund: Place, result: Answer) => {
@@ -96,7 +99,7 @@ export function createApp({ agent, relayer, ai, history, site }: Services) {
     if (blocked.length > MAX_BLOCKED) blocked.shift();
   };
 
-  app.post(`/api/funds/${FUND}/attack`, limiter(10), async (c) => {
+  app.post(`/api/funds/${FUND}/attack`, limiter(12, 80), async (c) => {
     const fund = fundOf(c);
     const { kind } = await body(c, AttackBody);
     const result = await attack(agent, fund, kind);
@@ -104,7 +107,7 @@ export function createApp({ agent, relayer, ai, history, site }: Services) {
     return c.json(result);
   });
 
-  app.post(`/api/funds/${FUND}/early`, limiter(10), async (c) => {
+  app.post(`/api/funds/${FUND}/early`, limiter(10, 60), async (c) => {
     const fund = fundOf(c);
     const { to, auth } = await body(c, EarlyBody);
     const result = await askEarly(relayer, fund, to, auth);
@@ -117,7 +120,7 @@ export function createApp({ agent, relayer, ai, history, site }: Services) {
 
   app.get(`/api/funds/${FUND}/guide`, (c) => c.json(openGuide(ai)));
 
-  app.post(`/api/funds/${FUND}/guide`, limiter(10), async (c) => {
+  app.post(`/api/funds/${FUND}/guide`, limiter(12, 80), async (c) => {
     const place = fundOf(c);
     const desk = {
       agent: agent.address,

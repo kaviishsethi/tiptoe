@@ -1,6 +1,6 @@
 import { demoYear } from '@tiptoe/sdk';
 import { useState } from 'react';
-import { useLocation } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { client } from '../client.ts';
 import { createDemoFund, DEMO, type DemoStep } from '../lib/demo.ts';
 import { useAction } from '../lib/useAction.ts';
@@ -65,7 +65,10 @@ export function DemoPage() {
         >
           Make {DEMO.name}’s fund
         </Action>
-        <p className="note">No wallet, no sign-up, no real money.</p>
+        <p className="note">
+          No wallet, no sign-up, no real money.{' '}
+          <Link href="/fund/1">Or look inside a live fund right now</Link>.
+        </p>
       </div>
     </Frame>
   );

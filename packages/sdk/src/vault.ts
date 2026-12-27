@@ -22,8 +22,10 @@ const spec = new contract.Spec(vaultSpec);
 /** In the contract's `Asset` order: the position is the number it uses. */
 export const ASSETS = ['cash', 'stocks', 'bills', 'gold'] as const satisfies Asset[];
 
-/** What `npm run deploy` calls each token. */
-export const SYMBOLS = { cash: 'tUSD', stocks: 'tSTOCKS', bills: 'tBILLS', gold: 'tGOLD' } as const satisfies Record<
+/** What `npm run deploy` calls each token: the name of the asset on Stellar's main network that it
+ * stands in for. USDC is Circle's dollar, SPXA the Janus Henderson Anemoy S&P 500 Fund, USTBL Spiko's
+ * US T-Bills fund and XAUM Matrixdock's gold. The tokens here are Tiptoe's own, and worth nothing. */
+export const SYMBOLS = { cash: 'USDC', stocks: 'SPXA', bills: 'USTBL', gold: 'XAUM' } as const satisfies Record<
   Asset,
   string
 >;

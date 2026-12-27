@@ -3,13 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 const ROLL = 900;
 
 /** A number that counts to its new value when money arrives. It starts on its first value, not at zero. */
-export function useRolling(value: number): number {
+export function useRolling(value: number, instant = false): number {
   const [shown, setShown] = useState(value);
   const from = useRef(value);
   useEffect(() => {
     // Markets nudge the value every few seconds. Only a real change is worth the show.
     const jump = Math.abs(value - from.current);
-    if (jump < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (instant || jump < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       from.current = value;
       setShown(value);
       return;

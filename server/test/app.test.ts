@@ -46,6 +46,39 @@ test('stops after ten plans a minute', async () => {
   expect(await response.json()).toMatchObject({ code: 'rate-limited' });
 });
 
+test('limits each visitor separately so concurrent users do not block each other', async () => {
+  const one = app();
+  const fromIp = (ip: string) =>
+    one.request('/api/plan', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+      body: plan,
+    });
+  for (let i = 0; i < 10; i++) expect((await fromIp('203.0.113.1')).status).toBe(200);
+  expect((await fromIp('203.0.113.1')).status).toBe(429);
+  expect((await fromIp('203.0.113.2')).status).toBe(200);
+});
+
+test('status reports contracts, hashes and AI mode without failing when offline', async () => {
+  const simulate = vi.spyOn(server, 'simulateTransaction').mockRejectedValue(new Error('offline'));
+  try {
+    const response = await app().request('/api/status');
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({
+      service: 'tiptoe',
+      network: 'Stellar Testnet (Protocol 30)',
+      signatureScheme: 'ML-DSA-65 (FIPS 204 / CAP-0087)',
+      ai: { active: false, model: null },
+      contracts: { vault: WORLDS[0]!.vault, prices: WORLDS[0]!.prices },
+      funds: null,
+      livePrices: null,
+    });
+  } finally {
+    simulate.mockRestore();
+  }
+});
+
 test('no other site may read answers', async () => {
   const { headers } = await app().request('/api/agent', { headers: { origin: 'https://example.com' } });
   expect(headers.get('access-control-allow-origin')).toBeNull();

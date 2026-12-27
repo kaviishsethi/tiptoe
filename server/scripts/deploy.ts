@@ -46,11 +46,10 @@ const SPREADS = { fair: 1_000, costly: 9_000, unfair: 50_000 };
 /** Rent for all that code: up to 2,000 test XLM of the 10,000 a new account gets. */
 const RENT_LIMIT = 20_000_000_000;
 
-const INVESTED = [
-  ['Stocks', SYMBOLS.stocks],
-  ['Bills', SYMBOLS.bills],
-  ['Gold', SYMBOLS.gold],
-];
+const INVESTED = [SYMBOLS.stocks, SYMBOLS.bills, SYMBOLS.gold];
+
+/** A token's name on chain says it is a test one, whatever asset its symbol is borrowed from. */
+const testName = (symbol: string) => `Tiptoe Test ${symbol}`;
 
 /** The real world's prices are live. Each demo world replays history,
  * and the two are half a replay apart so that one is always far from starting over. */
@@ -103,7 +102,7 @@ const planned = salts.map((world) =>
 );
 
 // A test dollar is a dollar everywhere, so every world shares one.
-const cash = await create(code.token, [text('Tiptoe Test Dollar'), text(SYMBOLS.cash), list(planned.flat())]);
+const cash = await create(code.token, [text(testName(SYMBOLS.cash)), text(SYMBOLS.cash), list(planned.flat())]);
 const burglar = await create(code.burglar, []);
 
 const vaultSpec = contract.Spec.fromWasm(wasm('vault'));
@@ -113,10 +112,8 @@ const returns = RETURNS.map(([stocks, bills, gold]) => ({ stocks, bills, gold })
 const worlds = [];
 for (const [index, { id, label, phase }] of WORLDS.entries()) {
   const invested: string[] = [];
-  for (const [name, symbol] of INVESTED) {
-    invested.push(
-      await create(code.token, [text(`Tiptoe Test ${name}${label}`), text(symbol!), list(planned[index]!)]),
-    );
+  for (const symbol of INVESTED) {
+    invested.push(await create(code.token, [text(testName(symbol) + label), text(symbol), list(planned[index]!)]));
   }
   const tokens = [cash, ...invested];
   const prices =

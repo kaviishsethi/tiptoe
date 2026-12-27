@@ -17,7 +17,7 @@ import { useNow } from '../lib/useNow.ts';
 import { useRolling } from '../lib/useRolling.ts';
 import { GrowthChart, type Moment } from '../ui/GrowthChart.tsx';
 import { Segments } from '../ui/Segments.tsx';
-import { ageAt, hasMoney, isOpen, type FundView } from './fundView.ts';
+import { ageAt, hasMoney, isOpen, unpricedAssets, type FundView } from './fundView.ts';
 
 function moment(view: FundView, time: number, points: GrowthPoint[]): string {
   if (!isDemo(view.fund)) return formatMoment(time, points);
@@ -61,7 +61,9 @@ export function Balance({ view }: { view: FundView }) {
   const pointed = chosen === null ? undefined : points[chosen];
   // While something in it has no price, what was put in is the one figure that is certain.
   const today = fund.value !== null && { time: at, value: toNumber(fund.value), putIn: toNumber(fund.putIn) };
-  const rolling = useRolling(toNumber(fund.value ?? fund.putIn));
+  const missing = unpricedAssets(fund);
+  const withdrawn = isOpen(fund, at) && today !== false && today.value === 0;
+  const rolling = useRolling(toNumber(fund.value ?? fund.putIn), withdrawn);
 
   return (
     <section className="balance" aria-label="What it’s worth">
@@ -73,7 +75,7 @@ export function Balance({ view }: { view: FundView }) {
         {pointed ? (
           <Change point={pointed} />
         ) : !today ? (
-          <span>What it’s worth will be back when gold has a price.</span>
+          <span>What it’s worth will be back once there is a trusted price for {missing ?? 'every asset'}.</span>
         ) : today.value > 0 ? (
           <Change point={today} />
         ) : (
@@ -117,7 +119,7 @@ export function Balance({ view }: { view: FundView }) {
         <div className="chart-empty">
           <p>
             {fund.value === null
-              ? 'The line starts when gold has a price.'
+              ? `The line starts once there is a trusted price for ${missing ?? 'every asset'}.`
               : toNumber(fund.putIn)
                 ? 'The line starts in a moment.'
                 : 'The line starts when the first money goes in.'}

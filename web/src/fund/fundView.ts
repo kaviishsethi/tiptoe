@@ -35,3 +35,20 @@ const LEDGER_LAG = 10;
 
 export const secondsUntilOpen = (fund: Fund, at: Timestamp) => Math.max(0, fund.unlock + LEDGER_LAG - at);
 export const isOpen = (fund: Fund, at: Timestamp) => secondsUntilOpen(fund, at) === 0;
+
+const ASSET_NAMES: Record<string, string> = {
+  cash: 'cash',
+  stocks: 'stocks',
+  bills: 'treasury bills',
+  gold: 'gold',
+};
+
+/** Plain names of any assets the price contract refuses to quote right now, or null. */
+export function unpricedAssets(fund: Fund): string | null {
+  const missing = fund.holdings
+    .filter(({ priceSource }) => priceSource === 'none')
+    .map(({ asset }) => ASSET_NAMES[asset] ?? asset);
+  if (missing.length === 0) return null;
+  if (missing.length === 1) return missing[0]!;
+  return `${missing.slice(0, -1).join(', ')} and ${missing.at(-1)}`;
+}

@@ -18,6 +18,7 @@
     "test": "cargo test --locked && vitest run",
     "typecheck": "tsc -p packages/sdk && tsc -p server && tsc -p web",
     "e2e": "tsx server/scripts/e2e.ts",
+    "verify": "tsx server/scripts/verify.ts",
     "deploy": "tsx server/scripts/deploy.ts"
   },
   "devDependencies": {

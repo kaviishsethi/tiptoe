@@ -48,7 +48,9 @@ export function Holdings({ fund }: { fund: Fund }) {
           </table>
         </>
       )}
-      <p className="note">These are Tiptoe’s own tokens on Stellar’s test network.</p>
+      <p className="note">
+        These are Tiptoe’s own test tokens. Each is named after the asset on Stellar it stands in for.
+      </p>
     </section>
   );
 }

@@ -12,7 +12,7 @@ import { Waiting } from '../ui/Waiting.tsx';
 import { Walk } from '../ui/Walk.tsx';
 import { ChangePlan } from './ChangePlan.tsx';
 import { FundBar, TABS, type Tab } from './FundBar.tsx';
-import { hasMoney, isOpen, type FundView } from './fundView.ts';
+import { hasMoney, isOpen, unpricedAssets, type FundView } from './fundView.ts';
 import { FutureTab } from './FutureTab.tsx';
 import { Guide } from './Guide.tsx';
 import { OverviewTab } from './OverviewTab.tsx';
@@ -127,16 +127,17 @@ export function FundPage({ id, tab: asked = 'overview' }: { id: string; tab?: st
   );
 }
 
-/** The contract only quotes gold when its two sources agree. Without a quote nothing trades, but gifts and the unlock date go on. */
+/** The contract refuses to quote an asset when a feed is missing, stale or too far apart. Without a quote nothing trades, but gifts and the unlock date go on. */
 function NoPrice({ fund }: { fund: Fund }) {
   const opened = isOpen(fund, now());
-  if (!fund.holdings.some(({ priceSource }) => priceSource === 'none') || (opened && !hasMoney(fund))) return null;
+  const missing = unpricedAssets(fund);
+  if (!missing || (opened && !hasMoney(fund))) return null;
   return (
     <p className="problem" role="status">
-      <b>Gold has no trusted price right now.</b>{' '}
+      <b>No trusted price for {missing} right now.</b>{' '}
       {opened
         ? 'The money is still here, and a guardian’s key can still take it out.'
-        : 'Nothing is being traded until it has one. The money stays in the fund, and family can still add more.'}
+        : 'Nothing is being traded until prices return. The money stays in the fund, and family can still add more.'}
     </p>
   );
 }

@@ -235,7 +235,7 @@ export interface Sand {
 
 /** Paints lit sand on a canvas, or returns null where the browser can't. */
 export function createSand(canvas: HTMLCanvasElement, drawPrint: (pen: CanvasRenderingContext2D) => void): Sand | null {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, powerPreference: 'low-power' });
   if (!gl) return null;
   const program = gl.createProgram();
   for (const [kind, source] of [

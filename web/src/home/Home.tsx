@@ -64,8 +64,8 @@ export function Home() {
                 it, the contract would turn them away.
               </p>
               <p>
-                <b>Both keys are quantum-safe.</b> This money may sit for up to 18 years, and today’s usual signatures
-                may not stay safe that long. Yours and the AI’s are made to.
+                <b>Both keys are quantum-safe.</b> NIST will disallow today’s usual signatures after 2035, while a
+                newborn’s fund opens in 2044. Yours and the AI’s use ML-DSA-65, verified directly by Stellar.
               </p>
               <Link href="/demo" className="button">
                 Make a demo fund and try to rob it
