@@ -27,21 +27,20 @@ import {
   txUrl,
 } from '@tiptoe/sdk/internal';
 
-/** Hosted Railway server's ML-DSA-65 agent account and live Fund 5's ML-DSA-65 parent account. */
+/** Hosted Railway server's ML-DSA-65 agent account and live Fund 1's ML-DSA-65 parent account. */
 const HOSTED_AGENT = 'CAZHFXWBMJZO3G23YZ6ADAPKOTTGNCWKGWCZDJOV43IQIIRQAZKINACU';
 const E2E_AGENT = 'CCU3AQRW3OXIWSMPSK32E2KI3CXD7FPFG466VE7HZ6ZLADNZSATPI2WV';
-const LIVE_FUND_5_PARENT = 'CBH4FK373T7X2V4RYUWUFLUPL354KYN6VOPJOALFJR25FPOOM6PPM3UA';
+const LIVE_FUND_1_PARENT = 'CA43VH2JPVPFQ7BG42GW6FRG5FPLAJJ4WWGVG3G6PTX63ICB65EPJZM4';
 const ML_DSA_65_PUBLIC_KEY_BYTES = 1952;
 
 const PROOF_TXS: [label: string, expected: 'SUCCESS' | 'FAILED', hash: string][] = [
-  ['Live prices.post (26 Dec 2026)', 'SUCCESS', 'c0fd44d28ced8c4217c0ef7f68b67f064537521e391c9b76aac59274038bf1fa'],
-  ['Live prices.post (25 Dec 2026)', 'SUCCESS', 'dc1d4513fc0658ee7d1d2737be172d31378c3ddfe8c19bf91df8a5d21e775401'],
-  ['Live Fund 5 create_fund (ML-DSA-65)', 'SUCCESS', '6784c25726bd4f25f32e313b790bcb65750f4fdcdc2c202dab16fc5528b1824d'],
-  ['Live Fund 5 deposit ($500)', 'SUCCESS', '37e739e129fea1d64f21daae16f5fdf649228bb654021b332ade17f7245a49df'],
-  ['Live Fund 5 rebalance -> stocks (SPYx)', 'SUCCESS', 'abfbdd75b32d102a49b658bd40ce944ce40de9a11074271e073fa35f98a4b004'],
-  ['Live Fund 5 rebalance -> bills (Treasury)', 'SUCCESS', '37a6452a0d327ed3c216a89f7072f356019b190dcaf5fe8d10e47636a91aaa66'],
-  ['Live Fund 5 rebalance -> gold (Reflector+Chainlink)', 'SUCCESS', 'bd30981ed6a29fcdaaf2a771a444113ca145ca7714ffc286709f1f435cbff08b'],
-  ['AI-drafted set_plan (ML-DSA-65)', 'SUCCESS', 'beab5c47055f8521c2053c951d88283afe30c759cdbb4d04fdc0bb16bca01d20'],
+  ['Live prices.post (27 Dec 2026)', 'SUCCESS', 'ffd14b6476f6b457a35b8acdc8b6a007e1001861d193ccb9cfada164b45f46f1'],
+  ['Live Fund 1 create_fund (ML-DSA-65)', 'SUCCESS', '4aa606c7263122a452b90f6fbcbd58887e014b4931cfe2b444969394b6fb665e'],
+  ['Live Fund 1 deposit ($500)', 'SUCCESS', '8dcd4f5eb580266681b1a59b320bffed52579651d47df7c68e229122c3d2fdd5'],
+  ['Live Fund 1 rebalance -> stocks (SPXA)', 'SUCCESS', '4e892937c9544298bfdcb17836a5868d4a2f6ed580bbb37aaf67c13ad6a7244a'],
+  ['Live Fund 1 rebalance -> bills (USTBL)', 'SUCCESS', '1c1dcaff9b6bb37787a36772c7af46015ccb97e11b0d13c799ae9e48a9299fb8'],
+  ['Live Fund 1 rebalance -> gold (XAUM)', 'SUCCESS', '5d83c739a82a3276c4f55e2042f7c4a82f3bc86a579638d7245cf8c13bf3b003'],
+  ['AI-drafted set_plan (ML-DSA-65)', 'SUCCESS', '34726dc6c3d423cc6264be70d7d9c80ee0abbc869ada140aae589338b0f8de7e'],
   ['SEP-41 start_monthly ($25/mo)', 'SUCCESS', '9bc15e980ee072af4bf72caf86ec3474ebd99f7d198fa9762c2f5b4a21d70d71'],
   ['SEP-41 collect monthly gift', 'SUCCESS', '884e21df987c28866ab3719ba304af09a8afebc312c89aa4b1c5a4917e6e68a5'],
   ['Add 2nd ML-DSA-65 guardian (set_keys)', 'SUCCESS', 'a8875269a3544025b62a68e4b9724e3e86047d1fa7fc9d14521235b5aa239f42'],
@@ -66,7 +65,7 @@ const expectedContracts: [name: string, id: string, codeKey: keyof typeof deploy
   ['burglar', deployments.burglar, 'burglar'],
   ['hosted AI account (parent)', HOSTED_AGENT, 'parent'],
   ['e2e AI account (parent)', E2E_AGENT, 'parent'],
-  ['live Fund 5 parent account', LIVE_FUND_5_PARENT, 'parent'],
+  ['live Fund 1 parent account', LIVE_FUND_1_PARENT, 'parent'],
 ];
 for (const world of WORLDS) {
   const tag = world.id ? `demo ${world.id}` : 'real';
@@ -112,7 +111,7 @@ if (localChecked) console.log(`  OK: ${localChecked} local compiled wasm artifac
 // 2. Verify ML-DSA-65 public keys on custom accounts.
 for (const [label, account] of [
   ['Hosted AI account', HOSTED_AGENT],
-  ['Live Fund 5 parent account', LIVE_FUND_5_PARENT],
+  ['Live Fund 1 parent account', LIVE_FUND_1_PARENT],
 ] as const) {
   const keys = await readKeys(account);
   assert.ok(keys.length >= 1 && keys.length <= 2, `${label}: unexpected key count ${keys.length}`);

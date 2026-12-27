@@ -2,7 +2,7 @@
 
 > Even if the AI's key is stolen, it cannot take money out, cannot leave the approved plan, and cannot lose more than the approved cap (default 2% in any 365 days) through trading.
 
-Everything here was run on Stellar testnet on 26 December 2026, on contracts deployed that day. The attacks are failed transactions on the ledger, signed with the agent's real key, so you can check them without trusting us. That key is ML-DSA-65, like the parent's: each trade and attack made with it carries a 3,309-byte signature that Stellar checked via `ml_dsa_65_verify` (Protocol 30 / CAP-0087). Verify all 29 deployed contracts, oracles and proof transactions in ~5 seconds with `npm run verify` (no keys or `.env` needed), or run a fresh end-to-end lifecycle with `npm run setup` and `npm run e2e`.
+Everything here was run on Stellar testnet on 26 and 27 December 2026 (UTC), on contracts deployed on the 26th. The attacks are failed transactions on the ledger, signed with the agent's real key, so you can check them without trusting us. That key is ML-DSA-65, like the parent's: each trade and attack made with it carries a 3,309-byte signature that Stellar checked via `ml_dsa_65_verify` (Protocol 30 / CAP-0087). Verify all 29 deployed contracts, oracles and proof transactions in ~5 seconds with `npm run verify` (no keys or `.env` needed), or run a fresh end-to-end lifecycle with `npm run setup` and `npm run e2e`.
 
 ## Contracts
 
@@ -19,12 +19,12 @@ The same vault code is deployed three times. Real funds live in the first, on li
 | Replayed prices b | [`CBLI7GC3RFMEHERFM5XX2U2RX2KIOWHM2SM6MHTPHMYDCJ7PWEZ7BJLS`](https://stellar.expert/explorer/testnet/contract/CBLI7GC3RFMEHERFM5XX2U2RX2KIOWHM2SM6MHTPHMYDCJ7PWEZ7BJLS) |
 | The AI's account (hosted server) | [`CAZHFXWBMJZO3G23YZ6ADAPKOTTGNCWKGWCZDJOV43IQIIRQAZKINACU`](https://stellar.expert/explorer/testnet/contract/CAZHFXWBMJZO3G23YZ6ADAPKOTTGNCWKGWCZDJOV43IQIIRQAZKINACU) |
 | The AI's account (`e2e` run below) | [`CCU3AQRW3OXIWSMPSK32E2KI3CXD7FPFG466VE7HZ6ZLADNZSATPI2WV`](https://stellar.expert/explorer/testnet/contract/CCU3AQRW3OXIWSMPSK32E2KI3CXD7FPFG466VE7HZ6ZLADNZSATPI2WV) |
-| Live Fund 5 parent account | [`CBH4FK373T7X2V4RYUWUFLUPL354KYN6VOPJOALFJR25FPOOM6PPM3UA`](https://stellar.expert/explorer/testnet/contract/CBH4FK373T7X2V4RYUWUFLUPL354KYN6VOPJOALFJR25FPOOM6PPM3UA) |
+| Live Fund 1 parent account | [`CA43VH2JPVPFQ7BG42GW6FRG5FPLAJJ4WWGVG3G6PTX63ICB65EPJZM4`](https://stellar.expert/explorer/testnet/contract/CA43VH2JPVPFQ7BG42GW6FRG5FPLAJJ4WWGVG3G6PTX63ICB65EPJZM4) |
 | Burglar | [`CBLVR76G4QTXCCYCPCV7NMFFRDCLHD7I7LFZRWHHU3ZP4JH3FHCUTCZ6`](https://stellar.expert/explorer/testnet/contract/CBLVR76G4QTXCCYCPCV7NMFFRDCLHD7I7LFZRWHHU3ZP4JH3FHCUTCZ6) |
 
-Each server instance derives its own ML-DSA-65 agent contract account from its `AGENT_SEED` (and the `parent` wasm hash), so the hosted Railway server (`GET /api/agent` → `CAZHFXWB…NACU`, managing live Funds 2–5) and the local `e2e` run below (`CCU3AQRW…I2WV`, managing Fund 1 and `a1`) each run the exact same `parent` wasm hash.
+Each server instance derives its own ML-DSA-65 agent contract account from its `AGENT_SEED` (and the `parent` wasm hash), so the hosted Railway server (`GET /api/agent` → `CAZHFXWB…NACU`, which trades for live Fund 1) and the local `e2e` run below (`CCU3AQRW…I2WV`, which traded for fund `a1`) each run the exact same `parent` wasm hash.
 
-Each vault has its own three test markets (fair, costly, unfair) and test tokens. Those, and the hash of each contract's code, are in [`packages/sdk/src/deployments.ts`](../packages/sdk/src/deployments.ts). `stellar contract build --locked` (stellar CLI 30.0.1) gave the same seven hashes here. All three vaults have the same code hash, which you can check on each contract's page. `npm run verify` fetches all 29 contract instances (the 26 protocol contracts plus both AI accounts and Fund 5's parent account) back from the ledger and checks every hash.
+Each vault has its own three test markets (fair, costly, unfair) and test tokens. Those, and the hash of each contract's code, are in [`packages/sdk/src/deployments.ts`](../packages/sdk/src/deployments.ts). `stellar contract build --locked` (stellar CLI 30.0.1) gave the same seven hashes here. All three vaults have the same code hash, which you can check on each contract's page. `npm run verify` fetches all 29 contract instances (the 26 protocol contracts plus both AI accounts and Fund 1's parent account) back from the ledger and checks every hash.
 
 ## Tokens
 
@@ -72,28 +72,17 @@ A wallet would normally refuse to send a transaction that is bound to fail. For 
 
 ## A real-time fund on live prices
 
-The run above uses replayed prices, so it never touches the live ones. The same day we opened a fund for real, on real time, in the first vault, with an AI-written plan and $1,000 in it. The trading rules then bought all three assets at live prices. This was done by hand and is not part of `npm run e2e`.
+The run above uses replayed prices, so it never touches the live ones. The next day we opened [Fund 1](https://tiptoe-production-770f3923.up.railway.app/fund/1) in the browser, on the hosted app, on real time, in the first vault, with an AI-written plan and $500 in it. The trading rules then bought all three assets at live prices, signed by the hosted agent `CAZHFXWB…NACU`. This is not part of `npm run e2e`.
 
 | What was tried | What happened | Transaction |
 |---|---|---|
-| The poster writes down $737.58 for a share of SPYx and 4.45% a year for bills | Stored in the price contract. One of these goes out every five minutes | [`dc1d4513…`](https://stellar.expert/explorer/testnet/tx/dc1d4513fc0658ee7d1d2737be172d31378c3ddfe8c19bf91df8a5d21e775401) |
-| Parent opens fund 1, locked until December 2036 | Opened | [`5b75d7a0…`](https://stellar.expert/explorer/testnet/tx/5b75d7a0f3a3f45eaa6d560146d906125fa43dcd2501b56851e1fc162bbd9491) |
-| Family adds $1,000 | Added | [`2ab4f459…`](https://stellar.expert/explorer/testnet/tx/2ab4f459a49ae28e929ab0e337404dbc8c3eb839a4a335439dfb7c2f77b9bcb9) |
-| Agent buys $600 of stocks at the posted price | Went through | [`89c1f1c7…`](https://stellar.expert/explorer/testnet/tx/89c1f1c7920a7fb00bf3df51fa75d01c82f5dabd84d1ab859a4252ca340e4e56) |
-| Agent buys $300 of bills | Went through | [`3009298d…`](https://stellar.expert/explorer/testnet/tx/3009298df45f39ee9c6d3d19f729533a48f9108f41754f37388de094f261be70) |
-| Agent buys $50 of gold | Went through. Both gold feeds were read in this transaction | [`c4f62299…`](https://stellar.expert/explorer/testnet/tx/c4f622995fd8321b0bfb489514b64e6436025b4d289f9b06516a1875f6a1c1a7) |
-
-On the hosted live app (managed by hosted ML-DSA-65 agent `CAZHFXWB…NACU`), [Fund 5](https://tiptoe-production-770f3923.up.railway.app/fund/5) runs the same live-price path end-to-end through the browser:
-
-| What was tried | What happened | Transaction |
-|---|---|---|
-| Live price post (26 Dec 2026) | Hosted poster updates SPYx and 13-week bill yield every 5 minutes | [`c0fd44d2…`](https://stellar.expert/explorer/testnet/tx/c0fd44d28ced8c4217c0ef7f68b67f064537521e391c9b76aac59274038bf1fa) |
-| Parent opens Fund 5, locked until December 2040 | Opened with AI-drafted plan and ML-DSA-65 parent account `CBH4FK37…M3UA` | [`6784c257…`](https://stellar.expert/explorer/testnet/tx/6784c25726bd4f25f32e313b790bcb65750f4fdcdc2c202dab16fc5528b1824d) |
-| Family adds $500 | Added | [`37e739e1…`](https://stellar.expert/explorer/testnet/tx/37e739e129fea1d64f21daae16f5fdf649228bb654021b332ade17f7245a49df) |
-| Hosted agent buys stocks at live SPYx price | Went through ($0.22 execution cost) | [`abfbdd75…`](https://stellar.expert/explorer/testnet/tx/abfbdd75b32d102a49b658bd40ce944ce40de9a11074271e073fa35f98a4b004) |
-| Hosted agent buys treasury bills at live Treasury yield | Went through ($0.19 execution cost) | [`37a6452a…`](https://stellar.expert/explorer/testnet/tx/37a6452a0d327ed3c216a89f7072f356019b190dcaf5fe8d10e47636a91aaa66) |
-| Hosted agent buys gold (Reflector + Chainlink) | Went through ($0.07 execution cost) | [`bd30981e…`](https://stellar.expert/explorer/testnet/tx/bd30981ed6a29fcdaaf2a771a444113ca145ca7714ffc286709f1f435cbff08b) |
-| Parent approves AI-drafted safer plan (`set_plan`, demo fund `a7`) | Signed with guardian ML-DSA-65 key; fixed rules rebalanced into the new plan | [`beab5c47…`](https://stellar.expert/explorer/testnet/tx/beab5c47055f8521c2053c951d88283afe30c759cdbb4d04fdc0bb16bca01d20) |
+| The poster writes down $738.65 for a share of SPYx and 4.45% a year for bills | Stored in the price contract. One of these goes out every five minutes | [`ffd14b64…`](https://stellar.expert/explorer/testnet/tx/ffd14b6476f6b457a35b8acdc8b6a007e1001861d193ccb9cfada164b45f46f1) |
+| Parent opens Fund 1, locked until December 2040 | Opened, with an account that answers only to the parent's ML-DSA-65 key, `CA43VH2J…JZM4` | [`4aa606c7…`](https://stellar.expert/explorer/testnet/tx/4aa606c7263122a452b90f6fbcbd58887e014b4931cfe2b444969394b6fb665e) |
+| Family adds $500 | Added | [`8dcd4f5e…`](https://stellar.expert/explorer/testnet/tx/8dcd4f5eb580266681b1a59b320bffed52579651d47df7c68e229122c3d2fdd5) |
+| Agent buys test SPXA at the posted price of SPYx | Went through. The trade cost $0.24 | [`4e892937…`](https://stellar.expert/explorer/testnet/tx/4e892937c9544298bfdcb17836a5868d4a2f6ed580bbb37aaf67c13ad6a7244a) |
+| Agent buys test USTBL at the posted bill rate | Went through. The trade cost $0.17 | [`1c1dcaff…`](https://stellar.expert/explorer/testnet/tx/1c1dcaff9b6bb37787a36772c7af46015ccb97e11b0d13c799ae9e48a9299fb8) |
+| Agent buys test XAUM | Went through. Both gold feeds were read in this transaction. The trade cost $0.07 | [`5d83c739…`](https://stellar.expert/explorer/testnet/tx/5d83c739a82a3276c4f55e2042f7c4a82f3bc86a579638d7245cf8c13bf3b003) |
+| Parent approves a safer plan the AI drafted (`set_plan`, demo fund `b2`) | Signed with the guardian's ML-DSA-65 key. Fixed rules then traded into the new plan | [`34726dc6…`](https://stellar.expert/explorer/testnet/tx/34726dc6c3d423cc6264be70d7d9c80ee0abbc869ada140aae589338b0f8de7e) |
 
 Both the vault and the market ask for the price, and every trade reads all four.
 
@@ -130,7 +119,7 @@ The yearly returns are from Aswath Damodaran's table at NYU Stern, read on 24 De
 
 **Posted prices.** No oracle on testnet carries a stock fund or treasury bills. We looked at Reflector, Chainlink, RedStone and DIA on 25 December 2026. RedStone and Pyth have such prices, but both now need an account to fetch them. So Tiptoe's server reads the two sources above and writes them to the price contract every five minutes, with the poster's key. The contract takes a post from that one account and nobody else, and anyone can read the last one with its `posted` function and check it against the sources. A posted price carries the time of its post, and the vault refuses to trade on any price over 15 minutes old. So if our server stops, real funds stop trading. Gifts and withdrawals carry on, and demo funds are not affected.
 
-There is no gold price, and so no trading in real funds, when either feed is missing, when Reflector is over 15 minutes old or Chainlink over 25 hours, or when they are more than 5% apart. Gifts and withdrawals need no price. At the time of the trade above Reflector said $3,570.66 and Chainlink $3,664.06, which is 2.6% apart, so the quote was $3,617.36.
+There is no gold price, and so no trading in real funds, when either feed is missing, when Reflector is over 15 minutes old or Chainlink over 25 hours, or when they are more than 5% apart. Gifts and withdrawals need no price. At the time of the gold trade above Reflector said $3,570.66 and Chainlink $3,660.85, which is 2.5% apart, so the quote was $3,615.75.
 
 ## What this does not prove
 

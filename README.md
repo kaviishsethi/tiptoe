@@ -4,14 +4,14 @@
 
 **Why post-quantum matters here:** [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) (final, October 2026) disallows today's ECDSA, EdDSA and RSA signatures after **2035**. A newborn's fund started in 2026 opens in **2044**. Tiptoe secures every fund and its trading agent with **ML-DSA-65 (FIPS 204)** smart accounts verified natively on-chain by **Stellar Protocol 30 ([CAP-0087](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md))**.
 
-[Live app](https://tiptoe-production-770f3923.up.railway.app) · [Inspect live fund #5](https://tiptoe-production-770f3923.up.railway.app/fund/5) · [Live status JSON](https://tiptoe-production-770f3923.up.railway.app/api/status) · [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · [How to run](#how-to-run) · Built for **Stellar Hacks: Full Orbit** (14 to 29 December 2026)
+[Live app](https://tiptoe-production-770f3923.up.railway.app) · [Inspect live fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1) · [Live status JSON](https://tiptoe-production-770f3923.up.railway.app/api/status) · [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · [How to run](#how-to-run) · Built for **Stellar Hacks: Full Orbit** (14 to 29 December 2026)
 
 | | |
 |---|---|
 | **What it does** | Locks a child's savings in an immutable Soroban vault until a chosen birthday. On-chain rules bound every rebalance by approved asset ranges, oracle price fairness (1% max slippage) and a rolling 2% yearly trading loss cap. After unlock, only a guardian's ML-DSA-65 key (1 or 2 guardians) can withdraw |
 | **Who it's for** | Parents and grandparents who have never invested. No wallet, no browser extension, no sign-up, no lumens needed |
-| **Try it in 2 seconds** | Open [live real-time fund #5](https://tiptoe-production-770f3923.up.railway.app/fund/5) (live Kraken SPYx, US Treasury bills, Reflector + Chainlink gold, AI guide), or choose **Try a demo fund** on the [live app](https://tiptoe-production-770f3923.up.railway.app) to create, attack and unlock your own 6-minute fund |
-| **Verify on-chain in 5 seconds** | `npm run verify` (zero keys or `.env` needed) checks all 29 live testnet contract instances against deterministic SHA-256 wasm hashes, verifies ML-DSA-65 keys, replay oracles, live prices, and 22 proof transactions on Stellar RPC |
+| **Try it in 2 seconds** | Open [live real-time fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1) (live Kraken SPYx, US Treasury bills, Reflector + Chainlink gold, AI guide), or choose **Try a demo fund** on the [live app](https://tiptoe-production-770f3923.up.railway.app) to create, attack and unlock your own 6-minute fund |
+| **Verify on-chain in 5 seconds** | `npm run verify` (zero keys or `.env` needed) checks all 29 live testnet contract instances against deterministic SHA-256 wasm hashes, verifies ML-DSA-65 keys, replay oracles, live prices, and 21 proof transactions on Stellar RPC |
 | **Run full E2E & tests** | `npm run e2e` executes the entire promise live on Stellar testnet (~5 min) and prints Stellar Expert links. `npm test` runs 57 Rust tests (including a 40,000-step mutation-tested invariant fuzzer) and 125 TypeScript tests |
 | **Status** | Live on Stellar testnet with test money and real prices. Not externally audited. See the [Security and threat model](#security-and-threat-model) |
 
@@ -31,18 +31,18 @@ Don't take our word for it. The app uses the **real ML-DSA-65 trading key** to r
 
 Every link below is a real transaction or contract on Stellar testnet (`stellar.expert`) verified programmatically by `npm run verify`. Full walkthroughs are in [docs/PROOF.md](docs/PROOF.md).
 
-### 1. Real-time fund on live prices (Fund #5, live on the hosted app)
+### 1. Real-time fund on live prices (Fund #1, live on the hosted app)
 
-[Open live Fund #5 in the app](https://tiptoe-production-770f3923.up.railway.app/fund/5) — opened with an AI-drafted plan, locked until December 2040, controlled by ML-DSA-65 parent account [`CBH4FK37…M3UA`](https://stellar.expert/explorer/testnet/contract/CBH4FK373T7X2V4RYUWUFLUPL354KYN6VOPJOALFJR25FPOOM6PPM3UA) and rebalanced by hosted ML-DSA-65 agent [`CAZHFXWB…NACU`](https://stellar.expert/explorer/testnet/contract/CAZHFXWBMJZO3G23YZ6ADAPKOTTGNCWKGWCZDJOV43IQIIRQAZKINACU):
+[Open live Fund #1 in the app](https://tiptoe-production-770f3923.up.railway.app/fund/1) — opened with an AI-drafted plan, locked until December 2040, controlled by ML-DSA-65 parent account [`CA43VH2J…JZM4`](https://stellar.expert/explorer/testnet/contract/CA43VH2JPVPFQ7BG42GW6FRG5FPLAJJ4WWGVG3G6PTX63ICB65EPJZM4) and rebalanced by hosted ML-DSA-65 agent [`CAZHFXWB…NACU`](https://stellar.expert/explorer/testnet/contract/CAZHFXWBMJZO3G23YZ6ADAPKOTTGNCWKGWCZDJOV43IQIIRQAZKINACU):
 
 | Action | On-chain outcome | Stellar Expert receipt |
 |---|---|---|
-| Live oracle post (`prices.post`) | Hosted poster writes live Kraken SPYx price + US Treasury 13-week bill yield every 5 min | [`c0fd44d2…`](https://stellar.expert/explorer/testnet/tx/c0fd44d28ced8c4217c0ef7f68b67f064537521e391c9b76aac59274038bf1fa) · [`dc1d4513…`](https://stellar.expert/explorer/testnet/tx/dc1d4513fc0658ee7d1d2737be172d31378c3ddfe8c19bf91df8a5d21e775401) |
-| Parent opens Fund #5 (`create_fund`) | Vault deterministically deploys ML-DSA-65 `parent` contract account and verifies 3,309-byte signature | [`6784c257…`](https://stellar.expert/explorer/testnet/tx/6784c25726bd4f25f32e313b790bcb65750f4fdcdc2c202dab16fc5528b1824d) |
-| Family deposits $500 (`deposit`) | $500 test dollars transferred into immutable vault | [`37e739e1…`](https://stellar.expert/explorer/testnet/tx/37e739e129fea1d64f21daae16f5fdf649228bb654021b332ade17f7245a49df) |
-| Agent buys stocks (`rebalance`) | Buys test `SPXA` at live Kraken SPYx price ($0.22 execution cost) | [`abfbdd75…`](https://stellar.expert/explorer/testnet/tx/abfbdd75b32d102a49b658bd40ce944ce40de9a11074271e073fa35f98a4b004) |
-| Agent buys treasury bills (`rebalance`) | Buys test `USTBL` priced at live US Treasury 13-week yield ($0.19 cost) | [`37a6452a…`](https://stellar.expert/explorer/testnet/tx/37a6452a0d327ed3c216a89f7072f356019b190dcaf5fe8d10e47636a91aaa66) |
-| Agent buys gold (`rebalance`) | Reads **both Reflector SEP-40 and Chainlink XAUM** live on-chain, verifies <=5% gap, buys test `XAUM` ($0.07 cost) | [`bd30981e…`](https://stellar.expert/explorer/testnet/tx/bd30981ed6a29fcdaaf2a771a444113ca145ca7714ffc286709f1f435cbff08b) |
+| Live oracle post (`prices.post`) | Hosted poster writes live Kraken SPYx price + US Treasury 13-week bill yield every 5 min | [`ffd14b64…`](https://stellar.expert/explorer/testnet/tx/ffd14b6476f6b457a35b8acdc8b6a007e1001861d193ccb9cfada164b45f46f1) |
+| Parent opens Fund #1 (`create_fund`) | Vault deterministically deploys ML-DSA-65 `parent` contract account and verifies 3,309-byte signature | [`4aa606c7…`](https://stellar.expert/explorer/testnet/tx/4aa606c7263122a452b90f6fbcbd58887e014b4931cfe2b444969394b6fb665e) |
+| Family deposits $500 (`deposit`) | $500 test dollars transferred into immutable vault | [`8dcd4f5e…`](https://stellar.expert/explorer/testnet/tx/8dcd4f5eb580266681b1a59b320bffed52579651d47df7c68e229122c3d2fdd5) |
+| Agent buys stocks (`rebalance`) | Buys test `SPXA` at live Kraken SPYx price ($0.24 execution cost) | [`4e892937…`](https://stellar.expert/explorer/testnet/tx/4e892937c9544298bfdcb17836a5868d4a2f6ed580bbb37aaf67c13ad6a7244a) |
+| Agent buys treasury bills (`rebalance`) | Buys test `USTBL` priced at live US Treasury 13-week yield ($0.17 cost) | [`1c1dcaff…`](https://stellar.expert/explorer/testnet/tx/1c1dcaff9b6bb37787a36772c7af46015ccb97e11b0d13c799ae9e48a9299fb8) |
+| Agent buys gold (`rebalance`) | Reads **both Reflector SEP-40 and Chainlink XAUM** live on-chain, verifies <=5% gap, buys test `XAUM` ($0.07 cost) | [`5d83c739…`](https://stellar.expert/explorer/testnet/tx/5d83c739a82a3276c4f55e2042f7c4a82f3bc86a579638d7245cf8c13bf3b003) |
 
 ### 2. Adversarial refusals recorded on the ledger (stolen real AI key & unauthorized withdrawals)
 
@@ -64,7 +64,7 @@ Each transaction below was signed with a real ML-DSA-65 key and submitted althou
 
 | Lifecycle event | On-chain outcome | Stellar Expert receipt |
 |---|---|---|
-| AI-drafted plan update approved (`set_plan`) | Guardian signs guide's safer plan with ML-DSA-65 key (demo fund `a7`) | [`beab5c47…`](https://stellar.expert/explorer/testnet/tx/beab5c47055f8521c2053c951d88283afe30c759cdbb4d04fdc0bb16bca01d20) |
+| AI-drafted plan update approved (`set_plan`) | Guardian signs guide's safer plan with ML-DSA-65 key (demo fund `b2`) | [`34726dc6…`](https://stellar.expert/explorer/testnet/tx/34726dc6c3d423cc6264be70d7d9c80ee0abbc869ada140aae589338b0f8de7e) |
 | Parent adds second guardian (`set_keys`) | Contract account updates to two ML-DSA-65 keys | [`a8875269…`](https://stellar.expert/explorer/testnet/tx/a8875269a3544025b62a68e4b9724e3e86047d1fa7fc9d14521235b5aa239f42) |
 | Second guardian replaces lost key (`set_keys`) | Second guardian rotates out lost key alone; old key immediately refused | [`862f6dc3…`](https://stellar.expert/explorer/testnet/tx/862f6dc35535694370a865961a24d15116dc365b232d0f4ecf761e331f5acf36) |
 | Family starts $25/mo gift (`start_monthly`) | Sets SEP-41 token allowance so money stays with giver until due | [`9bc15e98…`](https://stellar.expert/explorer/testnet/tx/9bc15e980ee072af4bf72caf86ec3474ebd99f7d198fa9762c2f5b4a21d70d71) |
@@ -73,7 +73,7 @@ Each transaction below was signed with a real ML-DSA-65 key and submitted althou
 
 ### 4. Deployed contracts & external oracles on Stellar testnet
 
-All 26 deployed protocol contracts plus 3 ML-DSA-65 smart-account instances (hosted AI, `e2e` AI, and live Fund #5 parent — 29 live contracts verified by `npm run verify`) have **no admin and no upgrade path**. Running `stellar contract build --locked` (Stellar CLI 30.0.1) reproduces all 7 SHA-256 wasm hashes recorded in [`packages/sdk/src/deployments.ts`](packages/sdk/src/deployments.ts).
+All 26 deployed protocol contracts plus 3 ML-DSA-65 smart-account instances (hosted AI, `e2e` AI, and live Fund #1 parent — 29 live contracts verified by `npm run verify`) have **no admin and no upgrade path**. Running `stellar contract build --locked` (Stellar CLI 30.0.1) reproduces all 7 SHA-256 wasm hashes recorded in [`packages/sdk/src/deployments.ts`](packages/sdk/src/deployments.ts).
 
 | Contract / Account | Role | Stellar Testnet Address |
 |---|---|---|
@@ -156,12 +156,12 @@ You need Node 22 or newer. No wallet, no extension, no sign-up.
 
 ```sh
 npm install
-npm run verify  # ~5s, no keys or .env needed: verifies all 29 testnet contracts, oracles & 22 proof txs
+npm run verify  # ~5s, no keys or .env needed: verifies all 29 testnet contracts, oracles & 21 proof txs
 npm run setup   # makes and funds new testnet accounts + ML-DSA-65 agent key, writes .env
 npm run dev     # starts everything, then open http://localhost:5173
 ```
 
-The same walkthrough works on the [live app](https://tiptoe-production-770f3923.up.railway.app) with nothing installed (or inspect [live Fund #5](https://tiptoe-production-770f3923.up.railway.app/fund/5) immediately with zero wait):
+The same walkthrough works on the [live app](https://tiptoe-production-770f3923.up.railway.app) with nothing installed (or inspect [live Fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1) immediately with zero wait):
 
 | Do this | See this |
 |---|---|
@@ -172,7 +172,7 @@ The same walkthrough works on the [live app](https://tiptoe-production-770f3923.
 | 5. Choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap`, each linked to a real failed testnet transaction |
 | 6. Go back. Under **Can you open it early?**, ask with your key, then someone else's | `Locked` for yours and `Unauthorized` for the other, each a failed transaction on the ledger |
 | 7. When Mia turns 18, choose **Open the fund** | Your ML-DSA-65 key withdraws all 4 tokens in one transaction |
-| 8. Go home and choose **Start a fund** (or open [Fund #5](https://tiptoe-production-770f3923.up.railway.app/fund/5)) | A real-time fund trading at live Reflector+Chainlink gold, Kraken SPYx and US Treasury bill prices, locked until the chosen birthday |
+| 8. Go home and choose **Start a fund** (or open [Fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1)) | A real-time fund trading at live Reflector+Chainlink gold, Kraken SPYx and US Treasury bill prices, locked until the chosen birthday |
 
 To run the full test and end-to-end verification suites:
 
