@@ -10,14 +10,47 @@
 |---|---|
 | **What it does** | Locks a child's savings in an immutable Soroban vault until a chosen birthday. On-chain rules bound every rebalance by approved asset ranges, oracle price fairness (1% max slippage) and a rolling 2% yearly trading loss cap. After unlock, only a guardian's ML-DSA-65 key (1 or 2 guardians) can withdraw |
 | **Who it's for** | Parents and grandparents who have never invested. No wallet, no browser extension, no sign-up, no lumens needed |
-| **Try it in 2 seconds** | Open [live real-time fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1) (live Kraken SPYx, US Treasury bills, Reflector + Chainlink gold, AI guide), or choose **Try a demo fund** on the [live app](https://tiptoe-production-770f3923.up.railway.app) to create, attack and unlock your own 6-minute fund |
+| **Try it in 2 seconds** | Open [live real-time fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1) (live S&P 500 tracker, US Treasury bills, Reflector + Chainlink gold, AI guide), or choose **Try a demo fund** on the [live app](https://tiptoe-production-770f3923.up.railway.app) to create, attack and unlock your own 6-minute fund |
 | **Verify on-chain in 5 seconds** | `npm run verify` (zero keys or `.env` needed) checks all 29 live testnet contract instances against deterministic SHA-256 wasm hashes, verifies ML-DSA-65 keys, replay oracles, live prices, and 21 proof transactions on Stellar RPC |
 | **Run full E2E & tests** | `npm run e2e` executes the entire promise live on Stellar testnet (~5 min) and prints Stellar Expert links. `npm test` runs 57 Rust tests (including a 40,000-step mutation-tested invariant fuzzer) and 125 TypeScript tests |
-| **Status** | Live on Stellar testnet with test money and real prices. Not externally audited. See the [Security and threat model](#security-and-threat-model) |
+| **Status** | Live on Stellar testnet with test money and real prices. Not externally audited. See [What is finished and what is not](#what-is-finished-and-what-is-not) |
 
 ![Mia's demo fund between her 15th and 16th birthdays: worth $681.76 on the $500 put in, with a line showing how it got there and a note that the demo is replaying 1989. Below it, the vault, the parent's key and a button to add a second guardian](docs/images/fund.jpg)
 
-**Stellar testnet only.** The tokens are Tiptoe's own SEP-41 test assets and no real money is involved. They are named `USDC`, `SPXA`, `USTBL` and `XAUM` after the assets on Stellar's main network that they stand in for ([which ones](#from-test-tokens-to-the-real-thing)), and none of those issuers made them. The prices are real: real-time funds use live gold from two testnet oracles (Reflector SEP-40 and Chainlink XAUM), live SPYx (tokenized S&P 500) from Kraken, and the US Treasury's 13-week bill yield. Demo funds run one year per minute on an immutable on-chain oracle replaying real calendar-year returns from 1928 to 2025. Every screen labels where each price comes from.
+**Stellar testnet only.** The tokens are Tiptoe's own SEP-41 test assets and no real money is involved. They are named `USDC`, `SPXA`, `USTBL` and `XAUM` after the assets on Stellar's main network that they stand in for ([which ones](#from-test-tokens-to-the-real-thing)), and none of those issuers made them. The prices are real: real-time funds use live gold from two testnet oracles (Reflector SEP-40 and Chainlink XAUM), a live tokenized S&P 500 price (`SPYx`) posted on-chain every 5 minutes, and the US Treasury's 13-week bill yield. Demo funds run one year per minute on an immutable on-chain oracle replaying real calendar-year returns from 1928 to 2025. Every screen labels where each price comes from.
+
+## Judging criteria, and where to check each
+
+The first commit is dated 23 December 2026, inside the hackathon window, and all the work is in this repo's history.
+
+| Question | Short answer | Check it |
+|---|---|---|
+| **Working product.** Does it build, run and do what the README says? | Yes, on testnet. A fund is opened, paid into, traded, attacked and paid out, both on the hosted app and from a clone | Open [live fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1), or run `npm run verify` (5 seconds, no keys) and `npm run e2e` (5 minutes). See [How to run](#how-to-run) |
+| **Innovation.** Is this new for Stellar, or a real twist on a known idea? | A twist. Smart accounts, agent limits and price guards all exist on Stellar, and we do not claim the first ML-DSA account. What is new is putting them to one job: a guardian's key and an agent's key that are both checked with Protocol 30's ML-DSA host function, a vault that holds its own agent to a plan, a 1% price check and a yearly loss cap counted as a share of the fund, and refused attempts that are sent to the ledger anyway so anyone can check them | [`contracts/parent/src/lib.rs`](contracts/parent/src/lib.rs#L84-L90), [`contracts/vault/src/fund.rs`](contracts/vault/src/fund.rs#L95-L138), [the refusals](#2-adversarial-refusals-recorded-on-the-ledger-stolen-real-ai-key--unauthorized-withdrawals) |
+| **Market fit.** Who is it for, and would they use it? | Parents and grandparents who have never invested. They get a link, with no wallet, extension, sign-up or lumens. The nearest product, a US Trump Account, needs a US Social Security number and holds only US equity index funds. No family has used Tiptoe with real money, and it cannot take real money yet | [Who it's for](#who-its-for), [From test tokens to the real thing](#from-test-tokens-to-the-real-thing) |
+| **Code quality.** Would another developer trust it and build on it? | Seven contracts with no admin and no upgrade path. Rust and TypeScript tests run in [CI](https://github.com/kaviishsethi/tiptoe/actions) on every push, with an invariant test that was itself checked against deliberately broken code. The exchange and the price feed sit behind two small traits, so a real venue and a real oracle can replace ours. Nobody outside the team has audited it | [Tests](docs/PROOF.md#tests), [`contracts/interfaces/src/lib.rs`](contracts/interfaces/src/lib.rs), [Security and threat model](#security-and-threat-model) |
+
+## What is finished and what is not
+
+**Finished, and running on Stellar testnet:**
+
+- The seven contracts, with the addresses and code hashes [below](#4-deployed-contracts--external-oracles-on-stellar-testnet).
+- ML-DSA-65 signatures checked on chain for every guardian and for the trading agent.
+- The whole life of a fund: an AI-written plan, a parent's approval, gifts, monthly gifts, trades, a second guardian, a replaced key, the lock and the payout.
+- Live gold from two oracles we do not control, Reflector and Chainlink.
+- The hosted app, the AI guide and the four break-in attempts.
+
+**A stand-in, or not done:**
+
+- **No real money.** The four tokens are our own test tokens, named after real assets that no fund here holds.
+- **The exchange is ours.** The vault trades on `market`, a test contract that prices from the oracle with a fixed spread. It is not a real trading venue.
+- **We post two of the three prices.** Testnet has no feed for a stock fund or treasury bills, so our server reads public sources and posts them with one key. [Where from, and what that key could do](docs/PROOF.md#prices).
+- **The server is ours too.** It runs the trading rules, the monthly collections, the fee relay and the price posts. The contracts hold the money and enforce the rules without it, but nothing trades while it is down.
+- **Demo funds replay the past.** One minute is a year of real yearly returns since 1928. That is history, not a live market and not a forecast.
+- **No path to real dollars is built.** No on-ramp, no identity checks, and the real `SPXA` and `USTBL` would need their issuers to approve the vault.
+- **No outside audit.**
+
+The full list of limits is in [What this does not prove](docs/PROOF.md#what-this-does-not-prove).
 
 ## The promise
 
@@ -37,10 +70,10 @@ Every link below is a real transaction or contract on Stellar testnet (`stellar.
 
 | Action | On-chain outcome | Stellar Expert receipt |
 |---|---|---|
-| Live oracle post (`prices.post`) | Hosted poster writes live Kraken SPYx price + US Treasury 13-week bill yield every 5 min | [`ffd14b64…`](https://stellar.expert/explorer/testnet/tx/ffd14b6476f6b457a35b8acdc8b6a007e1001861d193ccb9cfada164b45f46f1) |
+| Live oracle post (`prices.post`) | Hosted poster writes live tokenized S&P 500 price (`SPYx`) + US Treasury 13-week bill yield every 5 min | [`ffd14b64…`](https://stellar.expert/explorer/testnet/tx/ffd14b6476f6b457a35b8acdc8b6a007e1001861d193ccb9cfada164b45f46f1) |
 | Parent opens Fund #1 (`create_fund`) | Vault deterministically deploys ML-DSA-65 `parent` contract account and verifies 3,309-byte signature | [`4aa606c7…`](https://stellar.expert/explorer/testnet/tx/4aa606c7263122a452b90f6fbcbd58887e014b4931cfe2b444969394b6fb665e) |
 | Family deposits $500 (`deposit`) | $500 test dollars transferred into immutable vault | [`8dcd4f5e…`](https://stellar.expert/explorer/testnet/tx/8dcd4f5eb580266681b1a59b320bffed52579651d47df7c68e229122c3d2fdd5) |
-| Agent buys stocks (`rebalance`) | Buys test `SPXA` at live Kraken SPYx price ($0.24 execution cost) | [`4e892937…`](https://stellar.expert/explorer/testnet/tx/4e892937c9544298bfdcb17836a5868d4a2f6ed580bbb37aaf67c13ad6a7244a) |
+| Agent buys stocks (`rebalance`) | Buys test `SPXA` at the live posted S&P 500 tracker price ($0.24 execution cost) | [`4e892937…`](https://stellar.expert/explorer/testnet/tx/4e892937c9544298bfdcb17836a5868d4a2f6ed580bbb37aaf67c13ad6a7244a) |
 | Agent buys treasury bills (`rebalance`) | Buys test `USTBL` priced at live US Treasury 13-week yield ($0.17 cost) | [`1c1dcaff…`](https://stellar.expert/explorer/testnet/tx/1c1dcaff9b6bb37787a36772c7af46015ccb97e11b0d13c799ae9e48a9299fb8) |
 | Agent buys gold (`rebalance`) | Reads **both Reflector SEP-40 and Chainlink XAUM** live on-chain, verifies <=5% gap, buys test `XAUM` ($0.07 cost) | [`5d83c739…`](https://stellar.expert/explorer/testnet/tx/5d83c739a82a3276c4f55e2042f7c4a82f3bc86a579638d7245cf8c13bf3b003) |
 
@@ -172,7 +205,7 @@ The same walkthrough works on the [live app](https://tiptoe-production-770f3923.
 | 5. Choose **Try to steal it** and try all four | The contract answers `Unauthorized`, `OutsidePlan`, `BadPrice` and `LossCap`, each linked to a real failed testnet transaction |
 | 6. Go back. Under **Can you open it early?**, ask with your key, then someone else's | `Locked` for yours and `Unauthorized` for the other, each a failed transaction on the ledger |
 | 7. When Mia turns 18, choose **Open the fund** | Your ML-DSA-65 key withdraws all 4 tokens in one transaction |
-| 8. Go home and choose **Start a fund** (or open [Fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1)) | A real-time fund trading at live Reflector+Chainlink gold, Kraken SPYx and US Treasury bill prices, locked until the chosen birthday |
+| 8. Go home and choose **Start a fund** (or open [Fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1)) | A real-time fund trading at live Reflector+Chainlink gold, posted S&P 500 tracker and US Treasury bill prices, locked until the chosen birthday |
 
 To run the full test and end-to-end verification suites:
 
@@ -197,7 +230,7 @@ npm test        # 57 Rust tests (incl. 40,000-step invariant fuzzer) + 125 TypeS
 
 A family says what they hope for in a sentence, reads a plan with its worst historical year since 1928, picks a birthday, and sends grandparents a link. No wallet to install, no ticker to pick.
 
-The nearest thing in the US is a Trump Account: others can add to it and money generally stays locked until the year the child turns 18 ([IRS guidance](https://www.irs.gov/newsroom/treasury-irs-issue-guidance-on-trump-accounts-established-under-the-working-families-tax-cuts-notice-announces-upcoming-regulations)), restricted to US Social Security number holders and US equity index funds ([IRS proposed regulations](https://www.irs.gov/newsroom/treasury-irs-issue-proposed-regulations-on-eligible-investments-for-trump-accounts-under-the-working-families-tax-cuts)). Tiptoe brings that structure globally on Stellar, adding treasury bills and gold alongside stocks.
+The nearest thing in the US is a Trump Account: others can add to it and money generally stays locked until the year the child turns 18 ([IRS guidance](https://www.irs.gov/newsroom/treasury-irs-issue-guidance-on-trump-accounts-established-under-the-working-families-tax-cuts-notice-announces-upcoming-regulations)), restricted to US Social Security number holders and US equity index funds ([IRS proposed regulations](https://www.irs.gov/newsroom/treasury-irs-issue-proposed-regulations-on-eligible-investments-for-trump-accounts-under-the-working-families-tax-cuts)). Tiptoe is the same structure with no nationality rule, and with treasury bills and gold alongside stocks. A gift is a token transfer, so the link works the same for a grandparent in another country. Today that is true with test money only.
 
 ## From test tokens to the real thing
 
@@ -212,11 +245,11 @@ Each test token has the symbol of the asset on Stellar's main network that it st
 
 On 26 December 2026 we read `symbol` and `name` from the USTBL and XAUM contracts on the main network. They answered `USTBL`, "Spiko US T-Bills Money Market Fund", and `XAUM`, "Matrixdock Gold".
 
-**Only the names are borrowed.** The test tokens are Tiptoe's own contracts, each with a name on chain that starts "Tiptoe Test". No issuer above made or backs them, and they are worth nothing. A test SPXA is priced at what a share of SPYx costs on Kraken, since testnet has no feed for the fund's own price, so it does not cost what a share of the real fund does. The real SPXA and USTBL can only be held by investors their issuers have approved, so a real Tiptoe would need each issuer to approve its vault.
+**Only the names are borrowed.** The test tokens are Tiptoe's own contracts, each with a name on chain that starts "Tiptoe Test". No issuer above made or backs them, and they are worth nothing. A test SPXA is priced from a live tokenized S&P 500 tracker (`SPYx`, see [docs/PROOF.md](docs/PROOF.md#prices)), since testnet has no feed for the fund's own price, so it does not cost what a share of the real fund does. The real SPXA and USTBL can only be held by investors their issuers have approved, so a real Tiptoe would need each issuer to approve its vault.
 
 Stellar also carries Franklin Templeton's BENJI, a government money fund, since 2021 ([Stellar case study](https://stellar.org/case-studies/franklin-templeton)), and Janus Henderson's Nasdaq-100 fund JQQQ since October 2026 ([announcement](https://stellar.org/press/janus-henderson-and-centrifuge-launch-blockchain-native-fund-tracking-the-nasdaq-100-index-r-jqqq)). DTCC expects tokenized securities on Stellar in the first half of 2027 ([announcement](https://www.dtcc.com/press-releases/2026/tokenization-service-to-connect-with-stellar-public-blockchain-as-dtc-advances-multi-chain-strategy)).
 
-RedStone lists mainnet Stellar prices for BENJI and XAUm ([Stellar oracle providers](https://developers.stellar.org/docs/data/oracles/oracle-providers)), which can replace our testnet price poster cleanly behind the two small traits in [`contracts/interfaces/src/lib.rs`](contracts/interfaces/src/lib.rs). Real-dollar funding would connect via [MoneyGram Ramps](https://developers.stellar.org/docs/tools/ramps/moneygram) (not integrated here) alongside a licensed partner, KYC and an external audit. Note that regulated RWA issuers retain legal freeze/clawback powers that no vault contract can override.
+RedStone's mainnet Stellar SEP-40 oracle ([`CBMGLKUQ…4WYRF`](https://stellar.expert/explorer/public/contract/CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF), [Stellar oracle providers](https://developers.stellar.org/docs/data/oracles/oracle-providers)) already publishes live on-chain prices for US Treasury funds (`USTRY`, `deJTRSY`, `USDY`) and `XAUM` gold, which can replace our testnet price poster cleanly behind the two small traits in [`contracts/interfaces/src/lib.rs`](contracts/interfaces/src/lib.rs). Real-dollar funding would connect via [MoneyGram Ramps](https://developers.stellar.org/docs/tools/ramps/moneygram) (not integrated here) alongside a licensed partner, KYC and an external audit. Note that regulated RWA issuers retain legal freeze/clawback powers that no vault contract can override.
 
 ## How AI is used
 

@@ -198,7 +198,7 @@ test('without a key it answers its own questions from the fund’s figures, and 
   expect(doing).toContain('$668.22');
   expect(doing).toContain('up $168.22');
   expect(doing).toContain(
-    'Stocks: Live price of SPYx on Kraken. Treasury bills: Grows at the US Treasury’s 3-month rate. Gold: Live price from Reflector and Chainlink.',
+    'Stocks: Live S&P 500 tracker price. Treasury bills: Grows at the US Treasury’s 3-month rate. Gold: Live price from Reflector and Chainlink.',
   );
   const own = await askGuide(null, deskOf(), { messages: ask('What is a bond?') });
   expect(own).toMatchObject({ source: 'fixed', text: expect.stringContaining('need an AI key') });

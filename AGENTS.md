@@ -13,7 +13,7 @@ The contracts are already on testnet, at the addresses in `packages/sdk/src/depl
 ## How to check
 
 - `npm run e2e`: the whole promise on testnet, through the same client the app uses. About 5 minutes, two of them waiting for a demo fund's date. It starts its own server if none is running, and has passed when its last line is `Every step did what it should.`
-- `npm test`: 57 Rust tests and 123 TypeScript tests. Needs Rust, and the first run compiles for a few minutes.
+- `npm test`: 57 Rust tests and 125 TypeScript tests. Needs Rust, and the first run compiles for a few minutes.
 - `npm run typecheck`, `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`.
 - `stellar contract build --locked` (stellar CLI 30) rebuilds the contracts. The sha256 of each file in `target/wasm32v1-none/release/` equals its entry under `code` in `deployments.ts`.
 

@@ -10,7 +10,7 @@ export const INVESTED = ['stocks', 'bills', 'gold'] as const;
 
 /** Where each price in a real-time fund comes from. See contracts/prices. */
 export const LIVE_PRICES = {
-  stocks: 'Live price of SPYx on Kraken',
+  stocks: 'Live S&P 500 tracker price',
   bills: 'Grows at the US Treasury’s 3-month rate',
   gold: 'Live price from Reflector and Chainlink',
 };
