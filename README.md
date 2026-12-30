@@ -4,7 +4,7 @@
 
 **Why post-quantum matters here:** [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) (final, October 2026) disallows today's ECDSA, EdDSA and RSA signatures after **2035**. A newborn's fund started in 2026 opens in **2044**. Tiptoe secures every fund and its trading agent with **ML-DSA-65 (FIPS 204)** smart accounts verified natively on-chain by **Stellar Protocol 30 ([CAP-0087](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md))**.
 
-[Demo video (2:35)](https://github.com/kaviishsethi/tiptoe/releases/download/demo-video/tiptoe-demo.mp4) · [Live app](https://tiptoe-production-770f3923.up.railway.app) · [Inspect live fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1) · [Live status JSON](https://tiptoe-production-770f3923.up.railway.app/api/status) · [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · [How to run](#how-to-run) · Built for **Stellar Hacks: Full Orbit** (14 to 29 December 2026)
+[Demo video (2:35)](https://youtu.be/StcfqRIp2Io) · [Live app](https://tiptoe-production-770f3923.up.railway.app) · [Inspect live fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1) · [Live status JSON](https://tiptoe-production-770f3923.up.railway.app/api/status) · [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · [How to run](#how-to-run) · Built for **Stellar Hacks: Full Orbit** (14 to 29 December 2026)
 
 | | |
 |---|---|
