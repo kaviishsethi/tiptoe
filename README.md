@@ -4,14 +4,14 @@
 
 **Why post-quantum matters here:** [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) (final, October 2026) disallows today's ECDSA, EdDSA and RSA signatures after **2035**. A newborn's fund started in 2026 opens in **2044**. Tiptoe secures every fund and its trading agent with **ML-DSA-65 (FIPS 204)** smart accounts verified natively on-chain by **Stellar Protocol 30 ([CAP-0087](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md))**.
 
-[Demo video (2:35)](https://youtu.be/StcfqRIp2Io) · [Live app](https://tiptoe-production-770f3923.up.railway.app) · [Inspect live fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1) · [Live status JSON](https://tiptoe-production-770f3923.up.railway.app/api/status) · [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · [How to run](#how-to-run) · Built for **Stellar Hacks: Full Orbit** (14 to 29 December 2026)
+[Demo video (2:35)](https://youtu.be/StcfqRIp2Io) · [Live app](https://tiptoe-production-770f3923.up.railway.app) · [Inspect live fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1) · [Live status JSON](https://tiptoe-production-770f3923.up.railway.app/api/status) · [Proof on the ledger](docs/PROOF.md) · [Design and rules](docs/SPEC.md) · [How to run](#how-to-run) · Built for **Stellar Hacks: Full Orbit** (14 December 2026 to 1 January 2027)
 
 | | |
 |---|---|
 | **What it does** | Locks a child's savings in an immutable Soroban vault until a chosen birthday. On-chain rules bound every rebalance by approved asset ranges, oracle price fairness (1% max slippage) and a rolling 2% yearly trading loss cap. After unlock, only a guardian's ML-DSA-65 key (1 or 2 guardians) can withdraw |
 | **Who it's for** | Parents and grandparents who have never invested. No wallet, no browser extension, no sign-up, no lumens needed |
 | **Try it in 2 seconds** | Open [live real-time fund #1](https://tiptoe-production-770f3923.up.railway.app/fund/1) (live S&P 500 tracker, US Treasury bills, Reflector + Chainlink gold, AI guide), or choose **Try a demo fund** on the [live app](https://tiptoe-production-770f3923.up.railway.app) to create, attack and unlock your own 6-minute fund |
-| **Verify on-chain in 5 seconds** | `npm run verify` (zero keys or `.env` needed) checks all 29 live testnet contract instances against deterministic SHA-256 wasm hashes, verifies ML-DSA-65 keys, replay oracles, live prices, and 21 proof transactions on Stellar RPC |
+| **Verify on-chain in 5 seconds** | `npm run verify` (zero keys or `.env` needed) checks all 29 live testnet contract instances against deterministic SHA-256 wasm hashes, verifies ML-DSA-65 keys, replay oracles, live prices, and 21 proof transactions on Horizon |
 | **Run full E2E & tests** | `npm run e2e` executes the entire promise live on Stellar testnet (~5 min) and prints Stellar Expert links. `npm test` runs 57 Rust tests (including a 40,000-step mutation-tested invariant fuzzer) and 125 TypeScript tests |
 | **Status** | Live on Stellar testnet with test money and real prices. Not externally audited. See [What is finished and what is not](#what-is-finished-and-what-is-not) |
 

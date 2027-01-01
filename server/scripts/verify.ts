@@ -32,6 +32,7 @@ const HOSTED_AGENT = 'CAZHFXWBMJZO3G23YZ6ADAPKOTTGNCWKGWCZDJOV43IQIIRQAZKINACU';
 const E2E_AGENT = 'CCU3AQRW3OXIWSMPSK32E2KI3CXD7FPFG466VE7HZ6ZLADNZSATPI2WV';
 const LIVE_FUND_1_PARENT = 'CA43VH2JPVPFQ7BG42GW6FRG5FPLAJJ4WWGVG3G6PTX63ICB65EPJZM4';
 const ML_DSA_65_PUBLIC_KEY_BYTES = 1952;
+const HORIZON = 'https://horizon-testnet.stellar.org';
 
 const PROOF_TXS: [label: string, expected: 'SUCCESS' | 'FAILED', hash: string][] = [
   ['Live prices.post (27 Dec 2026)', 'SUCCESS', 'ffd14b6476f6b457a35b8acdc8b6a007e1001861d193ccb9cfada164b45f46f1'],
@@ -144,12 +145,15 @@ for (const asset of ['stocks', 'bills', 'gold'] as const) {
   }
 }
 
-// 5. Verify proof transactions on Stellar testnet RPC.
+// 5. Verify proof transactions on Horizon. The RPC servers forget a transaction after a week.
 console.log(`Checking ${PROOF_TXS.length} proof transactions on Stellar testnet...`);
 const txResults = await Promise.all(
   PROOF_TXS.map(async ([label, expected, hash]) => {
-    const tx = await server.getTransaction(hash);
-    assert.equal(tx.status, expected, `${label} (${txUrl(hash)}): expected ${expected}, got ${tx.status}`);
+    const response = await fetch(`${HORIZON}/transactions/${hash}`);
+    assert.ok(response.ok, `${label} (${txUrl(hash)}): Horizon answered ${response.status}`);
+    const { successful } = (await response.json()) as { successful: boolean };
+    const status = successful ? 'SUCCESS' : 'FAILED';
+    assert.equal(status, expected, `${label} (${txUrl(hash)}): expected ${expected}, got ${status}`);
     return `${expected.padEnd(7)} ${label} (${hash.slice(0, 8)}…)`;
   }),
 );

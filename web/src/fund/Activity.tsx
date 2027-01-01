@@ -20,7 +20,7 @@ export function Activity({ activity, error }: { activity: Entry[]; error: string
         </p>
       )}
       {newestFirst.length === 0 ? (
-        !error && <p>Nothing yet.</p>
+        !error && <p>Nothing in the past week.</p>
       ) : (
         <ol className="activity">
           {shown.map((entry, index) => (
